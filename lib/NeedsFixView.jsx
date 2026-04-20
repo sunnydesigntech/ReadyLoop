@@ -84,12 +84,18 @@ const NeedsFixView = ({ job, onBack, onOpenAsk }) => {
         <div>
           <div className="small-caps" style={{ marginBottom: 10 }}>Your submitted file</div>
           <Card padding={0} style={{ overflow: "hidden" }}>
-            <FilePreviewCanvas issues={issues} openIssue={openIssue} onPickIssue={setOpenIssue} />
+            <FilePreviewCanvas issues={issues} openIssue={openIssue} onPickIssue={setOpenIssue} job={job} />
             <div style={{ padding: "10px 14px", borderTop: "var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>
-                maya_celtic_knot_v3.af · 284 KB · measured 312 × 280 mm
+                {job.file_name || job.title || "Submitted file"}
+                {job.file_size_kb ? ` · ${job.file_size_kb} KB` : ""}
+                {job.dimensions ? ` · ${job.dimensions}` : ""}
               </div>
-              <Button size="sm" variant="ghost" icon="ext">Open in Affinity</Button>
+              {job.file_url ? (
+                <Button size="sm" variant="ghost" icon="ext" onClick={() => window.open(job.file_url, "_blank")}>Open file</Button>
+              ) : (
+                <Button size="sm" variant="ghost" icon="ext" disabled>No file link</Button>
+              )}
             </div>
           </Card>
 
@@ -302,18 +308,36 @@ const IssueCard = ({ issue, idx, open, onToggle, checked, setChecked, reviewerNo
   );
 };
 
-// --- Annotated file preview (SVG) ---
-const FilePreviewCanvas = ({ issues, openIssue, onPickIssue }) => {
-  // Coords for pins per issue code
-  const pins = {
-    LC_PIXEL_LAYER_FOUND:    { x: 0.38, y: 0.52, label: "A" },
-    LC_SIZE_OVER_YEAR_LIMIT: { x: 0.12, y: 0.10, label: "B" },
-    LC_KERF_NOT_ACCOUNTED:   { x: 0.78, y: 0.40, label: "C" },
-    LC_FILENAME_UNCLEAR:     { x: 0.50, y: 0.92, label: "D" },
-    LC_NOT_VECTOR_ONLY:      { x: 0.38, y: 0.52, label: "A" },
-    P3_NON_MANIFOLD:         { x: 0.45, y: 0.50, label: "A" },
-    P3_MISSING_DIMENSIONS:   { x: 0.85, y: 0.12, label: "B" },
+// --- Annotated file preview (SVG or placeholder) ---
+const FilePreviewCanvas = ({ issues, openIssue, onPickIssue, job }) => {
+  const fileUrl = job?.file_url || "";
+  const fileName = job?.file_name || job?.title || "";
+  const isSvg = fileUrl && (fileUrl.toLowerCase().endsWith(".svg") || fileName.toLowerCase().endsWith(".svg"));
+
+  // Known pin positions for common issue codes
+  const KNOWN_PINS = {
+    LC_PIXEL_LAYER_FOUND:    { x: 0.38, y: 0.52 },
+    LC_SIZE_OVER_YEAR_LIMIT: { x: 0.12, y: 0.10 },
+    LC_KERF_NOT_ACCOUNTED:   { x: 0.78, y: 0.40 },
+    LC_FILENAME_UNCLEAR:     { x: 0.50, y: 0.92 },
+    LC_NOT_VECTOR_ONLY:      { x: 0.38, y: 0.52 },
+    P3_NON_MANIFOLD:         { x: 0.45, y: 0.50 },
+    P3_MISSING_DIMENSIONS:   { x: 0.85, y: 0.12 },
   };
+  const LABELS = "ABCDEFGHIJKLMNOP";
+  const pins = {};
+  issues.forEach((iss, i) => {
+    const code = iss.code || iss;
+    const known = KNOWN_PINS[code];
+    if (known) {
+      pins[code] = { ...known, label: LABELS[i] || String(i + 1) };
+    } else {
+      const col = i % 3;
+      const row = Math.floor(i / 3);
+      pins[code] = { x: 0.20 + col * 0.30, y: 0.25 + row * 0.35, label: LABELS[i] || String(i + 1) };
+    }
+  });
+
   return (
     <div style={{
       position: "relative", width: "100%", aspectRatio: "4/3",
@@ -322,37 +346,44 @@ const FilePreviewCanvas = ({ issues, openIssue, onPickIssue }) => {
         `linear-gradient(var(--ink-100) 1px, transparent 1px), linear-gradient(90deg, var(--ink-100) 1px, transparent 1px)`,
       backgroundSize: "20px 20px",
     }}>
-      {/* Celtic-knot-ish SVG placeholder */}
-      <svg viewBox="0 0 400 300" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-        <g stroke="var(--ink-700)" strokeWidth="2" fill="none">
-          <circle cx="160" cy="150" r="75" />
-          <circle cx="240" cy="150" r="75" />
-          <path d="M100 110 Q200 40 300 110 Q200 180 100 110Z" />
-          <path d="M100 190 Q200 260 300 190 Q200 120 100 190Z" />
-        </g>
-        {/* "raster image" patch */}
-        <g>
-          <rect x="135" y="135" width="50" height="38" fill="url(#rasterPat)" opacity="0.9" />
-          <defs>
-            <pattern id="rasterPat" width="6" height="6" patternUnits="userSpaceOnUse">
-              <rect width="6" height="6" fill="#d4a870" />
-              <rect x="3" width="3" height="3" fill="#b8845a" />
-              <rect y="3" width="3" height="3" fill="#b8845a" />
-            </pattern>
-          </defs>
-        </g>
-        {/* Bounding box showing oversize */}
-        <rect x="40" y="40" width="320" height="220" stroke="var(--s-needs-fix)" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
-        <text x="44" y="36" fontSize="10" fill="var(--s-needs-fix)" fontFamily="var(--font-mono)">312 × 280 mm (over Y9 limit)</text>
-      </svg>
+      {isSvg ? (
+        <img
+          src={fileUrl}
+          alt="Your submitted design"
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: 20 }}
+          onError={e => { e.target.style.display = "none"; }}
+        />
+      ) : (
+        <svg viewBox="0 0 400 300" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+          <g stroke="var(--ink-700)" strokeWidth="2" fill="none">
+            <circle cx="160" cy="150" r="75" />
+            <circle cx="240" cy="150" r="75" />
+            <path d="M100 110 Q200 40 300 110 Q200 180 100 110Z" />
+            <path d="M100 190 Q200 260 300 190 Q200 120 100 190Z" />
+          </g>
+          <g>
+            <rect x="135" y="135" width="50" height="38" fill="url(#rasterPat)" opacity="0.9" />
+            <defs>
+              <pattern id="rasterPat" width="6" height="6" patternUnits="userSpaceOnUse">
+                <rect width="6" height="6" fill="#d4a870" />
+                <rect x="3" width="3" height="3" fill="#b8845a" />
+                <rect y="3" width="3" height="3" fill="#b8845a" />
+              </pattern>
+            </defs>
+          </g>
+          <rect x="40" y="40" width="320" height="220" stroke="var(--s-needs-fix)" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
+          <text x="44" y="36" fontSize="10" fill="var(--s-needs-fix)" fontFamily="var(--font-mono)">Preview not available — see issue cards below</text>
+        </svg>
+      )}
 
       {/* Issue pins */}
       {issues.map(iss => {
-        const p = pins[iss.code];
+        const code = iss.code || iss;
+        const p = pins[code];
         if (!p) return null;
-        const on = openIssue === iss.code;
+        const on = openIssue === (iss.code || iss);
         return (
-          <button key={iss.code} onClick={() => onPickIssue(iss.code)}
+          <button key={code} onClick={() => onPickIssue(iss.code || iss)}
             style={{
               position: "absolute", left: `${p.x * 100}%`, top: `${p.y * 100}%`,
               transform: "translate(-50%, -50%)",

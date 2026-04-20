@@ -9,8 +9,10 @@ function Files_upload(base64, name, actor) {
   if (!folderId) throw new Error('DRIVE_FOLDER_ID script property is not set.');
   var root = DriveApp.getFolderById(folderId);
 
-  // Shallow bucket by actor for now. Year/job sub-structure is a nice-to-have.
-  var userFolder = Files_ensureFolder_(root, actor || 'anonymous');
+  // Organise uploads by year-month then student email for easy bulk management.
+  var month = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM');
+  var monthFolder = Files_ensureFolder_(root, month);
+  var userFolder = Files_ensureFolder_(monthFolder, actor || 'anonymous');
   var bytes = Utilities.base64Decode(base64);
   var blob = Utilities.newBlob(bytes, 'application/octet-stream', name);
   var file = userFolder.createFile(blob);

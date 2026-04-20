@@ -10,7 +10,11 @@ const App = () => {
     "showMobilePreview": false
   }/*EDITMODE-END*/;
 
-  const [tweaks, setTweaks] = React.useState(TWEAKS);
+  const [tweaks, setTweaks] = React.useState(() => {
+    // In production (Apps Script), __DT_ROLE is server-injected; honour it.
+    const serverRole = (window.__DT_ROLE && !window.__DT_DEMO_MODE) ? window.__DT_ROLE : null;
+    return serverRole ? { ...TWEAKS, role: serverRole } : TWEAKS;
+  });
   const [tweaksVisible, setTweaksVisible] = React.useState(false);
 
   // Persistence for current screen (so refresh doesn't lose place)
@@ -53,6 +57,8 @@ const App = () => {
   }, [baseJobs, tweaks.demoJobState]);
 
   const role = tweaks.role;
+  // In production, __DT_ACTOR is the logged-in user's email; null in local demo.
+  const actorEmail = (window.__DT_ACTOR && window.__DT_ACTOR !== "anonymous@local") ? window.__DT_ACTOR : null;
   const demoJob = jobs.find(j => j.id === "J-2043");
 
   const openJob = (id) => {
@@ -80,7 +86,7 @@ const App = () => {
       if (!j) { content = null; setScreen({ name: "home" }); }
       else content = <StatusView job={j} onBack={() => setScreen({ name: "home" })} />;
     } else {
-      content = <StudentHome jobs={jobs}
+      content = <StudentHome jobs={jobs} actor={actorEmail}
         onOpenJob={openJob}
         onNewSubmission={() => setScreen({ name: "submit" })}
         onOpenAsk={() => setAskOpen(true)}
@@ -110,7 +116,7 @@ const App = () => {
       <main data-screen-label={`${role} · ${screen.name}`}>
         {content}
       </main>
-      <AskPanel open={askOpen} onClose={() => setAskOpen(false)} />
+      <AskPanel open={askOpen} onClose={() => setAskOpen(false)} year={tweaks.year} actor={actorEmail} />
 
       {tweaksVisible && (
         <TweaksPanel tweaks={tweaks} setTweak={setTweak}

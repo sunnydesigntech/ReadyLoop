@@ -1,7 +1,10 @@
 // Student home: status tracker, recent jobs, quick actions
 
-const StudentHome = ({ jobs, onOpenJob, onNewSubmission, onOpenAsk, year }) => {
-  const myJobs = jobs.filter(j => j.student === "Maya Iqbal");
+const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year }) => {
+  // In production filter by the logged-in user's email; in local demo fall back to Maya's jobs.
+  const myJobs = actor
+    ? jobs.filter(j => j.student_email === actor || j.student === actor)
+    : jobs.filter(j => j.student === "Maya Iqbal");
   const needsFix = myJobs.filter(j => j.state === "needs_fix");
   const active = myJobs.filter(j => ["submitted","approved","in_queue","in_production"].includes(j.state));
   const done = myJobs.filter(j => j.state === "completed");
@@ -35,10 +38,12 @@ const StudentHome = ({ jobs, onOpenJob, onNewSubmission, onOpenAsk, year }) => {
         <div>
           <div className="small-caps" style={{ marginBottom: 6 }}>Tuesday · Term 2 · Week 3</div>
           <h1 style={{ fontSize: 34, margin: 0, letterSpacing: -0.8, fontFamily: "var(--font-serif)", fontWeight: 500 }}>
-            Hi Maya —
+            Hi {actor ? actor.split("@")[0].split(".").map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(" ") : "Maya"} —
           </h1>
           <div style={{ fontSize: 15, color: "var(--ink-500)", marginTop: 4 }}>
-            You have <strong style={{ color: "var(--s-needs-fix)" }}>1 job waiting on you</strong> and 1 piece in the queue.
+            {needsFix.length > 0 && <><strong style={{ color: "var(--s-needs-fix)" }}>{needsFix.length} {needsFix.length === 1 ? "job" : "jobs"} waiting on you</strong>{active.length > 0 ? ` and ${active.length} ${active.length === 1 ? "piece" : "pieces"} in the queue.` : "."}</>}
+            {needsFix.length === 0 && active.length > 0 && <>{active.length} {active.length === 1 ? "piece" : "pieces"} in the queue.</>}
+            {needsFix.length === 0 && active.length === 0 && done.length > 0 && <>All caught up — {done.length} {done.length === 1 ? "job" : "jobs"} completed this term.</>}
           </div>
         </div>
         <Button variant="primary" icon="plus" size="lg" onClick={onNewSubmission}>

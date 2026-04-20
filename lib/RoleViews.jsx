@@ -190,58 +190,116 @@ const Detail = ({ label, value }) => (
 // Teacher overview
 // ============================================================
 const TeacherOverview = ({ jobs }) => {
-  const myClass = "9D-DT";
-  const classJobs = jobs.filter(j => j.class === myClass);
-  const students = [
-    { name: "Maya Iqbal",    avatar: "MI", color: "oklch(72% 0.08 30)" },
-    { name: "Noah Park",     avatar: "NP", color: "oklch(72% 0.08 160)" },
-    { name: "Alia Chen",     avatar: "AC", color: "oklch(72% 0.08 240)" },
-    { name: "Ben Ortiz",     avatar: "BO", color: "oklch(72% 0.08 100)" },
-    { name: "Yuki Tanaka",   avatar: "YT", color: "oklch(72% 0.08 300)" },
-    { name: "Sam Khan",      avatar: "SK", color: "oklch(72% 0.08 50)" },
-  ];
+  // Derive all unique class codes from job data
+  const allClasses = [...new Set(jobs.map(j => j.class).filter(Boolean))].sort();
+  const [selectedClass, setSelectedClass] = React.useState(null);
+  const myClass = selectedClass || allClasses[0] || null;
+  const classJobs = myClass ? jobs.filter(j => j.class === myClass) : jobs;
+
+  // Derive students dynamically from job data — no hardcoded roster
+  const studentMap = {};
+  classJobs.forEach(j => {
+    const key = j.student_email || j.student;
+    if (key && !studentMap[key]) {
+      const hue = Math.abs(key.split("").reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) | 0, 0)) % 360;
+      const initials = (j.student || key).split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+      studentMap[key] = { name: j.student || key, email: j.student_email || key, avatar: initials, color: `oklch(72% 0.08 ${hue})` };
+    }
+  });
+  const students = Object.values(studentMap);
+
+  // Real summary counts from live job data
+  const stuckCount = students.filter(s =>
+    classJobs.some(j => (j.student_email === s.email || j.student === s.name) && j.state === "needs_fix")
+  ).length;
+  const inFlightCount = classJobs.filter(j => ["submitted", "approved", "in_queue", "in_production"].includes(j.state)).length;
+  const completedCount = classJobs.filter(j => j.state === "completed").length;
+
+  // Most common issue code across needs_fix jobs — drives the AI nudge
+  const issueCounts = {};
+  classJobs.filter(j => j.state === "needs_fix" && j.issues?.length).forEach(j => {
+    j.issues.forEach(iss => {
+      const code = (iss.code || iss || "").toString();
+      if (code) issueCounts[code] = (issueCounts[code] || 0) + 1;
+    });
+  });
+  const topEntry = Object.entries(issueCounts).sort((a, b) => b[1] - a[1])[0] || null;
+  const nudgeCount = topEntry
+    ? classJobs.filter(j => j.state === "needs_fix" && j.issues?.some(iss => (iss.code || iss) === topEntry[0])).length
+    : 0;
 
   return (
     <div style={{ maxWidth: 1180, margin: "0 auto", padding: "32px 32px 80px" }}>
-      <div className="small-caps" style={{ marginBottom: 6 }}>9D Design & Tech · Term 2 · Week 3</div>
-      <h1 style={{ fontSize: 30, margin: "0 0 6px", letterSpacing: -0.5, fontFamily: "var(--font-serif)", fontWeight: 500 }}>
-        Your class, at a glance
-      </h1>
-      <div style={{ fontSize: 14, color: "var(--ink-500)", marginBottom: 24 }}>
-        No queue-manager complexity. Who's stuck, who's making progress, who needs a nudge.
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 24 }}>
+        <div>
+          <div className="small-caps" style={{ marginBottom: 6 }}>
+            {myClass ? `${myClass} · ` : ""}Design & Tech
+          </div>
+          <h1 style={{ fontSize: 30, margin: "0 0 6px", letterSpacing: -0.5, fontFamily: "var(--font-serif)", fontWeight: 500 }}>
+            Your class, at a glance
+          </h1>
+          <div style={{ fontSize: 14, color: "var(--ink-500)" }}>
+            Who's stuck, who's making progress, who needs a nudge.
+          </div>
+        </div>
+        {allClasses.length > 1 && (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
+            {allClasses.map(cls => (
+              <button key={cls} onClick={() => setSelectedClass(cls)} style={{
+                padding: "6px 12px", borderRadius: 6,
+                border: "1px solid var(--ink-200)",
+                background: cls === myClass ? "var(--ink-900)" : "transparent",
+                color: cls === myClass ? "#fff" : "var(--ink-700)",
+                fontSize: 12, fontFamily: "var(--font-mono)", cursor: "pointer",
+              }}>{cls}</button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* 3 summary cards */}
+      {/* 3 summary cards — all values derived from real job data */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 28 }}>
-        <SummaryCard label="Needs your attention" value="2" accent="var(--s-needs-fix)"
-          sub="students stuck on revisions for >2 days" />
-        <SummaryCard label="In flight" value="4" accent="var(--accent)"
+        <SummaryCard label="Needs your attention" value={String(stuckCount)} accent="var(--s-needs-fix)"
+          sub="students with open revisions" />
+        <SummaryCard label="In flight" value={String(inFlightCount)} accent="var(--accent)"
           sub="submitted, approved, or in production" />
-        <SummaryCard label="Completed this term" value="11" accent="var(--s-completed)"
+        <SummaryCard label="Completed this term" value={String(completedCount)} accent="var(--s-completed)"
           sub="ready for coursework evidence" />
       </div>
 
       {/* Class grid */}
-      <div className="small-caps" style={{ marginBottom: 10 }}>Class roster</div>
-      <Card padding={0}>
-        {students.map((s, i) => (
-          <StudentRow key={s.name} s={s} jobs={classJobs.filter(j => j.student === s.name)}
-            first={i === 0} last={i === students.length - 1} />
-        ))}
-      </Card>
-
-      {/* AI nudge for teacher */}
-      <div style={{ marginTop: 22 }}>
-        <AIExplainer label="class-wide pattern worth noting">
-          Three students in 9D have had submissions bounced for the same reason this week
-          (<strong>raster vs vector</strong>). Worth a quick 5-minute whole-class reminder before
-          next lesson? Draft slide ready if you want it.
-          <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
-            <Button size="sm" variant="default" icon="book">See draft slide</Button>
-            <Button size="sm" variant="ghost">Dismiss</Button>
+      {students.length > 0 ? (
+        <>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Class roster</div>
+          <Card padding={0}>
+            {students.map((s, i) => (
+              <StudentRow key={s.email} s={s}
+                jobs={classJobs.filter(j => j.student_email === s.email || j.student === s.name)}
+                first={i === 0} last={i === students.length - 1} />
+            ))}
+          </Card>
+        </>
+      ) : (
+        <Card>
+          <div style={{ textAlign: "center", padding: "32px 0", color: "var(--ink-400)", fontSize: 14 }}>
+            No submissions yet for {myClass || "this class"}.
           </div>
-        </AIExplainer>
-      </div>
+        </Card>
+      )}
+
+      {/* AI nudge — only shown when a real pattern exists (≥2 students, same issue) */}
+      {topEntry && nudgeCount >= 2 && (
+        <div style={{ marginTop: 22 }}>
+          <AIExplainer label="class-wide pattern worth noting">
+            {nudgeCount} students have had submissions bounced for{" "}
+            <strong>{topEntry[0].replace(/_/g, " ").toLowerCase()}</strong> this week.
+            Worth a quick 5-minute whole-class reminder before next lesson?
+            <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
+              <Button size="sm" variant="ghost">Dismiss</Button>
+            </div>
+          </AIExplainer>
+        </div>
+      )}
     </div>
   );
 };
@@ -344,10 +402,11 @@ const StatusView = ({ job, onBack }) => {
 // ============================================================
 // Ask AI panel
 // ============================================================
-const AskPanel = ({ open, onClose }) => {
+const AskPanel = ({ open, onClose, year, actor }) => {
   const [q, setQ] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
   const [thread, setThread] = React.useState([
-    { from: "ai", text: "Hi Maya — I can help with file prep, machine limits, year-group rules, or explain feedback. What's up?" },
+    { from: "ai", text: "I can help with file prep, machine limits, year-group rules, or explain feedback. What's up?" },
   ]);
   const suggestions = [
     "Why does my file say 'raster'?",
@@ -356,14 +415,19 @@ const AskPanel = ({ open, onClose }) => {
   ];
 
   const send = (text) => {
+    if (!text || loading) return;
     setThread(t => [...t, { from: "me", text }]);
     setQ("");
-    setTimeout(() => {
-      setThread(t => [...t, {
-        from: "ai",
-        text: "A raster is a pixel image — made of dots, like a photo. A vector is shapes defined by maths: lines and curves. The laser can only cut along vector paths; it has no way to 'follow' a pixel image. You'll need to trace the outline you want as an actual path in Affinity, then delete the raster layer.",
-      }]);
-    }, 400);
+    setLoading(true);
+    const locale = window.__DT_LOCALE || "en";
+    window.AI.askSidekick({ question: text, yearLevel: year || "Y9", locale })
+      .then(result => {
+        setThread(t => [...t, { from: "ai", text: result.text || "I couldn't find an answer for that. Try rephrasing, or ask your teacher." }]);
+      })
+      .catch(() => {
+        setThread(t => [...t, { from: "ai", text: "Sorry — I couldn't reach the AI right now. Check your connection or ask a technician." }]);
+      })
+      .finally(() => setLoading(false));
   };
 
   return (
@@ -415,6 +479,17 @@ const AskPanel = ({ open, onClose }) => {
               {m.text}
             </div>
           ))}
+          {loading && (
+            <div style={{
+              alignSelf: "flex-start", maxWidth: "85%",
+              padding: "10px 12px",
+              background: "var(--ai-bg)", border: "1px solid var(--ai-border)",
+              borderRadius: 10, fontSize: 13.5, lineHeight: 1.5, color: "var(--ink-500)",
+            }}>
+              <span className="ai-tag" style={{ display: "block", marginBottom: 4 }}>AI</span>
+              Thinking…
+            </div>
+          )}
           {thread.length === 1 && (
             <div style={{ marginTop: 8 }}>
               <div className="small-caps" style={{ marginBottom: 8 }}>Try asking</div>
@@ -439,7 +514,7 @@ const AskPanel = ({ open, onClose }) => {
           <div style={{ display: "flex", gap: 8 }}>
             <TextInput placeholder="Ask anything about your job…" value={q} onChange={e => setQ(e.target.value)}
               onKeyDown={e => e.key === "Enter" && q && send(q)} />
-            <Button variant="primary" icon="send" onClick={() => q && send(q)} />
+            <Button variant="primary" icon="send" onClick={() => q && send(q)} disabled={loading || !q} />
           </div>
           <div style={{ fontSize: 11, color: "var(--ink-400)", marginTop: 8, textAlign: "center" }}>
             Answers explain rules; they don't make approval decisions.
