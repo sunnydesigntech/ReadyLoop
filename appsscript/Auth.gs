@@ -68,7 +68,8 @@ function Auth_requireRole_(actor) {
  * @return {Object|null}
  */
 function Auth_findUser_(email) {
-  var sh = getSheet_(SHEET_NAMES.USERS);
+  var sh;
+  try { sh = getSheet_(SHEET_NAMES.USERS); } catch (e) { return null; }
   var lastRow = sh.getLastRow();
   if (lastRow < 2) return null;
   var values = sh.getRange(2, 1, lastRow - 1, USER_COLS.length).getValues();

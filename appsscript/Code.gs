@@ -12,8 +12,9 @@
 function doGet(e) {
   var tpl = HtmlService.createTemplateFromFile('Index');
   tpl.actor = actorEmail_();
-  tpl.role = Auth_resolveRole(tpl.actor);
   tpl.demoMode = String(getConfig_('DEMO_MODE', 'false')).toLowerCase() === 'true';
+  // In demo mode skip the sheet entirely — use technician so all UI panels are visible.
+  tpl.role = tpl.demoMode ? 'technician' : Auth_resolveRole(tpl.actor);
   return tpl.evaluate()
     .setTitle('VSA DT Fabrication')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
