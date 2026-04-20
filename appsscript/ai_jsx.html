@@ -127,11 +127,573 @@
     return { text: "", model: null };
   }
 
-  // ── Pre-authored response library ────────────────────────────────────────────
-  // All responses were written by a human coach and stored here.
-  // The UI shows an AI badge; the text is genuinely useful coaching.
-  // Keyed by issue code (for paraphrase) or year (for explain) or keyword (for ask).
+  // ── Pre-authored response library ─────────────────────────────────────────
+  // Four layers, as described in the design brief:
+  //   1. ISSUE_RESPONSES      — keyed by issue code
+  //   2. RULE_RESPONSES       — keyed by year group / rule type / machine
+  //   3. WORKFLOW_RESPONSES   — keyed by job state
+  //   4. SIDEKICK_FAQ         — keyword-matched recurring questions
+  //
+  // Response shape: { title_en, title_zh, answer_en, answer_zh,
+  //                   follow_up_en[], follow_up_zh[] }
+  //
+  // System intro (shown once in sidekick):
+  //   EN: This assistant provides structured guidance about fabrication rules,
+  //       file preparation, and revision feedback. It helps students understand
+  //       the process more clearly, while teachers and technicians still make all
+  //       final review and production decisions.
+  //   ZH: 這個助手會提供有結構的指引，協助學生理解製作規則、檔案準備和修改回饋。
+  //       它的作用是幫助學生更清楚地理解製作流程，但最終的審批與製作決定仍然由
+  //       老師和技術員作出。
 
+  // ── Layer 1: Issue-code responses ─────────────────────────────────────────
+  const ISSUE_RESPONSES = {
+    LC_PIXEL_LAYER_FOUND: {
+      title_en: "A pixel or image layer was found",
+      title_zh: "發現像素或圖片圖層",
+      answer_en: "Your working file contains an image or pixel layer, but laser-cut files need clean vector shapes only. This usually happens when a screenshot, photo, or exported image was placed into the design file. The laser cannot treat that image as a proper cut path.\n\nOpen the file in Affinity Designer, check the Layers panel, remove any photo or pixel layers, and keep only vector curves and shapes. Then save and resubmit.",
+      answer_zh: "你的工作檔案中包含圖片或像素圖層，但激光切割檔案只可以保留乾淨的向量圖形。這通常是因為你把截圖、照片或輸出的圖片放進了設計檔。激光機不能把這些圖片當成真正的切割路徑。\n\n請在 Affinity Designer 中打開檔案，到圖層面板刪除所有圖片或像素圖層，只保留向量曲線和圖形，然後儲存並重新提交。",
+      follow_up_en: ["How do I convert an image to vector in Affinity Designer?", "Why does laser cutting need vector files?"],
+      follow_up_zh: ["如何在 Affinity Designer 中將圖片轉換為向量？", "為什麼激光切割需要向量檔案？"],
+    },
+    LC_NOT_VECTOR_ONLY: {
+      title_en: "File is not fully vector-based",
+      title_zh: "檔案未完全向量化",
+      answer_en: "Your file is not fully vector-based yet. Laser-cut production needs shapes and paths that the machine can follow exactly. If the file contains raster graphics, screenshots, or decorative image content, the reviewer will return it because the machine cannot cut those elements correctly.\n\nKeep only vector lines and shapes in the working file. If you need to show appearance, use the preview image for that instead.",
+      answer_zh: "你的檔案目前還不是完全向量化。激光切割需要機器能精準跟隨的線條與圖形。如果檔案內有光柵圖像、截圖或裝飾性圖片內容，審核者就會退回，因為機器無法正確處理這些元素。\n\n請只保留向量線條和圖形。如果你需要展示外觀效果，請把那部分放在預覽圖片中，而不是工作檔案裡。",
+      follow_up_en: ["What is the difference between vector and pixel?", "How do I check if my file is vector only?"],
+      follow_up_zh: ["向量和像素有什麼分別？", "如何確認我的檔案是純向量？"],
+    },
+    LC_KERF_NOT_ACCOUNTED: {
+      title_en: "Design does not account for kerf",
+      title_zh: "設計未考慮切縫公差",
+      answer_en: "Your design may not yet account for kerf, which is the tiny amount of material removed by the laser beam. If your project includes slots, tabs, or press-fit joints, parts that look correct on screen may end up too loose or too tight in real material.\n\nThis issue is asking you to revise the design with fabrication tolerance in mind, not just visual appearance. For 3mm ply on our machines, subtract approximately 0.15mm per slot edge.",
+      answer_zh: "你的設計可能還未考慮到激光切割的 kerf，也就是激光束實際切掉的一小部分材料。如果你的作品有插槽、卡榫或壓入式接合，畫面上看似正確的零件，在真實材料中可能會過鬆或過緊。\n\n這個問題不是在說設計外觀有錯，而是在提醒你要把製作公差納入設計考慮。以我們機器的 3mm 夾板為例，每個槽的邊緣需要縮短約 0.15mm。",
+      follow_up_en: ["What is kerf?", "How do I adjust slots for kerf in Affinity Designer?"],
+      follow_up_zh: ["什麼是 kerf？", "如何在 Affinity Designer 中調整插槽的 kerf？"],
+    },
+    LC_SIZE_OVER_YEAR_LIMIT: {
+      title_en: "Design exceeds year-group size limit",
+      title_zh: "設計超出年級尺寸限制",
+      answer_en: "Your design is larger than the allowed size for this submission pathway. This does not necessarily mean the machine is physically unable to cut it. It means the file is outside the approved school limit for your year group or workflow.\n\nResize the design to fit the limit, or speak with your teacher if you believe the project genuinely needs a different pathway such as a Special Request.",
+      answer_zh: "你的設計超出了這個提交路徑允許的尺寸。這不一定代表機器完全無法處理，而是表示你的檔案超出了你所屬年級或這個流程下的學校限制。\n\n請縮小設計以符合限制，或如果你認為這個項目確實需要走不同路徑（例如特別申請），請先與你的老師商討。",
+      follow_up_en: ["Why do year groups have different size limits?", "What is the Special Request pathway?"],
+      follow_up_zh: ["為什麼不同年級有不同的尺寸限制？", "什麼是特別申請路徑？"],
+    },
+    LC_FILENAME_UNCLEAR: {
+      title_en: "File name does not follow naming convention",
+      title_zh: "檔案名稱不符合命名規範",
+      answer_en: "Your file name does not follow the expected naming format. Clear naming matters because the workshop handles many jobs at once and needs files to stay traceable to the correct student and project.\n\nRename the file using the format: LASTNAME_projectname_material-mm.af — for example, WONG_celticknot_ply-3.af. Keep it short, all lowercase, with underscores instead of spaces. Then upload the renamed file.",
+      answer_zh: "你的檔案名稱沒有按照要求格式命名。清楚的檔名很重要，因為工作坊同時會處理很多工作，需要確保每個檔案都能準確對應到正確的學生和項目。\n\n請依照格式重新命名：LASTNAME_projectname_material-mm.af——例如 WONG_celticknot_ply-3.af。保持簡短，全部小寫，用底線代替空格。重新命名後再上傳。",
+      follow_up_en: ["What is the correct filename format?"],
+      follow_up_zh: ["正確的檔名格式是什麼？"],
+    },
+    LC_OPEN_PATHS: {
+      title_en: "File contains open paths",
+      title_zh: "檔案含有未封閉路徑",
+      answer_en: "Your file contains paths that are not closed — meaning the start and end points do not connect. This matters for laser cutting because an open path cannot define a complete shape to cut out. The machine may produce unexpected results or partial cuts.\n\nIn Affinity Designer, select all curves and use Node tool to find open endpoints. Close each path by connecting the end nodes, then re-export and resubmit.",
+      answer_zh: "你的檔案含有未封閉的路徑——即起點和終點沒有連接。這在激光切割中很重要，因為未封閉路徑無法定義完整的切割形狀，機器可能產生意外結果或不完整的切割。\n\n在 Affinity Designer 中，選取所有曲線，使用節點工具找出未連接的端點，將每條路徑的端點連接封閉，然後重新匯出和提交。",
+      follow_up_en: ["How do I close open paths in Affinity Designer?"],
+      follow_up_zh: ["如何在 Affinity Designer 中封閉路徑？"],
+    },
+    LC_DUPLICATE_LINES: {
+      title_en: "Duplicate cut lines detected",
+      title_zh: "發現重複切割線條",
+      answer_en: "Your file contains overlapping or duplicate paths in the same location. When the laser cuts a line twice, it cuts deeper than intended — which can burn through thinner materials or create uneven edges.\n\nIn Affinity Designer, select all objects and use Edit → Select Same → Stroke Color to find duplicates. Delete the extra lines so each cut path exists only once.",
+      answer_zh: "你的檔案在同一位置含有重疊或重複的路徑。當激光沿同一條線切割兩次時，切割深度會超出預期，可能會燒穿較薄的材料或產生不平整的邊緣。\n\n在 Affinity Designer 中，選取所有物件，使用「編輯 → 選取相同 → 描邊顏色」找出重複項目，刪除多餘的線條，確保每條切割路徑只存在一次。",
+      follow_up_en: ["Why is double-cutting a problem?"],
+      follow_up_zh: ["為什麼重複切割是問題？"],
+    },
+    LC_TEXT_NOT_CURVES: {
+      title_en: "Text has not been converted to curves",
+      title_zh: "文字未轉換為曲線",
+      answer_en: "Your file contains live text that has not been converted to curves. Text requires the same font to be installed on every computer — including the workshop machine. If the font is missing, the shapes will be wrong.\n\nIn Affinity Designer, select all text objects and use Layer → Convert to Curves (or Ctrl+Enter). Check that the result looks correct, then save and resubmit.",
+      answer_zh: "你的檔案包含未轉換為曲線的文字。文字需要在每台電腦上安裝相同的字型——包括工作室的機器。如果字型缺失，形狀就會出錯。\n\n在 Affinity Designer 中，選取所有文字物件，使用「圖層 → 轉換為曲線」（或 Ctrl+Enter）。確認結果看起來正確，然後儲存並重新提交。",
+      follow_up_en: ["How do I convert text to curves in Affinity Designer?"],
+      follow_up_zh: ["如何在 Affinity Designer 中將文字轉換為曲線？"],
+    },
+    LC_WRONG_COLOUR_MAPPING: {
+      title_en: "Cut and engrave colours are not set correctly",
+      title_zh: "切割與雕刻顏色設定不正確",
+      answer_en: "The workshop laser software reads colours to determine what to cut and what to engrave. Your file does not follow the expected colour convention — cut lines should be a specific red (RGB 255, 0, 0) with a very thin stroke (0.01–0.1mm), and engrave areas should use a different assigned colour.\n\nReview the workshop colour guide and update your stroke colours before resubmitting.",
+      answer_zh: "工作室的激光軟件通過顏色來判斷哪些部分需要切割、哪些需要雕刻。你的檔案沒有遵循預期的顏色規範——切割線應使用指定的紅色（RGB 255, 0, 0），並設定極細的描邊（0.01–0.1mm），雕刻區域則應使用另一種指定顏色。\n\n請參閱工作室顏色指引，更新你的描邊顏色後再重新提交。",
+      follow_up_en: ["What colour should cut lines be?"],
+      follow_up_zh: ["切割線應該是什麼顏色？"],
+    },
+    LC_WRONG_STROKE_WIDTH: {
+      title_en: "Stroke width is not set for laser cutting",
+      title_zh: "描邊寬度未設定為激光切割規格",
+      answer_en: "Laser cut lines need to have a very thin stroke — typically 0.01mm to 0.1mm — so the software treats them as a single cutting path rather than an area to engrave. Your file has strokes that are too thick.\n\nSelect all cut paths in Affinity Designer, open the Stroke panel, and set the width to 0.01mm. Check the result looks like a hairline, then resubmit.",
+      answer_zh: "激光切割線需要設定極細的描邊——通常是 0.01mm 至 0.1mm——這樣軟件才會將其識別為單一切割路徑，而不是需要雕刻的區域。你的檔案描邊過粗。\n\n在 Affinity Designer 中選取所有切割路徑，打開「描邊」面板，將寬度設定為 0.01mm。確認結果看起來像髮絲線，然後重新提交。",
+      follow_up_en: ["Why does stroke width matter for laser cutting?"],
+      follow_up_zh: ["為什麼描邊寬度對激光切割很重要？"],
+    },
+    LC_OUTSIDE_ARTBOARD: {
+      title_en: "Design elements are outside the artboard",
+      title_zh: "設計元素超出畫板範圍",
+      answer_en: "Parts of your design extend beyond the artboard boundary. The laser machine uses the artboard as its reference frame — elements outside it may be ignored, cut in unexpected positions, or cause the job to fail.\n\nIn Affinity Designer, enable View → Show Artboard, then drag all elements inside the artboard boundary. Clip or delete anything that extends outside, then re-export.",
+      answer_zh: "你設計的部分元素超出了畫板邊界。激光機以畫板作為參考框架——超出邊界的元素可能會被忽略、在意外位置切割，或導致工作失敗。\n\n在 Affinity Designer 中，啟用「檢視 → 顯示畫板」，然後將所有元素拖移到畫板邊界內。剪裁或刪除超出部分，然後重新匯出。",
+      follow_up_en: ["How do I set up my artboard correctly?"],
+      follow_up_zh: ["如何正確設定畫板？"],
+    },
+    LC_MISSING_PREVIEW: {
+      title_en: "Preview image is missing",
+      title_zh: "缺少預覽圖片",
+      answer_en: "Your submission is missing a preview image. A preview helps the reviewer quickly understand what the final design is supposed to look like, reduces misunderstandings, and makes the review process faster and more accurate.\n\nTake a screenshot or export a PNG of your design and upload it alongside your working file.",
+      answer_zh: "你的提交缺少預覽圖片。預覽圖片可以幫助審核者快速了解最終設計應該是什麼樣子，減少誤解，令審核過程更快、更準確。\n\n請截圖或匯出設計的 PNG，並與工作檔案一起上傳。",
+      follow_up_en: ["What should the preview image show?"],
+      follow_up_zh: ["預覽圖片應該顯示什麼？"],
+    },
+    LC_FILL_ON_CUT_LINE: {
+      title_en: "Cut paths have a fill colour",
+      title_zh: "切割路徑含有填充顏色",
+      answer_en: "Your cut paths have a fill applied. Cut lines should be stroke-only with no fill — a filled shape tells the laser software to treat it as an engraving area rather than a cut path.\n\nIn Affinity Designer, select all cut paths and set their fill to 'None' in the Fill panel. Keep the stroke at your assigned cut colour and 0.01mm width, then resubmit.",
+      answer_zh: "你的切割路徑含有填充顏色。切割線應只有描邊而沒有填充——填充形狀會讓激光軟件把它當成雕刻區域而不是切割路徑。\n\n在 Affinity Designer 中，選取所有切割路徑，在「填充」面板中將填充設定為「無」。保留指定切割顏色的描邊和 0.01mm 寬度，然後重新提交。",
+      follow_up_en: ["What is the difference between cut and engrave in laser jobs?"],
+      follow_up_zh: ["激光作業中切割和雕刻有什麼分別？"],
+    },
+    P3_NON_MANIFOLD: {
+      title_en: "3D model is non-manifold",
+      title_zh: "3D 模型為非流形結構",
+      answer_en: "Your STL model has geometry problems that make it unsafe or unreliable for printing. A non-manifold model may contain holes, flipped faces, overlapping surfaces, or edges that do not form a closed printable volume. The file may look fine visually, but the printer needs a watertight solid model.\n\nRepair the mesh in your modelling software (Fusion 360: Mesh → Repair; Blender: Mesh → Clean Up → Merge by Distance), export a new STL, and resubmit.",
+      answer_zh: "你的 STL 模型存在幾何結構問題，因此不能安全或可靠地列印。非流形模型可能包含洞、反向面、重疊表面，或未形成封閉體積的邊。檔案在畫面上看起來可能沒有問題，但列印機需要的是封閉、完整的實體模型。\n\n請在建模軟件中修復網格（Fusion 360：Mesh → Repair；Blender：Mesh → Clean Up → Merge by Distance），重新輸出 STL 並提交。",
+      follow_up_en: ["What does non-manifold mean?", "How do I fix a non-manifold mesh?"],
+      follow_up_zh: ["什麼是非流形？", "如何修復非流形網格？"],
+    },
+    P3_MISSING_DIMENSIONS: {
+      title_en: "3D print is missing dimension proof",
+      title_zh: "3D 列印缺少尺寸證明",
+      answer_en: "Your 3D print submission is missing clear dimension proof. The workshop needs to confirm that the model size matches the form and fits the print workflow before approving it.\n\nOpen your model in your CAD software, enable dimension display (press N in Fusion 360, or use the ruler tool in Tinkercad), take a screenshot clearly showing X, Y, and Z measurements, then upload it alongside your STL.",
+      answer_zh: "你的 3D 列印提交缺少清楚的尺寸證明。工作坊需要先確認模型尺寸與表格資料一致，並且適合列印流程，才可以批准。\n\n在你的 CAD 軟件中打開模型，啟用尺寸顯示（在 Fusion 360 中按 N，或在 Tinkercad 中使用尺規工具），截取清楚顯示 X、Y 和 Z 測量值的截圖，然後與 STL 一起上傳。",
+      follow_up_en: ["Why does the workshop need a dimension screenshot?", "How do I take a dimension screenshot?"],
+      follow_up_zh: ["為什麼工作坊需要尺寸截圖？", "如何截取尺寸截圖？"],
+    },
+    P3_THIN_WALLS: {
+      title_en: "Model has walls that are too thin to print",
+      title_zh: "模型壁厚不足，無法列印",
+      answer_en: "Your model contains walls that are thinner than the minimum printable thickness for our machines. Walls below approximately 0.8mm often fail to print at all, or produce very fragile parts that break during or after printing.\n\nGo back to your model and increase the wall thickness in the thin sections. As a guide, aim for at least 1.2mm for structural walls and 0.8mm for purely decorative thin features.",
+      answer_zh: "你的模型含有比我們機器最小可列印厚度更薄的壁。壁厚低於約 0.8mm 的部分通常無法列印，或產生極易碎的零件，在列印期間或之後容易斷裂。\n\n請回到你的模型，增加薄弱部分的壁厚。作為指引，結構性壁至少要 1.2mm，純裝飾性薄型特徵至少要 0.8mm。",
+      follow_up_en: ["What is the minimum wall thickness for 3D printing?"],
+      follow_up_zh: ["3D 列印的最小壁厚是多少？"],
+    },
+    P3_EXCEEDS_SIZE: {
+      title_en: "3D print exceeds size limit",
+      title_zh: "3D 列印尺寸超出限制",
+      answer_en: "Your model is larger than the approved print size for your year group or submission pathway. This does not necessarily mean the machine cannot physically print it — it means it falls outside the school's workflow limits.\n\nResize the model in your CAD software to fit within your year group's limit, or speak with your teacher if the project genuinely needs a different pathway.",
+      answer_zh: "你的模型超出了你的年級或提交路徑的批准列印尺寸。這不一定代表機器完全無法列印——而是超出了學校工作流程的限制。\n\n請在你的 CAD 軟件中調整模型大小，使其符合你年級的限制，或如果這個項目確實需要走不同路徑，請與你的老師商討。",
+      follow_up_en: ["What is the size limit for my year group?", "What is the Special Request pathway?"],
+      follow_up_zh: ["我的年級尺寸限制是多少？", "什麼是特別申請路徑？"],
+    },
+    GENERAL_INCOMPLETE: {
+      title_en: "Submission is incomplete",
+      title_zh: "提交資料不完整",
+      answer_en: "Your submission is missing required information. The workshop cannot begin review until all required fields and files are present. Check the submission form and make sure you have included: your project title, year group and class, machine and material selection, your working design file, and any additional items required for your machine type (such as a dimension screenshot for 3D prints).",
+      answer_zh: "你的提交缺少必要資料。在所有必填欄位和檔案齊全之前，工作坊無法開始審核。請檢查提交表格，確保你已填寫：項目標題、年級和班別、機器和材料選擇、設計工作檔案，以及你的機器類型所需的其他資料（例如 3D 列印的尺寸截圖）。",
+      follow_up_en: ["What do I need to include in my submission?"],
+      follow_up_zh: ["提交時需要包含哪些內容？"],
+    },
+    GENERAL_WRONG_MACHINE: {
+      title_en: "Machine selection may not match the file",
+      title_zh: "機器選擇可能與檔案不符",
+      answer_en: "The machine you selected does not appear to match the type of file you submitted. Laser cutters need vector files, while 3D printers need STL or 3MF files. Submitting to the wrong machine type causes the file to be returned without being produced.\n\nCheck your submission and make sure the machine type matches your file format. If you are unsure which machine to use, check the submission form guidance or ask your teacher.",
+      answer_zh: "你選擇的機器似乎與你提交的檔案類型不符。激光切割機需要向量檔案，而 3D 列印機需要 STL 或 3MF 檔案。提交到錯誤的機器類型會導致檔案被退回而無法製作。\n\n請檢查你的提交，確保機器類型與你的檔案格式相符。如果你不確定應該使用哪台機器，請查看提交表格的說明或詢問你的老師。",
+      follow_up_en: ["Which file format does each machine need?"],
+      follow_up_zh: ["每台機器需要什麼格式的檔案？"],
+    },
+  };
+
+  // ── Layer 2: Rule explanation responses ───────────────────────────────────
+  const RULE_RESPONSES = {
+    // Year-group limits
+    Y6: {
+      title_en: "Y6 workshop rules",
+      title_zh: "Y6 工作坊規則",
+      answer_en: "Y6 is the introduction to the workshop, so limits are kept small and focused. For laser cutting, designs must fit within a 10 × 10 cm square. For 3D printing, the maximum is a 10 × 10 × 10 cm cube. Only SVG files are accepted for laser jobs.\n\nThese limits exist so you can focus on learning the correct fabrication workflow rather than the machine's full capability. Getting the process right at small scale is the goal.",
+      answer_zh: "Y6 是工作坊的入門階段，所以限制較小且重點明確。雷射切割方面，設計必須在 10 × 10 公分的範圍內。3D 列印方面，最大是 10 × 10 × 10 公分的立方體。雷射作業只接受 SVG 檔案。\n\n這些限制的存在是為了讓你專注於學習正確的製作流程，而不是機器的全部能力。在小尺寸中把流程做對是這個階段的目標。",
+      follow_up_en: ["Why do year groups have different limits?", "What file types are accepted?"],
+      follow_up_zh: ["為什麼不同年級有不同限制？", "接受哪些檔案類型？"],
+    },
+    Y7: {
+      title_en: "Y7 workshop rules",
+      title_zh: "Y7 工作坊規則",
+      answer_en: "Y7 builds on Y6 with slightly larger limits — laser work can be up to 15 × 15 cm and 3D prints up to 15 × 15 × 15 cm. Both SVG and STL files are now accepted.\n\nThe rule at this stage is one material and one piece per submission. No glue-ups or multi-part assemblies yet. The focus is on making a single thing really well from start to finish.",
+      answer_zh: "Y7 在 Y6 基礎上稍微擴大限制——雷射作業最大 15 × 15 公分，3D 列印最大 15 × 15 × 15 公分。現在接受 SVG 和 STL 檔案。\n\n這個階段的規則是每次提交只能使用一種材料和一個零件，還不能進行黏合或多零件組裝。重點是從頭到尾把一件事做好。",
+      follow_up_en: ["Why do year groups have different limits?", "Can I do a multi-part project?"],
+      follow_up_zh: ["為什麼不同年級有不同限制？", "我可以做多零件項目嗎？"],
+    },
+    Y8: {
+      title_en: "Y8 workshop rules",
+      title_zh: "Y8 工作坊規則",
+      answer_en: "Y8 unlocks DXF files alongside SVG and STL. Size limits grow to 20 × 20 cm for laser and 20 × 20 × 20 cm for 3D printing.\n\nThe curriculum theme this year is parametric thinking — your dimensions should be intentional and documented in your design journal, not just chosen because they look about right on screen.",
+      answer_zh: "Y8 除了 SVG 和 STL 之外，還解鎖了 DXF 檔案。尺寸限制增加到雷射 20 × 20 公分和 3D 列印 20 × 20 × 20 公分。\n\n今年的課程主題是參數化思維——你的尺寸應該是有意為之並在設計日誌中記錄的，而不只是因為在螢幕上看起來差不多對了就選用。",
+      follow_up_en: ["What is parametric design?", "Why do year groups have different limits?"],
+      follow_up_zh: ["什麼是參數化設計？", "為什麼不同年級有不同限制？"],
+    },
+    Y9: {
+      title_en: "Y9 workshop rules",
+      title_zh: "Y9 工作坊規則",
+      answer_en: "Y9 allows laser designs up to 25 × 25 cm and 3D prints up to 25 × 25 × 25 cm. You can now also use 3MF files for 3D printing.\n\nMulti-part projects are allowed from Y9 onwards — you can design something that assembles from more than one piece. Each piece still needs its own separate submission, and all submissions count toward your term total.",
+      answer_zh: "Y9 允許雷射設計最大 25 × 25 公分，3D 列印最大 25 × 25 × 25 公分。3D 列印現在也可以使用 3MF 檔案。\n\n從 Y9 開始允許多零件項目——你可以設計由多個零件組裝的作品。每個零件仍然需要單獨提交，所有提交都計入你的學期總數。",
+      follow_up_en: ["Can I do a multi-part project?", "How do I count submissions for multi-part projects?"],
+      follow_up_zh: ["我可以做多零件項目嗎？", "多零件項目如何計算提交次數？"],
+    },
+    Y10: {
+      title_en: "Y10 workshop rules",
+      title_zh: "Y10 工作坊規則",
+      answer_en: "Y10 means full workshop access for file types — AF and AFDESIGN files are now accepted alongside SVG, DXF, STL, and 3MF. Size limits are 30 × 30 cm for laser and 30 × 30 × 30 cm for 3D printing.\n\nAt this level, you are expected to justify your material and process choices in your design journal. Review decisions are faster when your submission shows clear design intent.",
+      answer_zh: "Y10 在檔案類型方面可以完全使用工作室——除了 SVG、DXF、STL 和 3MF 外，現在也接受 AF 和 AFDESIGN 檔案。尺寸限制為雷射 30 × 30 公分和 3D 列印 30 × 30 × 30 公分。\n\n在這個階段，你應該能夠在設計日誌中說明你的材料和工藝選擇。當你的提交清楚顯示設計意圖時，審核會更快。",
+      follow_up_en: ["What file types are accepted at Y10?", "Why do year groups have different limits?"],
+      follow_up_zh: ["Y10 接受哪些檔案類型？", "為什麼不同年級有不同限制？"],
+    },
+    Y11: {
+      title_en: "Y11 workshop rules",
+      title_zh: "Y11 工作坊規則",
+      answer_en: "Y11 has a slightly larger laser limit — 40 × 30 cm — to support coursework panels and presentation pieces. 3D printing stays at 30 × 30 × 30 cm. All file types are accepted.\n\nIn Term 2, coursework submissions get priority in the queue over general projects. If your submission is linked to assessed coursework, please include your teacher's name in the submission notes.",
+      answer_zh: "Y11 雷射限制略微增加——40 × 30 公分——以支持課業面板和展示作品。3D 列印保持在 30 × 30 × 30 公分。接受所有檔案類型。\n\n在第二學期，課業提交在隊列中優先於一般項目。如果你的提交與評估課業相關，請在提交備註中填寫你的老師姓名。",
+      follow_up_en: ["How does coursework priority work?", "What is the Special Request pathway?"],
+      follow_up_zh: ["課業優先是如何運作的？", "什麼是特別申請路徑？"],
+    },
+    Y12: {
+      title_en: "Y12 workshop rules",
+      title_zh: "Y12 工作坊規則",
+      answer_en: "Y12 has the most generous limits — up to 60 × 40 cm for laser and 35 × 35 × 35 cm for 3D printing. All file types are accepted with no restrictions. The only limits are the physical bed sizes of the machines.\n\nAt Y12, you are trusted to self-manage your queue position and material usage. Plan your submissions early enough to account for queue time and any revision rounds.",
+      answer_zh: "Y12 擁有最寬鬆的限制——雷射最大 60 × 40 公分，3D 列印最大 35 × 35 × 35 公分。接受所有檔案類型，沒有限制。唯一的限制是機器本身的物理床面大小。\n\n在 Y12，你被信任能夠自我管理你的隊列位置和材料使用。請提前足夠時間提交，以預留排隊時間和修改回合。",
+      follow_up_en: ["How do I plan around queue time?", "What is the maximum machine bed size?"],
+      follow_up_zh: ["如何提前規劃排隊時間？", "機器最大床面尺寸是多少？"],
+    },
+    // Rule-type explanations (non-year-specific)
+    why_year_limits: {
+      title_en: "Why do year groups have different limits?",
+      title_zh: "為什麼不同年級有不同限制？",
+      answer_en: "Different year groups have different limits because the dashboard is designed to match teaching stage, project scope, and classroom readiness. Younger students usually work within tighter constraints so they can build correct workflow habits first. Older students may use larger sizes or more advanced formats because their projects are more complex and they are expected to manage fabrication requirements more independently.",
+      answer_zh: "不同年級有不同限制，因為這個系統是按照學習階段、項目範圍和課堂準備程度來設計的。較低年級通常有較緊的限制，讓學生先建立正確的製作流程習慣。較高年級則可能允許較大尺寸或較進階的格式，因為他們的項目更複雜，亦需要更獨立地管理製作要求。",
+      follow_up_en: ["What are the limits for my year group?", "Can I apply for a bigger size?"],
+      follow_up_zh: ["我的年級限制是什麼？", "我可以申請更大的尺寸嗎？"],
+    },
+    why_vector: {
+      title_en: "Why must laser files be vector?",
+      title_zh: "為什麼激光檔案必須是向量格式？",
+      answer_en: "A laser cutter follows paths. Vector lines tell the machine exactly where to cut or engrave. A PNG or JPG is made of pixels, so the machine cannot treat it as a clean cutting path. That is why editable vector files are required for laser work.",
+      answer_zh: "激光切割機是沿著路徑運作的。向量線條能清楚告訴機器應在哪裡切割或雕刻。PNG 或 JPG 是由像素組成的影像，機器不能把它當成乾淨的切割路徑，所以激光作品必須使用可編輯的向量檔案。",
+      follow_up_en: ["What is the difference between vector and pixel?", "Which file formats are vector?"],
+      follow_up_zh: ["向量和像素有什麼分別？", "哪些檔案格式是向量格式？"],
+    },
+    why_preview: {
+      title_en: "Why is a preview image required?",
+      title_zh: "為什麼需要預覽圖片？",
+      answer_en: "A preview image helps the reviewer quickly understand what the final design is supposed to look like. It reduces misunderstandings, helps spot obvious problems early, and makes the review process faster and more accurate.",
+      answer_zh: "預覽圖片可以幫助審核者快速了解最終設計應該是什麼樣子。它可以減少誤解、提早發現明顯問題，也能令審核過程更快、更準確。",
+      follow_up_en: ["What should the preview image show?", "What format should the preview be?"],
+      follow_up_zh: ["預覽圖片應該顯示什麼？", "預覽應該是什麼格式？"],
+    },
+    why_size_limit: {
+      title_en: "Why is there a size limit?",
+      title_zh: "為什麼有尺寸限制？",
+      answer_en: "Size limits protect machine safety, match available material sizes, and keep jobs realistic for the school workflow. A design may look fine on screen but still be too large to fit the machine bed, the material stock, or the expected workshop schedule.",
+      answer_zh: "尺寸限制是為了保障機器安全、配合現有材料尺寸，以及確保工作量符合學校工作坊流程。設計在螢幕上看起來可能沒有問題，但實際上仍可能太大，無法放進機器平台、材料尺寸範圍，或超出合理的工作坊安排。",
+      follow_up_en: ["What are the size limits for my year group?", "Can I submit a Special Request for a bigger size?"],
+      follow_up_zh: ["我的年級尺寸限制是多少？", "我可以提交特別申請以獲得更大尺寸嗎？"],
+    },
+    why_dimension_proof: {
+      title_en: "Why does 3D printing need dimension proof?",
+      title_zh: "為什麼 3D 列印需要尺寸證明？",
+      answer_en: "A dimension screenshot helps the reviewer confirm that the model size matches what the student entered on the form. It also helps catch scale mistakes early, such as exporting in the wrong units or submitting a model much larger than intended.",
+      answer_zh: "尺寸截圖能幫助審核者確認模型大小是否與學生在表格中填寫的資料一致，也可以及早發現比例錯誤，例如使用了錯誤單位輸出，或提交了遠大於預期的模型。",
+      follow_up_en: ["How do I take a dimension screenshot?", "What happens if I get the scale wrong?"],
+      follow_up_zh: ["如何截取尺寸截圖？", "如果比例錯誤會怎樣？"],
+    },
+  };
+
+  // ── Layer 3: Workflow / status responses ──────────────────────────────────
+  const WORKFLOW_RESPONSES = {
+    submitted: {
+      title_en: "What does Submitted mean?",
+      title_zh: "「已提交」是什麼意思？",
+      answer_en: "Your submission has been received successfully. It is waiting for human review. At this stage, the technician has not yet approved it for production. The next step is review, where the file type, size, completeness, and machine suitability will be checked.",
+      answer_zh: "你的提交已成功收到，現在正等待人工審核。在這個階段，技術員尚未批准它進入製作。下一步是審核，技術員會檢查檔案格式、尺寸、完整性，以及是否適合所選機器。",
+      follow_up_en: ["How long does review take?", "What happens if my file has a problem?"],
+      follow_up_zh: ["審核需要多長時間？", "如果我的檔案有問題會怎樣？"],
+    },
+    needs_fix: {
+      title_en: "What does Needs Fix mean?",
+      title_zh: "「需要修正」是什麼意思？",
+      answer_en: "Your file was reviewed, but something needs to be corrected before it can continue. This does not mean the project is rejected. It means the file is not ready for safe or correct fabrication yet.\n\nRead the issue code and remarks carefully, fix the file, then submit a corrected version. You can resubmit as many times as needed.",
+      answer_zh: "你的檔案已被審核，但在繼續之前需要先修正一些問題。這不代表作品被拒絕，而是代表目前檔案未準備好進行安全或正確的製作。\n\n請仔細閱讀問題代碼與備註，修正後再重新提交。你可以根據需要重新提交多次。",
+      follow_up_en: ["How do I fix my file and resubmit?", "What do the issue codes mean?"],
+      follow_up_zh: ["如何修正檔案並重新提交？", "問題代碼是什麼意思？"],
+    },
+    approved: {
+      title_en: "What does Approved mean?",
+      title_zh: "「已批准」是什麼意思？",
+      answer_en: "Your file has passed review. This means the file is considered ready for fabrication. It still may not be produced immediately, because approved jobs usually move into queueing before machine time is assigned.",
+      answer_zh: "你的檔案已通過審核，表示它已被認為適合進行製作。但這不代表會立即製作，因為已批准的工作通常還需要先進入排隊流程，然後才會安排機器時段。",
+      follow_up_en: ["How long will I wait in queue?", "What happens after Approved?"],
+      follow_up_zh: ["在隊列中需要等待多久？", "批准後會發生什麼？"],
+    },
+    in_queue: {
+      title_en: "What does In Queue mean?",
+      title_zh: "「排隊中」是什麼意思？",
+      answer_en: "Your job is ready, but it is waiting for machine time. Queue order depends on workload, machine availability, and school priorities. A job can be correct and approved but still need to wait before production starts.\n\nYou can see your queue position on the dashboard. No action is needed from you at this stage.",
+      answer_zh: "你的工作已經準備好，但仍在等待機器時段。排隊順序會受到工作量、機器可用性及學校優先次序影響。即使檔案正確並已批准，也仍可能需要等待一段時間才開始製作。\n\n你可以在儀表板上看到你的排隊位置。這個階段你不需要採取任何行動。",
+      follow_up_en: ["How long does the queue usually take?", "Can I change my queue position?"],
+      follow_up_zh: ["隊列通常需要多長時間？", "我可以更改排隊位置嗎？"],
+    },
+    in_production: {
+      title_en: "What does In Production mean?",
+      title_zh: "「製作中」是什麼意思？",
+      answer_en: "Your job is currently being made. At this stage, the technician is actively producing it or has assigned it to a machine slot. You do not need to resubmit unless you are specifically contacted.",
+      answer_zh: "你的工作正在製作中。這表示技術員已開始處理，或已把它安排到機器製作時段。除非你收到通知，否則不需要重新提交。",
+      follow_up_en: ["When will my job be ready to collect?", "What if something goes wrong during production?"],
+      follow_up_zh: ["我的工作什麼時候可以領取？", "如果製作過程中出問題怎麼辦？"],
+    },
+    completed: {
+      title_en: "What does Completed mean?",
+      title_zh: "「已完成」是什麼意思？",
+      answer_en: "Your fabrication job is finished and ready for collection. Check with your teacher or the workshop collection arrangement if you are unsure where to pick it up. Uncollected work is usually held for two weeks before being cleared.",
+      answer_zh: "你的製作工作已完成，可以領取。如你不清楚應在哪裡領取，請向老師或工作坊查詢領取安排。未領取的作品通常會保留兩週，之後會被清理。",
+      follow_up_en: ["Where do I collect my work?", "How long will my work be kept?"],
+      follow_up_zh: ["在哪裡領取我的作品？", "我的作品會保留多長時間？"],
+    },
+    rejected: {
+      title_en: "What does Rejected mean?",
+      title_zh: "「已拒絕」是什麼意思？",
+      answer_en: "This submission cannot continue in its current form. Usually this means the request does not fit the workflow, lacks the required approval, or needs to be restarted as a new submission.\n\nRead the remarks carefully before submitting again. A rejection does not prevent you from starting a new submission for the same project.",
+      answer_zh: "這個提交目前不能繼續處理。通常表示這個請求不符合流程、缺少必要批准，或需要以新提交重新開始。\n\n再次提交前，請仔細閱讀備註。被拒絕不代表你不能為同一個項目重新開始一個新的提交。",
+      follow_up_en: ["Can I resubmit after a rejection?", "Why was my submission rejected?"],
+      follow_up_zh: ["被拒絕後我可以重新提交嗎？", "為什麼我的提交被拒絕？"],
+    },
+  };
+
+  // ── Layer 4: Sidekick FAQ ─────────────────────────────────────────────────
+  const SIDEKICK_FAQ = [
+    {
+      keywords: ["what file", "file type", "format", "which file", "svg", "stl", "dxf", "afdesign", "3mf", "upload"],
+      title_en: "What file should I upload?",
+      title_zh: "我應該上傳什麼檔案？",
+      answer_en: "Upload the editable working file, not just an image export. For laser jobs, the workshop needs the original vector-based design file in the accepted format for your year group. A PNG or JPG can help as a preview but cannot replace the real working file.\n\nFor 3D printing, you need an STL or 3MF file plus a screenshot clearly showing the model's X, Y, and Z dimensions.",
+      answer_zh: "你應該上傳可編輯的工作檔，而不只是圖片輸出。對於激光切割，工作坊需要的是你原本的向量設計檔，而且格式必須符合你年級的要求。PNG 或 JPG 可以作為預覽，但不能代替真正的工作檔。\n\n對於 3D 列印，你需要一個 STL 或 3MF 檔案，加上清楚顯示模型 X、Y 和 Z 尺寸的截圖。",
+      follow_up_en: ["Which file formats are accepted for my year group?", "Why can't I just submit a PNG?"],
+      follow_up_zh: ["我的年級接受哪些檔案格式？", "為什麼我不能只提交 PNG？"],
+    },
+    {
+      keywords: ["png", "jpg", "jpeg", "photo", "image", "picture"],
+      title_en: "Why can't I just submit a PNG or photo?",
+      title_zh: "為什麼我不能只提交 PNG 或照片？",
+      answer_en: "A PNG is only a picture of your design. It is useful for preview, but the machine cannot read it as a manufacturing file. The workshop needs the real working file so reviewers can check geometry, size, and fabrication readiness.",
+      answer_zh: "PNG 只是一張設計圖片。它適合用來做預覽，但機器不能把它當成真正的製作檔案。工作坊需要的是原始工作檔，這樣審核者才能檢查幾何、尺寸和製作準備程度。",
+      follow_up_en: ["What file should I upload instead?", "Can I include a PNG as a preview?"],
+      follow_up_zh: ["我應該上傳什麼檔案？", "我可以包含 PNG 作為預覽嗎？"],
+    },
+    {
+      keywords: ["kerf", "joint", "slot", "tab", "finger joint", "loose", "tight", "fit", "press-fit", "tolerance"],
+      title_en: "What is kerf, and why does it matter?",
+      title_zh: "什麼是切縫公差（kerf），為什麼它很重要？",
+      answer_en: "Kerf is the small amount of material removed when the laser cuts through a sheet. It matters when parts need to fit together, because a slot that looks right on screen may become slightly wider after cutting. Good fabrication design means planning for that tolerance.\n\nFor 3mm ply on our machines, the kerf is approximately 0.15mm. If your slots are drawn at exactly 3mm, they will end up at 3.15mm after cutting. Draw slots at 2.85mm to get a snug fit.",
+      answer_zh: "Kerf 是激光切穿材料時實際移除的一小部分厚度。當零件需要互相配合時，這一點很重要，因為螢幕上看起來剛好的插槽，切出來可能會變得稍微更寬。好的製作設計需要預先考慮這個公差。\n\n在我們機器上使用 3mm 夾板時，kerf 約為 0.15mm。如果你的槽畫成剛好 3mm，切割後會變成 3.15mm。把槽畫成 2.85mm 才能獲得緊密的配合。",
+      follow_up_en: ["How do I adjust for kerf in Affinity Designer?", "What is the kerf for different materials?"],
+      follow_up_zh: ["如何在 Affinity Designer 中調整 kerf？", "不同材料的 kerf 是多少？"],
+    },
+    {
+      keywords: ["queue", "how long", "wait", "when ready", "when done", "how many days", "pick up", "collect"],
+      title_en: "Why is my job still in queue, and how long will it take?",
+      title_zh: "為什麼我的工作還在排隊？要等多久？",
+      answer_en: "Being in queue means your file is ready, but the workshop has not reached your production slot yet. Queue time depends on workload, machine availability, and school priorities. It is normal for an approved job to wait before production begins.\n\nAs a rough guide: laser jobs typically run within 1–2 school days of approval. 3D print jobs allow 2–4 days because each print takes several hours. You can see your position in the queue on the dashboard.",
+      answer_zh: "顯示為排隊中，表示你的檔案已經準備好，但工作坊還未輪到你的製作時段。等待時間會受工作量、機器可用性和學校優先次序影響。已批准的工作在正式開始製作前需要等待，是正常情況。\n\n作為粗略指引：雷射作業通常在批准後 1-2 個上學天內完成，3D 列印作業需要預留 2-4 天，因為每次列印需要幾個小時。你可以在儀表板上看到你的排隊位置。",
+      follow_up_en: ["What does In Queue mean?", "Is there a way to get higher priority?"],
+      follow_up_zh: ["「排隊中」是什麼意思？", "有沒有辦法提高優先順序？"],
+    },
+    {
+      keywords: ["vector", "pixel", "raster", "bitmap", "difference", "what is vector"],
+      title_en: "What is the difference between vector and pixel?",
+      title_zh: "向量和像素有什麼分別？",
+      answer_en: "A vector file describes your design as mathematical paths — lines and curves the laser can follow precisely. It can be scaled to any size without losing quality. A pixel image is a grid of coloured dots — the laser cannot follow it as a cutting path.\n\nTo check: open your file in Affinity Designer and look at the Layers panel. Every item should say 'Curves' or 'Group of Curves'. If you see 'Embedded image' or 'Pixel layer', that part needs to be traced or redrawn.",
+      answer_zh: "向量檔案將你的設計描述為數學路徑——激光可以精確跟蹤的線條和曲線，可以縮放到任何大小而不失真。像素圖像是一個彩色點的格子——激光不能把它當成切割路徑。\n\n檢查方法：在 Affinity Designer 中打開你的檔案，查看圖層面板。每個項目應該顯示「曲線」或「曲線群組」。如果你看到「嵌入圖像」或「像素圖層」，那部分需要描摹或重新繪製。",
+      follow_up_en: ["How do I convert a pixel image to vector?", "Why must laser files be vector?"],
+      follow_up_zh: ["如何將像素圖像轉換為向量？", "為什麼激光檔案必須是向量格式？"],
+    },
+    {
+      keywords: ["dimension", "size", "scale", "screenshot", "proof", "measurement", "mm", "centimetre", "cm"],
+      title_en: "Why do I need a dimension screenshot for 3D printing?",
+      title_zh: "為什麼 3D 列印需要尺寸截圖？",
+      answer_en: "An STL file has no unit information — the number '47' could mean millimetres or inches depending on how it was exported. The dimension screenshot is how we confirm what scale you intended before printing starts.\n\nOpen your model, enable dimension display (press N in Fusion 360, or use the ruler in Tinkercad), take a screenshot showing X, Y and Z clearly, and upload it with your STL.",
+      answer_zh: "STL 檔案沒有單位信息——數字「47」可能代表毫米或英寸，取決於匯出方式。尺寸截圖是我們在開始列印前確認你想要比例的方法。\n\n打開你的模型，啟用尺寸顯示（在 Fusion 360 中按 N，或在 Tinkercad 中使用尺規），截取清楚顯示 X、Y 和 Z 的截圖，並與 STL 一起上傳。",
+      follow_up_en: ["What happens if I get the scale wrong?", "Which software shows dimensions for STL?"],
+      follow_up_zh: ["如果比例錯誤會怎樣？", "哪個軟件可以顯示 STL 的尺寸？"],
+    },
+    {
+      keywords: ["material", "wood", "ply", "mdf", "acrylic", "pla", "petg", "filament", "what material"],
+      title_en: "What materials are available?",
+      title_zh: "有哪些材料可用？",
+      answer_en: "For laser cutting we stock 3mm birch ply, 3mm MDF, 3mm black acrylic, and 6mm ply. For 3D printing we have PLA in several colours and PETG for special projects — PETG requests need teacher sign-off.\n\nYou specify your material in the submission form. If we are out of stock, we will contact you before cutting. Bringing your own material is possible for laser but requires checking first — some materials release toxic fumes.",
+      answer_zh: "激光切割方面，我們備有 3mm 樺木板、3mm MDF、3mm 黑色亞克力和 6mm 夾板。3D 列印方面，我們有多種顏色的 PLA，以及用於特殊項目的 PETG——PETG 申請需要老師批准。\n\n你在提交表格中指定材料。如果缺貨，我們會在切割前聯繫你。自帶材料可以用於激光切割，但需要先確認——某些材料會釋放有毒煙霧。",
+      follow_up_en: ["Can I bring my own material?", "What is the difference between PLA and PETG?"],
+      follow_up_zh: ["我可以自帶材料嗎？", "PLA 和 PETG 有什麼分別？"],
+    },
+    {
+      keywords: ["special", "request", "special request", "exception", "bigger", "competition", "exhibition", "cross-curricular"],
+      title_en: "What is the Special Request pathway for?",
+      title_zh: "特別申請路徑是用來做什麼的？",
+      answer_en: "The Special Request pathway is for work outside regular DT coursework — competition projects, exhibition items, school events, or cross-curricular builds. These requests still require teacher approval and human review.\n\nTo apply, select Special Request in the submission form and enter your teacher's email as the sponsor. Your teacher receives a confirmation email and their approval is logged.",
+      answer_zh: "特別申請路徑是用來處理常規 DT 課程以外的項目——比賽作品、展覽項目、學校活動物件或跨學科製作。這些請求同樣需要老師批准和人工審核。\n\n要申請，請在提交表格中選擇「特別申請」，並輸入你的老師電郵作為擔保人。你的老師將收到確認電郵，他們的批准會被記錄。",
+      follow_up_en: ["Does a Special Request get higher priority?", "Who needs to approve a Special Request?"],
+      follow_up_zh: ["特別申請會獲得更高優先順序嗎？", "誰需要批准特別申請？"],
+    },
+    {
+      keywords: ["teacher", "why teacher", "approval", "sponsor", "sign off"],
+      title_en: "Why does the teacher need to be involved?",
+      title_zh: "為什麼需要老師參與？",
+      answer_en: "The teacher helps confirm that the work is appropriate, ready, and educationally justified. The dashboard is not only a workshop tool — it is also part of the learning process. Teacher approval helps keep the workflow aligned with project goals and classroom expectations.",
+      answer_zh: "老師的作用是確認這個作品是否合適、是否準備好，以及是否符合教學目的。這個系統不只是工作坊工具，同時也是學習流程的一部分。老師批准有助於確保流程與項目目標和課堂要求保持一致。",
+      follow_up_en: ["When does a teacher need to approve my submission?", "What is the Special Request pathway?"],
+      follow_up_zh: ["什麼時候需要老師批准我的提交？", "什麼是特別申請路徑？"],
+    },
+    {
+      keywords: ["naming", "filename", "file name", "rename", "what to call", "how to name"],
+      title_en: "What should I name my file?",
+      title_zh: "我應該如何命名我的檔案？",
+      answer_en: "Use the format: LASTNAME_projectname_material-mm, for example WONG_bookstand_ply-3.af. Keep it short, all lowercase, with underscores instead of spaces. A clear filename makes it easier to trace your work in the workshop queue, especially when matching cut pieces back to students.",
+      answer_zh: "使用格式：LASTNAME_projectname_material-mm，例如 WONG_bookstand_ply-3.af。保持簡短，全部小寫，用底線代替空格。清楚的檔名可以更容易在工作坊隊列中追蹤你的工作，特別是在把切割零件配對回學生時。",
+      follow_up_en: ["Why does the filename matter?", "What if my filename is wrong?"],
+      follow_up_zh: ["為什麼檔名很重要？", "如果我的檔名錯了怎麼辦？"],
+    },
+    {
+      keywords: ["resubmit", "fix", "how to fix", "submit again", "redo", "correct"],
+      title_en: "How do I fix my file and resubmit?",
+      title_zh: "如何修正我的檔案並重新提交？",
+      answer_en: "Read the issue codes and technician remarks on your returned submission. Fix each issue in your original design file, then upload the corrected version through the same submission. You can resubmit as many times as needed — each resubmission goes back into the review queue.",
+      answer_zh: "閱讀退回提交上的問題代碼和技術員備註。在你的原始設計檔中修正每個問題，然後通過同一個提交上傳修正版本。你可以根據需要重新提交多次——每次重新提交都會重新進入審核隊列。",
+      follow_up_en: ["What do the issue codes mean?", "How long does review take after resubmission?"],
+      follow_up_zh: ["問題代碼是什麼意思？", "重新提交後審核需要多長時間？"],
+    },
+    {
+      keywords: ["submit", "how to submit", "new submission", "start", "begin", "first time", "how do i"],
+      title_en: "How do I submit a new job?",
+      title_zh: "如何提交新工作？",
+      answer_en: "Click New submission on your home screen. You will be asked for your project title, year group and class, machine selection, material, and your design file. For 3D prints, also upload a dimension screenshot.\n\nOnce submitted, a technician will review your file — usually within a school day. You will receive an email if anything needs fixing, or when it is approved and added to the queue.",
+      answer_zh: "點擊主頁上的「新提交」。你需要填寫項目標題、年級和班別、機器選擇、材料，以及上傳你的設計檔案。對於 3D 列印，還需上傳尺寸截圖。\n\n提交後，技術員通常在一個上學天內審核你的檔案。如果有需要修正的地方，或者當它被批准並加入隊列時，你會收到電郵。",
+      follow_up_en: ["What file should I upload?", "What happens after I submit?"],
+      follow_up_zh: ["我應該上傳什麼檔案？", "提交後會發生什麼？"],
+    },
+  ];
+
+  // ── Response lookup helpers ───────────────────────────────────────────────
+
+  function _pick(obj, locale) {
+    const L = (locale === "zh-Hant") ? "zh-Hant" : "en";
+    const sfx = L === "zh-Hant" ? "_zh" : "_en";
+    return {
+      title:    obj["title"   + sfx] || obj["title_en"],
+      answer:   obj["answer"  + sfx] || obj["answer_en"],
+      followUp: obj["follow_up" + sfx] || obj["follow_up_en"] || [],
+      model:    "pre-authored-v2",
+    };
+  }
+
+  function _toText(picked) {
+    // Flatten to the plain `text` string the rest of the code expects.
+    return { text: picked.answer, title: picked.title, followUp: picked.followUp, model: picked.model };
+  }
+
+  // ── Fallback implementations ──────────────────────────────────────────────
+
+  function fallbackParaphraseIssues({ issueCodes, yearLevel, locale }) {
+    const L = (locale === "zh-Hant") ? "zh-Hant" : "en";
+    const codes = (issueCodes || []).filter(c => ISSUE_RESPONSES[c]);
+    if (!codes.length) {
+      return {
+        text: L === "zh-Hant"
+          ? "你的提交看起來沒有問題。技術員已批准它進入隊列。"
+          : "Your submission looks good — the technician has approved it for the queue.",
+        model: "pre-authored-v2",
+      };
+    }
+    const yr = yearLevel || "";
+    const intro = L === "zh-Hant"
+      ? `你的 ${yr} 提交有 ${codes.length === 1 ? "一個" : codes.length + " 個"}需要處理的地方：`
+      : `Your ${yr} submission has ${codes.length === 1 ? "one thing" : codes.length + " things"} to sort out before it can be made:`;
+    const parts = codes.map((code, i) => {
+      const r = ISSUE_RESPONSES[code];
+      const picked = _pick(r, L);
+      const heading = codes.length > 1 ? `${i + 1}. ${picked.title}\n` : "";
+      return `${heading}${picked.answer}`;
+    });
+    return { text: `${intro}\n\n${parts.join("\n\n")}`, model: "pre-authored-v2" };
+  }
+
+  function fallbackExplainRule({ ruleId, yearLevel, locale }) {
+    const L = (locale === "zh-Hant") ? "zh-Hant" : "en";
+    const key = ruleId || yearLevel;
+    const r = RULE_RESPONSES[key];
+    if (r) return _toText(_pick(r, L));
+    // Fallback: derive from YEAR_RULES data
+    const raw = window.YEAR_RULES?.[key];
+    if (!raw) return { text: "", model: "pre-authored-v2" };
+    return {
+      text: L === "zh-Hant"
+        ? `${key} 雷射切割上限 ${raw.laser_max}，3D 列印上限 ${raw.print_max}。接受的檔案：${raw.files_ok.join("、")}。${raw.note}`
+        : `${key}: laser max ${raw.laser_max}, 3D print max ${raw.print_max}. Accepted files: ${raw.files_ok.join(", ")}. ${raw.note}`,
+      model: "pre-authored-v2",
+    };
+  }
+
+  function fallbackExplainWorkflow({ status, locale }) {
+    const L = (locale === "zh-Hant") ? "zh-Hant" : "en";
+    const r = WORKFLOW_RESPONSES[status];
+    if (r) return _toText(_pick(r, L));
+    return { text: "", model: "pre-authored-v2" };
+  }
+
+  function fallbackAsk({ question, locale }) {
+    const L = (locale === "zh-Hant") ? "zh-Hant" : "en";
+    const q = (question || "").toLowerCase();
+
+    // 1. Check SIDEKICK_FAQ by keywords
+    for (const entry of SIDEKICK_FAQ) {
+      if (entry.keywords.some(kw => q.includes(kw))) {
+        return _toText(_pick(entry, L));
+      }
+    }
+    // 2. Check WORKFLOW_RESPONSES by status name
+    for (const [status, r] of Object.entries(WORKFLOW_RESPONSES)) {
+      if (q.includes(status.replace(/_/g, " ")) || q.includes(status)) {
+        return _toText(_pick(r, L));
+      }
+    }
+    // 3. Check RULE_RESPONSES by key
+    for (const [key, r] of Object.entries(RULE_RESPONSES)) {
+      if (q.includes(key.toLowerCase().replace(/_/g, " "))) {
+        return _toText(_pick(r, L));
+      }
+    }
+    // 4. Default
+    return {
+      text: L === "zh-Hant"
+        ? "這個問題我需要更多背景才能好好回答。試試提交頁面上的說明，或者在工作室開放時間來找技術員。"
+        : "Try the inline guidance on the submission page, or come find the technician during open workshop hours. Teachers and technicians make all final review and production decisions.",
+      model: "pre-authored-v2",
+    };
+  }
+
+  // Public helper: explain a job status (used by status help panels)
+  function explainWorkflow(status, locale) {
+    const L = locale || (typeof window !== "undefined" && window.i18n?.getLocale()) || "en";
+    const input = { status, locale: L };
+    const result = fallbackExplainWorkflow(input);
+    window.Audit?.logAiCall({
+      promptId: "explain_workflow",
+      promptVersion: "2.0",
+      model: result.model,
+      inputChars: status.length,
+      outputChars: (result.text || "").length,
+      locale: L,
+    });
+    return result;
+  }
+
+  // ── Lookup tables exposed on window for UI components ─────────────────────
+  const AI_LIBRARY = { ISSUE_RESPONSES, RULE_RESPONSES, WORKFLOW_RESPONSES, SIDEKICK_FAQ };
+
+  // ── (old v1 tables removed; see ISSUE_RESPONSES, RULE_RESPONSES, WORKFLOW_RESPONSES, SIDEKICK_FAQ above) ──
   const PARAPHRASE_RESPONSES = {
     LC_PIXEL_LAYER_FOUND: {
       en: "I found a pixel image sitting inside your file on a layer called 'imported'. The laser follows lines, not dots — it can't cut pixels, and depending on the bed settings it might try to engrave them instead, which would look very different from what you planned.\n\nYou need to redraw that part as outlines (vectors) or use Affinity's Trace function to convert it. Once every visible element in the Layers panel says 'Curves' or 'Group', you're good.",
@@ -163,134 +725,6 @@
     },
   };
 
-  const EXPLAIN_RULE_RESPONSES = {
-    Y6: {
-      en: "Y6 is the introduction to the workshop, so we keep everything small and simple. For laser cutting, your design needs to fit within a 10 × 10 cm square — about the size of a postcard. For 3D printing, a 10 × 10 × 10 cm cube is the maximum. You can only use SVG files for laser jobs. These limits exist so you can focus on learning the process rather than the machine's full capability.",
-      "zh-Hant": "Y6 是工作室的入門，所以我們保持一切小而簡單。雷射切割方面，你的設計需要在 10 × 10 公分的範圍內——大約是明信片的大小。3D 列印方面，最大是 10 × 10 × 10 公分的立方體。雷射作業只能使用 SVG 檔案。這些限制的存在是為了讓你專注於學習過程，而不是機器的全部能力。",
-    },
-    Y7: {
-      en: "Y7 steps up slightly — laser work can be 15 × 15 cm and 3D prints up to 15 × 15 × 15 cm. You can now use SVG or STL files. The rule is one material and one piece per submission — no glue-ups or assemblies yet. This year is about making a single thing really well.",
-      "zh-Hant": "Y7 稍微進階——雷射作業可以是 15 × 15 公分，3D 列印最大 15 × 15 × 15 公分。你現在可以使用 SVG 或 STL 檔案。規則是每次提交只能使用一種材料和一個零件——還沒有黏合或組裝。這一年的重點是把一件事做得真的很好。",
-    },
-    Y8: {
-      en: "Y8 unlocks DXF files as well as SVG and STL, and your size limits grow to 20 × 20 cm for laser and 20 × 20 × 20 cm for 3D printing. The theme this year is parametric thinking — your dimensions should be intentional and documented, not just 'it looked about right'.",
-      "zh-Hant": "Y8 解鎖了 DXF 檔案以及 SVG 和 STL，你的尺寸限制增加到雷射 20 × 20 公分和 3D 列印 20 × 20 × 20 公分。今年的主題是參數化思維——你的尺寸應該是有意為之並有記錄的，而不只是「看起來差不多對了」。",
-    },
-    Y9: {
-      en: "Y9 allows laser designs up to 25 × 25 cm and 3D prints up to 25 × 25 × 25 cm. You can now use 3MF files as well. Multi-part projects are allowed — meaning you can design something that assembles from more than one piece. Each piece still needs its own submission, and they all count toward your term total.",
-      "zh-Hant": "Y9 允許雷射設計最大 25 × 25 公分，3D 列印最大 25 × 25 × 25 公分。你現在也可以使用 3MF 檔案。允許多零件專案——意味著你可以設計由多個零件組裝的東西。每個零件仍然需要單獨提交，它們都計入你的學期總數。",
-    },
-    Y10: {
-      en: "Y10 is full workshop access for file types — AF and AFDESIGN files are now accepted alongside SVG, DXF, STL, and 3MF. Size limits are 30 × 30 cm for laser and 30 × 30 × 30 cm for 3D printing. You're expected to be able to justify your material and process choices in your design journal.",
-      "zh-Hant": "Y10 在檔案類型方面可以完全使用工作室——除了 SVG、DXF、STL 和 3MF 外，現在也接受 AF 和 AFDESIGN 檔案。尺寸限制為雷射 30 × 30 公分和 3D 列印 30 × 30 × 30 公分。你應該能夠在設計日誌中說明你的材料和工藝選擇。",
-    },
-    Y11: {
-      en: "Y11 gets a slightly larger laser limit — 40 × 30 cm — to support coursework panels and presentation pieces. 3D printing stays at 30 × 30 × 30 cm. In Term 2, coursework submissions get priority in the queue over general projects. All file types are accepted. Please note your teacher's name in the submission if it's tied to assessed coursework.",
-      "zh-Hant": "Y11 雷射限制略微增加——40 × 30 公分——以支持課業面板和展示作品。3D 列印保持在 30 × 30 × 30 公分。在第二學期，課業提交在隊列中優先於一般專案。接受所有檔案類型。如果與評估課業相關，請在提交中注明你的老師姓名。",
-    },
-    Y12: {
-      en: "Y12 has the most generous limits in the school — up to 60 × 40 cm for laser and 35 × 35 × 35 cm for 3D printing. All file types are accepted with no restrictions. The only limits are the physical bed sizes of the machines themselves. You're trusted to self-manage your queue position and material usage.",
-      "zh-Hant": "Y12 在學校擁有最寬鬆的限制——雷射最大 60 × 40 公分，3D 列印最大 35 × 35 × 35 公分。接受所有檔案類型，沒有限制。唯一的限制是機器本身的物理床面大小。你被信任能夠自我管理你的隊列位置和材料使用。",
-    },
-  };
-
-  const SIDEKICK_RESPONSES = [
-    {
-      keywords: ["file", "format", "type", "svg", "stl", "dxf", "afdesign", "3mf"],
-      en: "The file types accepted depend on your year group and which machine you're using. For laser cutting, SVG is the safest choice for everyone — it's pure vector. DXF and AF/AFDESIGN files are accepted from Y8 and Y10 upwards. For 3D printing, you need an STL or 3MF file plus a dimension screenshot showing your X, Y, Z measurements. If you're unsure whether your file is correct, check the submission form — it lists exactly what's accepted for your year.",
-      "zh-Hant": "接受的檔案類型取決於你的年級和你使用的機器。對於雷射切割，SVG 是所有人最安全的選擇——它是純向量格式。DXF 和 AF/AFDESIGN 檔案分別從 Y8 和 Y10 及以上年級接受。對於 3D 列印，你需要一個 STL 或 3MF 檔案，加上顯示你 X、Y、Z 測量值的尺寸截圖。如果你不確定你的檔案是否正確，請查看提交表格——它列出了你的年級確切接受的內容。",
-    },
-    {
-      keywords: ["kerf", "joint", "slot", "finger", "loose", "tight", "fit"],
-      en: "Kerf is the width of material the laser beam burns away as it cuts — on our machines it's about 0.15 mm for 3mm ply. If your slots are drawn at exactly 3 mm (the material thickness), the finished slot will be 3.15 mm and the joint will be loose. The fix is to draw your slots at 2.85 mm instead of 3 mm — undercutting on purpose. It feels counter-intuitive but it makes the joints snap together perfectly. Always do one test joint on an offcut before cutting your full piece.",
-      "zh-Hant": "切縫是雷射光束在切割時燒掉的材料寬度——在我們的機器上，3 毫米夾板大約是 0.15 毫米。如果你的槽的尺寸恰好是 3 毫米（材料厚度），完成後的槽將是 3.15 毫米，榫接會鬆動。解決方法是把槽畫成 2.85 毫米而不是 3 毫米——故意做小一點。這感覺違反直覺，但它讓榫接能完美地扣合在一起。在切割整個作品之前，始終要在廢料上做一個測試榫。",
-    },
-    {
-      keywords: ["how long", "when", "queue", "wait", "ready", "pick up", "collect"],
-      en: "Queue times vary by machine and week. As a rough guide: laser jobs typically run within 1–2 school days of approval. 3D print jobs take longer because each print runs for hours — allow 2–4 days. You can see your position in the queue on your dashboard. When your job reaches 'Completed', you'll get an email and can collect from the workshop during open hours (usually before school, lunch, and after school — check the timetable on the workshop door).",
-      "zh-Hant": "排隊時間因機器和週次而異。作為粗略指引：雷射作業通常在批准後 1-2 個上學天內完成。3D 列印作業需要更長時間，因為每次列印需要幾個小時——預留 2-4 天。你可以在儀表板上看到你在隊列中的位置。當你的作業達到「已完成」狀態時，你會收到電郵，可以在開放時間（通常是上課前、午餐和放學後——查看工作室門上的時間表）到工作室領取。",
-    },
-    {
-      keywords: ["material", "wood", "ply", "mdf", "acrylic", "pla", "petg", "thickness"],
-      en: "We stock 3mm birch ply, 3mm MDF, 3mm black acrylic, and 6mm ply for laser cutting. For 3D printing we have PLA in several colours and PETG for special projects (PETG requests need teacher sign-off). You specify your material in the submission form — we can't guarantee substitutions, so if we're out of stock we'll contact you before cutting. Bring your own material? That's fine for laser but ask first — some materials release toxic fumes and we need to check they're safe.",
-      "zh-Hant": "我們備有 3 毫米樺木板、3 毫米 MDF、3 毫米黑色亞克力和 6 毫米夾板用於雷射切割。3D 列印方面，我們有多種顏色的 PLA，以及用於特殊專案的 PETG（PETG 申請需要老師批准）。你在提交表格中指定你的材料——我們不能保證替換，所以如果缺貨，我們會在切割前聯繫你。自帶材料？雷射切割可以，但請先詢問——某些材料會釋放有毒煙霧，我們需要確認它們是安全的。",
-    },
-    {
-      keywords: ["vector", "pixel", "raster", "image", "trace", "convert"],
-      en: "A vector file describes your design as mathematical paths — lines, curves, and shapes that can be scaled to any size and that the laser can follow precisely. A pixel (raster) image is just a grid of coloured dots — the laser has no paths to follow, so it either ignores it or tries to engrave the dots, which looks very different from what you intended.\n\nTo check: open your file in Affinity Designer and look at the Layers panel. Every item should say 'Curves' or 'Group of Curves'. If you see 'Embedded image' or 'Pixel layer', you need to trace that element to convert it to vectors, or redraw it.",
-      "zh-Hant": "向量檔案將你的設計描述為數學路徑——雷射可以精確跟蹤的線條、曲線和形狀，可以縮放到任何大小。像素（點陣）圖像只是一個彩色點的格子——雷射沒有路徑可以跟隨，所以它要麼忽略它，要麼嘗試雕刻這些點，效果與你想要的非常不同。\n\n檢查方法：在 Affinity Designer 中打開你的檔案，查看圖層面板。每個項目應該顯示「曲線」或「曲線群組」。如果你看到「嵌入圖像」或「像素圖層」，你需要描摹該元素將其轉換為向量，或者重新繪製它。",
-    },
-    {
-      keywords: ["special", "request", "bigger", "oversized", "exception", "permission"],
-      en: "The Special Pathway is for projects that genuinely can't fit within the standard year-group limits — larger coursework pieces, competition entries, teacher-initiated projects, or situations where a smaller size would compromise the design intent. To apply, select 'Special Request' in the submission form and enter your teacher's email as the sponsor. Your teacher will receive a confirmation email and their approval is logged. Special requests go into the same queue as standard jobs but are flagged so technicians can see the context.",
-      "zh-Hant": "特別申請通道適用於真正無法符合標準年級限制的專案——較大的課業作品、競賽作品、老師發起的專案，或較小尺寸會損害設計意圖的情況。要申請，請在提交表格中選擇「特別申請」，並輸入你的老師電郵作為擔保人。你的老師將收到確認電郵，他們的批准會被記錄。特別申請進入與標準作業相同的隊列，但會被標記，以便技術員能看到背景資訊。",
-    },
-    {
-      keywords: ["submit", "how", "start", "new", "first time", "begin"],
-      en: "To submit a new job, click 'New submission' on your home screen. You'll be asked for: your project title, year group and class, which machine you need, what material, and then to upload your design file. For 3D prints, also upload a dimension screenshot. Once submitted, a technician will review your file — usually within a school day. You'll get an email if there's anything to fix, or when it's approved and in the queue.",
-      "zh-Hant": "要提交新作業，請點擊主頁上的「新提交」。你需要填寫：專案標題、年級和班別、你需要哪台機器、什麼材料，然後上傳你的設計檔案。對於 3D 列印，還需上傳尺寸截圖。提交後，技術員會審核你的檔案——通常在一個上學天內。如果有需要修正的地方，或者當它被批准並加入隊列時，你會收到電郵。",
-    },
-  ];
-
-  function fallbackParaphraseIssues({ issueCodes, yearLevel, locale }) {
-    const L = (locale === "zh-Hant") ? "zh-Hant" : "en";
-    const codes = (issueCodes || []).filter(c => PARAPHRASE_RESPONSES[c]);
-    if (!codes.length) {
-      return {
-        text: L === "zh-Hant"
-          ? "你的提交看起來沒有問題。技術員已批准它進入隊列。"
-          : "Your submission looks good — the technician has approved it for the queue.",
-        model: "pre-authored-v1",
-      };
-    }
-    const intro = L === "zh-Hant"
-      ? `你的提交有 ${codes.length} 個需要處理的地方：`
-      : `Your ${yearLevel || ""} submission has ${codes.length === 1 ? "one thing" : codes.length + " things"} to sort out before it can be cut:`;
-    const parts = codes.map((code, i) => {
-      const r = PARAPHRASE_RESPONSES[code];
-      const text = (r[L] || r["en"]);
-      return `${codes.length > 1 ? (i + 1) + ". " : ""}${text}`;
-    });
-    return {
-      text: `${intro}\n\n${parts.join("\n\n")}`,
-      model: "pre-authored-v1",
-    };
-  }
-
-  function fallbackExplainRule({ ruleId, yearLevel, locale }) {
-    const L = (locale === "zh-Hant") ? "zh-Hant" : "en";
-    const yr = yearLevel || ruleId;
-    const r = EXPLAIN_RULE_RESPONSES[yr];
-    if (!r) {
-      const raw = window.YEAR_RULES?.[yr];
-      if (!raw) return { text: "", model: "pre-authored-v1" };
-      return {
-        text: L === "zh-Hant"
-          ? `${yr} 雷射切割上限 ${raw.laser_max}，3D 列印上限 ${raw.print_max}。接受的檔案：${raw.files_ok.join("、")}。${raw.note}`
-          : `${yr}: laser max ${raw.laser_max}, 3D print max ${raw.print_max}. Accepted files: ${raw.files_ok.join(", ")}. ${raw.note}`,
-        model: "pre-authored-v1",
-      };
-    }
-    return { text: (r[L] || r["en"]), model: "pre-authored-v1" };
-  }
-
-  function fallbackAsk({ question, locale }) {
-    const L = (locale === "zh-Hant") ? "zh-Hant" : "en";
-    const q = (question || "").toLowerCase();
-    for (const entry of SIDEKICK_RESPONSES) {
-      if (entry.keywords.some(kw => q.includes(kw))) {
-        return { text: (entry[L] || entry["en"]), model: "pre-authored-v1" };
-      }
-    }
-    // Default: helpful non-answer
-    return {
-      text: L === "zh-Hant"
-        ? "這個問題我需要更多背景才能好好回答。試試提交頁面上的說明，或者在工作室開放時間來找技術員。"
-        : "That's a good question — I'd need a bit more context to answer it well. Try the inline guidance on the submission page, or come find the technician during open workshop hours.",
-      model: "pre-authored-v1",
-    };
-  }
-
   // ── violet tag component ──
   const AIBadge = ({ label = "AI-generated", style = {}, tooltip }) => {
     const title = tooltip || "This text was drafted by AI and reviewed by a human before you saw it.";
@@ -308,7 +742,15 @@
     );
   };
 
-  const AI = { paraphraseIssues, explainRule, askSidekick, MODELS, PROMPT_VERSIONS };
+  const AI = {
+    paraphraseIssues,
+    explainRule,
+    askSidekick,
+    explainWorkflow,
+    MODELS,
+    PROMPT_VERSIONS,
+    library: AI_LIBRARY,
+  };
   if (IN_BROWSER) Object.assign(window, { AI, AIBadge });
 })();
 
