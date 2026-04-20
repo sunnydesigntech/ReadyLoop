@@ -1,0 +1,143 @@
+<style data-source="lib/tokens.css">
+/* VSA DT Fabrication Dashboard — design tokens */
+/* Modern workshop aesthetic: functional, CAD-flavoured, monospaced accents */
+
+:root {
+  /* ============ Type ============ */
+  --font-sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-serif: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* ============ Neutral — warm cool, slightly blueprint ============ */
+  --ink-0: #ffffff;
+  --ink-50: #f7f7f5;
+  --ink-100: #eeeeea;
+  --ink-150: #e4e4df;
+  --ink-200: #d6d6d0;
+  --ink-300: #b8b8b0;
+  --ink-400: #8e8e85;
+  --ink-500: #6b6b62;
+  --ink-600: #4a4a42;
+  --ink-700: #2e2e28;
+  --ink-800: #1a1a16;
+  --ink-900: #0d0d0b;
+
+  /* ============ Accent — single interactive colour ============ */
+  --accent: oklch(58% 0.14 240);        /* blueprint blue */
+  --accent-soft: oklch(94% 0.03 240);
+  --accent-ink: oklch(35% 0.11 240);
+
+  /* ============ State palette (workflow states) ============ */
+  /* All same chroma/lightness, different hues */
+  --s-submitted:   oklch(60% 0.09 250);   /* blue - in flight */
+  --s-needs-fix:   oklch(62% 0.13 45);    /* amber - needs you */
+  --s-approved:    oklch(58% 0.11 160);   /* green - ok */
+  --s-in-queue:    oklch(58% 0.08 285);   /* violet - waiting */
+  --s-in-prod:     oklch(60% 0.11 200);   /* cyan - active */
+  --s-completed:   oklch(45% 0.06 160);   /* dark green - done */
+  --s-rejected:    oklch(55% 0.14 25);    /* red */
+
+  --s-submitted-bg:   oklch(96% 0.02 250);
+  --s-needs-fix-bg:   oklch(96% 0.04 45);
+  --s-approved-bg:    oklch(96% 0.03 160);
+  --s-in-queue-bg:    oklch(96% 0.02 285);
+  --s-in-prod-bg:     oklch(96% 0.03 200);
+  --s-completed-bg:   oklch(94% 0.02 160);
+  --s-rejected-bg:    oklch(96% 0.04 25);
+
+  /* ============ AI signal ============ */
+  --ai-ink: oklch(42% 0.12 300);         /* violet — AI-generated content */
+  --ai-bg: oklch(97% 0.02 300);
+  --ai-border: oklch(85% 0.05 300);
+
+  /* ============ Structure ============ */
+  --radius-sm: 3px;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  --shadow-1: 0 1px 0 rgba(13,13,11,0.04), 0 1px 2px rgba(13,13,11,0.05);
+  --shadow-2: 0 1px 0 rgba(13,13,11,0.04), 0 4px 12px rgba(13,13,11,0.06);
+  --shadow-pop: 0 12px 32px rgba(13,13,11,0.12), 0 2px 6px rgba(13,13,11,0.08);
+
+  --border: 1px solid var(--ink-150);
+  --border-strong: 1px solid var(--ink-200);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  color: var(--ink-800);
+  background: var(--ink-50);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+
+button { font-family: inherit; cursor: pointer; }
+input, textarea, select { font-family: inherit; }
+
+/* State chip helpers */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.9;
+}
+.chip.submitted  { color: var(--s-submitted);  background: var(--s-submitted-bg); }
+.chip.needs-fix  { color: var(--s-needs-fix);  background: var(--s-needs-fix-bg); }
+.chip.approved   { color: var(--s-approved);   background: var(--s-approved-bg); }
+.chip.in-queue   { color: var(--s-in-queue);   background: var(--s-in-queue-bg); }
+.chip.in-prod    { color: var(--s-in-prod);    background: var(--s-in-prod-bg); }
+.chip.completed  { color: var(--s-completed);  background: var(--s-completed-bg); }
+.chip.rejected   { color: var(--s-rejected);   background: var(--s-rejected-bg); }
+
+/* AI label */
+.ai-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ai-ink);
+  font-weight: 500;
+}
+.ai-tag::before {
+  content: "";
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--ai-ink);
+  box-shadow: 0 0 0 3px var(--ai-bg);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--ink-200); border-radius: 10px; border: 2px solid var(--ink-50); }
+::-webkit-scrollbar-thumb:hover { background: var(--ink-300); }
+
+/* Utility */
+.mono { font-family: var(--font-mono); }
+.serif { font-family: var(--font-serif); }
+.small-caps { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-500); }
+
+</style>

@@ -1,0 +1,277 @@
+<script type="text/babel" data-source="lib/SubmissionForm.jsx">
+// The submission flow: single smart page that reveals constraints live.
+
+const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => {
+  const [pathway, setPathway] = React.useState("dt");
+  const [machine, setMachine] = React.useState("");
+  const [material, setMaterial] = React.useState("");
+  const [title, setTitle] = React.useState("");
+  const [brief, setBrief] = React.useState("");
+  const [file, setFile] = React.useState(null);
+  const [teacher, setTeacher] = React.useState("");
+
+  const rules = YEAR_RULES[year] || YEAR_RULES.Y9;
+  const selectedMachine = machine ? MACHINES[machine] : null;
+  const isLaser = selectedMachine?.kind === "Laser cutter";
+  const isPrinter = selectedMachine?.kind === "3D printer";
+
+  // Allowed machines by pathway
+  const allowedMachines = pathway === "dt"
+    ? Object.values(MACHINES)
+    : Object.values(MACHINES);
+
+  return (
+    <div style={{ maxWidth: 1100, margin: "0 auto", padding: "24px 32px 80px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+        <Button variant="ghost" icon="arrow-left" size="sm" onClick={onCancel}>Back</Button>
+        <span style={{ color: "var(--ink-300)" }}>/</span>
+        <span style={{ fontSize: 13, color: "var(--ink-500)" }}>New submission</span>
+      </div>
+      <h1 style={{ fontSize: 30, margin: "0 0 6px", letterSpacing: -0.6, fontFamily: "var(--font-serif)", fontWeight: 500 }}>
+        Submit something to the workshop
+      </h1>
+      <div style={{ fontSize: 14, color: "var(--ink-500)", marginBottom: 24 }}>
+        Rules appear live as you fill this in. Nothing gets sent until you press submit.
+      </div>
+
+      {/* Pathway */}
+      <div style={{ marginBottom: 20 }}>
+        <FieldLabel>What kind of job is this?</FieldLabel>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <PathwayCard
+            active={pathway === "dt"} onClick={() => setPathway("dt")}
+            label="DT coursework" icon="book"
+            desc={`Your regular Design & Technology work. ${year} rules apply automatically.`}
+          />
+          <PathwayCard
+            active={pathway === "special"} onClick={() => setPathway("special")}
+            label="Special request" icon="compass"
+            desc="Competitions, clubs, other subjects. Needs a teacher to back it."
+          />
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1.35fr 1fr", gap: 28 }}>
+        {/* LEFT — form */}
+        <div>
+          <div style={{ marginBottom: 20 }}>
+            <FieldLabel>Project title</FieldLabel>
+            <TextInput placeholder="e.g. Celtic knot wall piece" value={title} onChange={e => setTitle(e.target.value)} />
+          </div>
+
+          {pathway === "special" && (
+            <div style={{ marginBottom: 20 }}>
+              <FieldLabel required hint="They'll get an email to confirm">Teacher / sponsor email</FieldLabel>
+              <TextInput type="email" placeholder="j.okafor@vsa.sch" value={teacher} onChange={e => setTeacher(e.target.value)} />
+            </div>
+          )}
+
+          <div style={{ marginBottom: 20 }}>
+            <FieldLabel required>Machine</FieldLabel>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              {allowedMachines.map(m => {
+                const on = machine === m.id;
+                return (
+                  <div key={m.id} onClick={() => { setMachine(m.id); setMaterial(""); }}
+                    style={{
+                      padding: 14,
+                      border: on ? "2px solid var(--ink-900)" : "1px solid var(--ink-200)",
+                      borderRadius: "var(--radius)",
+                      cursor: "pointer", background: on ? "var(--ink-50)" : "var(--ink-0)",
+                      transition: "border-color 120ms",
+                    }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+                      <Icon name={m.kind === "Laser cutter" ? "laser" : "printer"} size={18} style={{ color: "var(--ink-700)" }} />
+                      <div style={{ fontSize: 13.5, fontWeight: 500 }}>{m.name}</div>
+                    </div>
+                    <div className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>
+                      {m.process} · {m.bed}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {selectedMachine && (
+            <div style={{ marginBottom: 20 }}>
+              <FieldLabel required>Material</FieldLabel>
+              <select value={material} onChange={e => setMaterial(e.target.value)}
+                style={{
+                  width: "100%", padding: "9px 12px", fontSize: 13.5,
+                  border: "1px solid var(--ink-200)", borderRadius: "var(--radius)",
+                  background: "var(--ink-0)",
+                }}>
+                <option value="">Pick a material…</option>
+                {isLaser && <>
+                  <option>3mm Birch ply</option>
+                  <option>3mm MDF</option>
+                  <option>3mm Acrylic (clear)</option>
+                  <option>3mm Acrylic (black)</option>
+                  <option>2mm Card</option>
+                </>}
+                {isPrinter && <>
+                  <option>PLA — white</option>
+                  <option>PLA — black</option>
+                  <option>PLA — grey</option>
+                  <option>PETG — clear</option>
+                </>}
+              </select>
+            </div>
+          )}
+
+          <div style={{ marginBottom: 20 }}>
+            <FieldLabel hint="A sentence or two helps the reviewer">What are you making?</FieldLabel>
+            <textarea value={brief} onChange={e => setBrief(e.target.value)} rows={3}
+              placeholder="A wall piece inspired by Celtic knots. It's one of a set of 3 — this is the largest."
+              style={{
+                width: "100%", padding: "10px 12px",
+                border: "1px solid var(--ink-200)", borderRadius: "var(--radius)",
+                fontSize: 13.5, resize: "vertical",
+                outline: "none", fontFamily: "inherit",
+              }}
+            />
+          </div>
+
+          <div style={{ marginBottom: 20 }}>
+            <FieldLabel required hint={selectedMachine ? `Accepted: ${selectedMachine.files.join(", ")}` : "Pick a machine first"}>
+              Your design file
+            </FieldLabel>
+            <FileDrop onPick={setFile} file={file} machine={selectedMachine} />
+          </div>
+
+          {isPrinter && (
+            <div style={{ marginBottom: 20 }}>
+              <FieldLabel required hint="Show the X / Y / Z measurements from your modelling app">
+                Dimension screenshot
+              </FieldLabel>
+              <FileDrop small label="Drop screenshot" />
+            </div>
+          )}
+
+          <div style={{ display: "flex", gap: 10, marginTop: 28 }}>
+            <Button variant="primary" size="lg" icon="send" onClick={onSubmit}>
+              Submit for review
+            </Button>
+            <Button variant="ghost" size="lg" onClick={onCancel}>Save draft</Button>
+          </div>
+        </div>
+
+        {/* RIGHT — live rules */}
+        <aside>
+          <div style={{
+            position: "sticky", top: 72,
+            border: "var(--border)", borderRadius: "var(--radius-lg)",
+            background: "var(--ink-0)", overflow: "hidden",
+          }}>
+            <div style={{
+              padding: "14px 18px",
+              borderBottom: "var(--border)",
+              background: "var(--ink-50)",
+              display: "flex", alignItems: "center", justifyContent: "space-between",
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <Icon name="ruler" size={15} style={{ color: "var(--ink-700)" }} />
+                <span style={{ fontSize: 13, fontWeight: 600 }}>Rules for your job</span>
+              </div>
+              <span className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>{year}</span>
+            </div>
+            <div style={{ padding: 18 }}>
+              <RuleRow
+                label="Size limit"
+                value={isLaser ? rules.laser_max : isPrinter ? rules.print_max : "—"}
+                dim={!selectedMachine}
+              />
+              <RuleRow
+                label="File types"
+                value={selectedMachine ? selectedMachine.files.join(", ") : "—"}
+                dim={!selectedMachine}
+              />
+              <RuleRow
+                label="Review owner"
+                value={pathway === "special" ? "Teacher + Technician" : "Technician"}
+              />
+              <RuleRow
+                label="Est. turnaround"
+                value={pathway === "special" ? "5–7 school days" : "2–3 school days"}
+              />
+              {selectedMachine && (
+                <div style={{ marginTop: 14 }}>
+                  <AIExplainer label={`why this ${selectedMachine.kind.toLowerCase()} has that limit`}>
+                    {isLaser
+                      ? <>The <strong>{selectedMachine.name}</strong> actually has a {selectedMachine.bed} bed — but your year group is capped at <strong>{rules.laser_max}</strong>. That's a teaching choice, not a hardware one. Smaller designs cut faster, waste less material, and finish in a lesson.</>
+                      : <>The <strong>{selectedMachine.name}</strong> prints up to {selectedMachine.bed}. Your year is capped at <strong>{rules.print_max}</strong> so prints finish overnight rather than blocking the machine for days.</>
+                    }
+                  </AIExplainer>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div style={{ marginTop: 16, padding: "12px 14px", border: "1px dashed var(--ink-200)", borderRadius: "var(--radius)", background: "var(--ink-0)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+              <Icon name="sparkles" size={14} style={{ color: "var(--ai-ink)" }} />
+              <span style={{ fontSize: 12, fontWeight: 500 }}>Not sure what file type you need?</span>
+            </div>
+            <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.5, marginBottom: 8 }}>
+              Ask the sidekick — it can explain vector vs raster, STL vs 3MF, or how to export from any app.
+            </div>
+            <Button size="sm" variant="default" icon="message" onClick={onOpenAsk}>Open Ask</Button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+};
+
+const PathwayCard = ({ active, onClick, label, icon, desc }) => (
+  <div onClick={onClick} style={{
+    padding: 16, borderRadius: "var(--radius)",
+    border: active ? "2px solid var(--ink-900)" : "1px solid var(--ink-200)",
+    background: active ? "var(--ink-50)" : "var(--ink-0)",
+    cursor: "pointer", transition: "all 120ms",
+  }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+      <Icon name={icon} size={18} style={{ color: "var(--ink-700)" }} />
+      <div style={{ fontSize: 14, fontWeight: 600 }}>{label}</div>
+    </div>
+    <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>{desc}</div>
+  </div>
+);
+
+const RuleRow = ({ label, value, dim }) => (
+  <div style={{
+    display: "flex", justifyContent: "space-between", alignItems: "baseline",
+    padding: "8px 0", borderBottom: "1px dashed var(--ink-150)",
+    opacity: dim ? 0.4 : 1,
+  }}>
+    <span style={{ fontSize: 12.5, color: "var(--ink-500)" }}>{label}</span>
+    <span className="mono" style={{ fontSize: 12, color: "var(--ink-800)", fontWeight: 500 }}>{value}</span>
+  </div>
+);
+
+const FileDrop = ({ onPick, file, machine, small, label }) => (
+  <div style={{
+    padding: small ? 14 : 24,
+    border: "1.5px dashed var(--ink-200)", borderRadius: "var(--radius)",
+    background: "var(--ink-50)",
+    display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
+    textAlign: "center",
+  }}>
+    <Icon name="upload" size={small ? 20 : 28} style={{ color: "var(--ink-400)" }} />
+    <div style={{ fontSize: 13, color: "var(--ink-700)" }}>
+      {file ? file : <>
+        <strong>{label || "Drop your file here"}</strong> or <span style={{ color: "var(--accent-ink)", textDecoration: "underline" }}>browse</span>
+      </>}
+    </div>
+    {machine && !small && (
+      <div className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>
+        Accepted: {machine.files.join(" · ")}
+      </div>
+    )}
+  </div>
+);
+
+window.SubmissionForm = SubmissionForm;
+
+</script>

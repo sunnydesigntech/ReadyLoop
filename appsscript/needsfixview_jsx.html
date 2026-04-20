@@ -1,0 +1,405 @@
+<script type="text/babel" data-source="lib/NeedsFixView.jsx">
+// The Needs-Fix coaching moment — the hero learning screen.
+
+// Severity chip — hard / soft / advisory (different emotional register)
+const SevChip = ({ kind, n }) => {
+  const m = {
+    hard:     { label: "must fix to cut", bg: "var(--s-needs-fix-bg)", fg: "var(--s-needs-fix)" },
+    soft:     { label: "should fix",      bg: "oklch(96% 0.03 200)",   fg: "oklch(45% 0.11 200)" },
+    advisory: { label: "advisory",        bg: "var(--ink-100)",        fg: "var(--ink-600)" },
+  }[kind];
+  return (
+    <span style={{
+      display: "inline-flex", alignItems: "center", gap: 6,
+      padding: "3px 9px", borderRadius: 999,
+      background: m.bg, color: m.fg,
+      fontSize: 11, fontFamily: "var(--font-mono)",
+      textTransform: "uppercase", letterSpacing: "0.04em", fontWeight: 500,
+    }}>
+      <strong>{n}</strong> {m.label}
+    </span>
+  );
+};
+
+const NeedsFixView = ({ job, onBack, onOpenAsk }) => {
+  const [openIssue, setOpenIssue] = React.useState(job.issues[0]);
+  const [checked, setChecked] = React.useState({});
+
+  const issues = job.issues.map(c => ISSUE_CODES[c]);
+  const openCode = ISSUE_CODES[openIssue];
+  const m = MACHINES[job.machine];
+
+  const totalSteps = issues.reduce((n, iss) => n + iss.fix.length, 0);
+  const doneSteps = Object.values(checked).filter(Boolean).length;
+  const pct = Math.round((doneSteps / totalSteps) * 100);
+
+  const hardCount = issues.filter(i => i.severity === "hard").length;
+  const softCount = issues.filter(i => i.severity === "soft").length;
+  const advCount = issues.filter(i => i.severity === "advisory").length;
+  const headline = hardCount > 0
+    ? `${hardCount} thing${hardCount > 1 ? "s" : ""} must be fixed before we can cut`
+    : softCount > 0
+    ? `A few things to tidy up before we cut`
+    : `Small cleanup items`;
+
+  return (
+    <div style={{ maxWidth: 1240, margin: "0 auto", padding: "24px 32px 80px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+        <Button variant="ghost" icon="arrow-left" size="sm" onClick={onBack}>Back</Button>
+        <span style={{ color: "var(--ink-300)" }}>/</span>
+        <span className="mono" style={{ fontSize: 12, color: "var(--ink-500)" }}>{job.id}</span>
+        <StateChip state="needs_fix" size="sm" />
+      </div>
+
+      {/* Header */}
+      <div style={{ display: "flex", gap: 22, marginBottom: 24, alignItems: "flex-start" }}>
+        <div style={{ flex: 1 }}>
+          <h1 style={{ fontSize: 32, margin: "0 0 6px", letterSpacing: -0.6, fontFamily: "var(--font-serif)", fontWeight: 500 }}>
+            {headline}
+          </h1>
+          <div style={{ fontSize: 14, color: "var(--ink-600)", lineHeight: 1.5, maxWidth: 680 }}>
+            <strong>{job.reviewer}</strong> reviewed your <em>{job.title}</em> on {job.submitted}.
+            {hardCount > 0 ? " These aren't grades — they're a coaching loop. Work through each card and resubmit." : " Quick fixes — no rebuild needed."}
+            {" "}Due back {job.dueBack}.
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+            {hardCount > 0 && <SevChip kind="hard" n={hardCount} />}
+            {softCount > 0 && <SevChip kind="soft" n={softCount} />}
+            {advCount > 0 && <SevChip kind="advisory" n={advCount} />}
+          </div>
+        </div>
+        <div style={{ textAlign: "right", minWidth: 160 }}>
+          <div className="small-caps" style={{ marginBottom: 4 }}>Progress</div>
+          <div style={{ fontSize: 28, fontWeight: 500, fontFamily: "var(--font-serif)", letterSpacing: -0.4 }}>
+            {doneSteps}<span style={{ color: "var(--ink-400)" }}>/{totalSteps}</span>
+          </div>
+          <div style={{ marginTop: 6, height: 4, background: "var(--ink-100)", borderRadius: 2, overflow: "hidden" }}>
+            <div style={{ width: `${pct}%`, height: "100%", background: "var(--s-needs-fix)", transition: "width 180ms" }} />
+          </div>
+        </div>
+      </div>
+
+      {/* Main two-column: left = file preview w/ annotations, right = coaching cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "1.05fr 1.2fr", gap: 22 }}>
+        {/* File preview with pins */}
+        <div>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Your submitted file</div>
+          <Card padding={0} style={{ overflow: "hidden" }}>
+            <FilePreviewCanvas issues={issues} openIssue={openIssue} onPickIssue={setOpenIssue} />
+            <div style={{ padding: "10px 14px", borderTop: "var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>
+                maya_celtic_knot_v3.af · 284 KB · measured 312 × 280 mm
+              </div>
+              <Button size="sm" variant="ghost" icon="ext">Open in Affinity</Button>
+            </div>
+          </Card>
+
+          {/* Revision timeline — scoped to THIS submission only */}
+          <div style={{ marginTop: 20 }}>
+            <div className="small-caps" style={{ marginBottom: 10, display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+              <span>Revision timeline</span>
+              <span style={{ textTransform: "none", letterSpacing: 0, color: "var(--ink-400)", fontSize: 10 }}>
+                this submission only
+              </span>
+            </div>
+            <Card padding={16}>
+              <TimelineEntry author="You" when="Mon 13 Apr, 09:14" label="Submitted v3" dotState="submitted" />
+              <TimelineEntry author="Mr Okafor" when="Mon 13 Apr, 14:32" label="Marked Needs fix" dotState="needs-fix"
+                body="Two things to sort before we cut — see the coaching cards. Quick fixes." />
+              <TimelineEntry author="AI helper" ai when="Mon 13 Apr, 14:32" label="Drafted plain-language explanation"
+                body="Translated Mr Okafor's issue codes into beginner-friendly guidance. He reviewed before sending." />
+              <TimelineEntry author="You" when="Thu 09 Apr, 10:22" label="Submitted v2" dotState="needs-fix" faded />
+              <TimelineEntry author="You" when="Wed 08 Apr, 15:48" label="Submitted v1" dotState="needs-fix" faded last />
+            </Card>
+          </div>
+        </div>
+
+        {/* Coaching side */}
+        <div>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Things to fix</div>
+
+          {/* Issue tabs */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {issues.map((iss, idx) => (
+              <IssueCard key={iss.code} issue={iss} idx={idx + 1}
+                open={openIssue === iss.code}
+                onToggle={() => setOpenIssue(openIssue === iss.code ? null : iss.code)}
+                checked={checked} setChecked={setChecked}
+                reviewerNote={idx === 0 ? job.note : null}
+                reviewerName={job.reviewer}
+                onOpenAsk={onOpenAsk}
+              />
+            ))}
+          </div>
+
+          {/* Resubmit CTA */}
+          <div style={{
+            marginTop: 24, padding: 18,
+            border: "2px dashed var(--ink-200)", borderRadius: "var(--radius-lg)",
+            background: "var(--ink-0)",
+            display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16,
+          }}>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 2 }}>
+                {pct === 100 ? "All done — ready to resubmit" : `${totalSteps - doneSteps} steps to go`}
+              </div>
+              <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>
+                Upload the new file; Mr Okafor gets notified automatically.
+              </div>
+            </div>
+            <Button variant="primary" icon="upload" disabled={pct < 100}>
+              Upload new version
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- Issue coaching card ---
+const IssueCard = ({ issue, idx, open, onToggle, checked, setChecked, reviewerNote, reviewerName, onOpenAsk }) => {
+  const sevColor = {
+    hard: "var(--s-needs-fix)",
+    soft: "oklch(55% 0.1 200)",
+    advisory: "var(--ink-500)",
+  }[issue.severity || "hard"];
+  const doneCount = issue.fix.filter((_, i) => checked[`${issue.code}-${i}`]).length;
+  return (
+    <div style={{
+      background: "var(--ink-0)",
+      border: open ? "1px solid var(--s-needs-fix)" : "var(--border)",
+      borderRadius: "var(--radius-lg)",
+      overflow: "hidden",
+      transition: "border-color 120ms",
+    }}>
+      {/* Header */}
+      <div onClick={onToggle} style={{
+        padding: "14px 18px",
+        display: "flex", alignItems: "center", gap: 14,
+        cursor: "pointer",
+        background: open ? "var(--s-needs-fix-bg)" : "transparent",
+      }}>
+        <div style={{
+          width: 26, height: 26, borderRadius: 13,
+          background: doneCount === issue.fix.length ? "var(--s-approved)" : sevColor,
+          color: "#fff", display: "grid", placeItems: "center",
+          fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 600,
+          flexShrink: 0,
+        }}>
+          {doneCount === issue.fix.length ? <Icon name="check" size={14} /> : idx}
+        </div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: -0.1, marginBottom: 2 }}>
+            {issue.title}
+          </div>
+          <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>
+            {issue.short}
+          </div>
+        </div>
+        <span style={{ fontSize: 10.5, padding: "2px 6px", borderRadius: 3, background: sevColor, color: "#fff", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.04em", fontWeight: 500, marginRight: 4 }}>
+          {issue.severity || "fix"}
+        </span>
+        <span className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)" }}>
+          {doneCount}/{issue.fix.length}
+        </span>
+        <Icon name={open ? "chevron-down" : "chevron-right"} size={16} style={{ color: "var(--ink-400)" }} />
+      </div>
+
+      {/* Body */}
+      {open && (
+        <div style={{ padding: 18, paddingTop: 4 }}>
+          {reviewerNote && (
+            <div style={{
+              display: "flex", gap: 10, marginBottom: 14,
+              padding: "10px 12px", background: "var(--ink-50)",
+              borderRadius: "var(--radius)", borderLeft: "3px solid var(--ink-400)",
+            }}>
+              <Icon name="message" size={14} style={{ color: "var(--ink-500)", marginTop: 2 }} />
+              <div>
+                <div style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 3 }}>
+                  Mr Okafor said (about this whole submission)
+                </div>
+                <div style={{ fontSize: 13, fontStyle: "italic", color: "var(--ink-700)" }}>
+                  "{reviewerNote}"
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Voice seam: technician body (authoritative, dry) THEN AI paraphrase (plain-language).
+              Both voices shown, clearly labelled. AI never replaces the technician's words. */}
+          <div style={{
+            padding: "10px 12px", marginBottom: 10,
+            background: "var(--ink-50)", border: "1px solid var(--ink-150)",
+            borderRadius: "var(--radius)",
+          }}>
+            <div className="small-caps" style={{ marginBottom: 4, color: "var(--ink-600)" }}>
+              Technician's diagnosis · {issue.code}
+            </div>
+            <div style={{ fontSize: 12.5, lineHeight: 1.5, color: "var(--ink-700)", fontFamily: "var(--font-mono)" }}>
+              {issue.body}
+            </div>
+          </div>
+
+          <AIExplainer label="in plain language" style={{ marginBottom: 14 }}>
+            {issue.aiContext}
+          </AIExplainer>
+
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+            <span className="small-caps">How to fix it</span>
+            <span style={{ fontSize: 10, color: "var(--ink-400)", fontFamily: "var(--font-mono)" }}>
+              from issue-code template · not AI-generated
+            </span>
+          </div>
+          <div>
+            {issue.fix.map((step, i) => {
+              const id = `${issue.code}-${i}`;
+              const on = !!checked[id];
+              return (
+                <div key={i} onClick={() => setChecked(s => ({ ...s, [id]: !s[id] }))}
+                  style={{
+                    display: "flex", gap: 12, alignItems: "flex-start",
+                    padding: "8px 10px", marginLeft: -10, marginRight: -10,
+                    borderRadius: 6, cursor: "pointer",
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = "var(--ink-50)"}
+                  onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                >
+                  <div style={{
+                    width: 18, height: 18, flexShrink: 0, marginTop: 1,
+                    borderRadius: 4, border: "1.5px solid var(--ink-300)",
+                    background: on ? "var(--s-approved)" : "transparent",
+                    borderColor: on ? "var(--s-approved)" : "var(--ink-300)",
+                    display: "grid", placeItems: "center", color: "#fff",
+                    transition: "all 120ms",
+                  }}>
+                    {on && <Icon name="check" size={12} stroke={2.4} />}
+                  </div>
+                  <div style={{
+                    fontSize: 13.5, lineHeight: 1.5, flex: 1,
+                    color: on ? "var(--ink-400)" : "var(--ink-700)",
+                    textDecoration: on ? "line-through" : "none",
+                  }}>
+                    {step}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <Button size="sm" variant="default" icon="book">{issue.learnLink}</Button>
+            <Button size="sm" variant="ghost" icon="sparkles" onClick={onOpenAsk} style={{ color: "var(--ai-ink)" }}>
+              Ask a follow-up
+            </Button>
+            {issue.severity === "hard" && (
+              <Button size="sm" variant="ghost" icon="mail">Book a clinic with the technician</Button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// --- Annotated file preview (SVG) ---
+const FilePreviewCanvas = ({ issues, openIssue, onPickIssue }) => {
+  // Coords for pins per issue code
+  const pins = {
+    LC_PIXEL_LAYER_FOUND:    { x: 0.38, y: 0.52, label: "A" },
+    LC_SIZE_OVER_YEAR_LIMIT: { x: 0.12, y: 0.10, label: "B" },
+    LC_KERF_NOT_ACCOUNTED:   { x: 0.78, y: 0.40, label: "C" },
+    LC_FILENAME_UNCLEAR:     { x: 0.50, y: 0.92, label: "D" },
+    LC_NOT_VECTOR_ONLY:      { x: 0.38, y: 0.52, label: "A" },
+    P3_NON_MANIFOLD:         { x: 0.45, y: 0.50, label: "A" },
+    P3_MISSING_DIMENSIONS:   { x: 0.85, y: 0.12, label: "B" },
+  };
+  return (
+    <div style={{
+      position: "relative", width: "100%", aspectRatio: "4/3",
+      background: "#fafaf7",
+      backgroundImage:
+        `linear-gradient(var(--ink-100) 1px, transparent 1px), linear-gradient(90deg, var(--ink-100) 1px, transparent 1px)`,
+      backgroundSize: "20px 20px",
+    }}>
+      {/* Celtic-knot-ish SVG placeholder */}
+      <svg viewBox="0 0 400 300" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+        <g stroke="var(--ink-700)" strokeWidth="2" fill="none">
+          <circle cx="160" cy="150" r="75" />
+          <circle cx="240" cy="150" r="75" />
+          <path d="M100 110 Q200 40 300 110 Q200 180 100 110Z" />
+          <path d="M100 190 Q200 260 300 190 Q200 120 100 190Z" />
+        </g>
+        {/* "raster image" patch */}
+        <g>
+          <rect x="135" y="135" width="50" height="38" fill="url(#rasterPat)" opacity="0.9" />
+          <defs>
+            <pattern id="rasterPat" width="6" height="6" patternUnits="userSpaceOnUse">
+              <rect width="6" height="6" fill="#d4a870" />
+              <rect x="3" width="3" height="3" fill="#b8845a" />
+              <rect y="3" width="3" height="3" fill="#b8845a" />
+            </pattern>
+          </defs>
+        </g>
+        {/* Bounding box showing oversize */}
+        <rect x="40" y="40" width="320" height="220" stroke="var(--s-needs-fix)" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
+        <text x="44" y="36" fontSize="10" fill="var(--s-needs-fix)" fontFamily="var(--font-mono)">312 × 280 mm (over Y9 limit)</text>
+      </svg>
+
+      {/* Issue pins */}
+      {issues.map(iss => {
+        const p = pins[iss.code];
+        if (!p) return null;
+        const on = openIssue === iss.code;
+        return (
+          <button key={iss.code} onClick={() => onPickIssue(iss.code)}
+            style={{
+              position: "absolute", left: `${p.x * 100}%`, top: `${p.y * 100}%`,
+              transform: "translate(-50%, -50%)",
+              width: on ? 34 : 28, height: on ? 34 : 28,
+              borderRadius: "50%", border: "2px solid #fff",
+              background: "var(--s-needs-fix)",
+              color: "#fff", fontFamily: "var(--font-mono)", fontWeight: 600,
+              fontSize: 13, cursor: "pointer",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
+              transition: "all 140ms",
+              display: "grid", placeItems: "center",
+            }}>
+            {p.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+const TimelineEntry = ({ author, when, label, body, dotState, ai, faded, last }) => (
+  <div style={{ display: "flex", gap: 12, position: "relative", paddingBottom: last ? 0 : 14 }}>
+    <div style={{ position: "relative", width: 16, flexShrink: 0 }}>
+      <div style={{
+        width: 10, height: 10, borderRadius: "50%", marginTop: 4, marginLeft: 3,
+        background: ai ? "var(--ai-ink)" : dotState ? `var(--s-${dotState})` : "var(--ink-400)",
+      }} />
+      {!last && <div style={{
+        position: "absolute", left: 7.5, top: 16, bottom: -4,
+        width: 1, background: "var(--ink-150)",
+      }} />}
+    </div>
+    <div style={{ flex: 1, opacity: faded ? 0.55 : 1 }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 2 }}>
+        <span style={{ fontSize: 13, fontWeight: 500, color: ai ? "var(--ai-ink)" : "var(--ink-900)" }}>
+          {ai && <Icon name="sparkles" size={11} style={{ marginRight: 4, verticalAlign: "baseline" }} />}
+          {author}
+        </span>
+        <span style={{ fontSize: 12, color: "var(--ink-500)" }}>{label}</span>
+        <span className="mono" style={{ fontSize: 10.5, color: "var(--ink-400)", marginLeft: "auto" }}>{when}</span>
+      </div>
+      {body && <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.5 }}>{body}</div>}
+    </div>
+  </div>
+);
+
+Object.assign(window, { NeedsFixView });
+
+</script>

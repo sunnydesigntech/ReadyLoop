@@ -1,0 +1,20 @@
+{
+  "generatedAt": "2026-04-20T02:47:34.985Z",
+  "scripts": [
+    "icon_jsx",
+    "data_jsx",
+    "i18n_jsx",
+    "state_jsx",
+    "audit_jsx",
+    "api_jsx",
+    "ai_jsx",
+    "primitives_jsx",
+    "appbar_jsx",
+    "studenthome_jsx",
+    "submissionform_jsx",
+    "needsfixview_jsx",
+    "roleviews_jsx",
+    "admin_jsx",
+    "app_jsx"
+  ]
+}
