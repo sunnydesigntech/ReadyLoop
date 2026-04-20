@@ -43,13 +43,14 @@ const App = () => {
     window.parent.postMessage({ type: "__edit_mode_set_keys", edits: { [key]: value } }, "*");
   };
 
-  // Build job list with the demo job's state overridden by tweak
+  // Jobs via API adapter — seam for Apps Script backend.
+  const [baseJobs, setBaseJobs] = React.useState(DEMO_JOBS);
+  React.useEffect(() => { API.listJobs().then(setBaseJobs); }, []);
+
+  // Demo-job state override (tweak) — for judges to click through states on J-2043.
   const jobs = React.useMemo(() => {
-    return DEMO_JOBS.map(j => {
-      if (j.id === "J-2043") return { ...j, state: tweaks.demoJobState };
-      return j;
-    });
-  }, [tweaks.demoJobState]);
+    return baseJobs.map(j => j.id === "J-2043" ? { ...j, state: tweaks.demoJobState } : j);
+  }, [baseJobs, tweaks.demoJobState]);
 
   const role = tweaks.role;
   const demoJob = jobs.find(j => j.id === "J-2043");
@@ -89,6 +90,8 @@ const App = () => {
     content = <TechnicianQueue jobs={jobs} onOpenJob={openJob} />;
   } else if (role === "teacher") {
     content = <TeacherOverview jobs={jobs} />;
+  } else if (role === "admin") {
+    content = <AdminOverview jobs={jobs} />;
   } else if (role === "demo") {
     content = <JudgeLanding jobs={jobs} setTweak={setTweak}
       onJumpTo={(r, s) => { setTweak("role", r); if (s) setScreen(s); else setScreen({ name: "home" }); }}

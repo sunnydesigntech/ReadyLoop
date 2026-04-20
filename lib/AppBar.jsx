@@ -5,6 +5,7 @@ const AppBar = ({ role, setRole, onOpenAsk, demoState, setDemoState, genaiLevel,
     { value: "student",    label: "Student",    icon: "user" },
     { value: "teacher",    label: "Teacher",    icon: "book" },
     { value: "technician", label: "Technician", icon: "settings" },
+    { value: "admin",      label: "Admin",      icon: "settings" },
     { value: "demo",       label: "Judge view", icon: "eye" },
   ];
   return (

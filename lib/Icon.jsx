@@ -75,6 +75,10 @@ const Icon = ({ name, size = 18, stroke = 1.6, style = {}, className = "" }) => 
       return (<svg {...P}><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5 5-2z"/></svg>);
     case "dot":
       return (<svg {...P}><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>);
+    case "list":
+      return (<svg {...P}><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>);
+    case "globe":
+      return (<svg {...P}><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>);
     default:
       return null;
   }
