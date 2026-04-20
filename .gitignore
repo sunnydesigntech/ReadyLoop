@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+dist/
+*.log
+.env
+.env.local
+
+# clasp
+.clasprc.json
+
+# Apps Script local scaffold (generated)
+appsscript/.last-push

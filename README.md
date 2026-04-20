@@ -1,0 +1,163 @@
+# VSA DT Fabrication Dashboard v2
+
+A GenAI-supported guidance and feedback environment for design-to-fabrication learning — Victoria Shanghai Academy, Design & Technology department. AIREA 2026 Stream 1 submission.
+
+## Entry points
+
+| File | Purpose |
+| --- | --- |
+| `Dashboard.html` | Live prototype — role switcher: student / teacher / technician / admin / demo |
+| `Design Notes.html` | Design-canvas: thesis, information architecture, state machine, AI integration map |
+| `appsscript/` | Apps Script project for production deployment (Google Sheets + Drive + Mail backend) |
+
+## Quick start
+
+```
+# Preview locally (any static server)
+npx serve .
+open http://localhost:3000/Dashboard.html
+
+# Run smoke tests
+node tests/run.mjs
+```
+
+## Layout
+
+```
+Dashboard.html                    Live React prototype (Babel-standalone, zero build)
+Design Notes.html                 Design canvas
+lib/
+  App.jsx                         Shell + routing only
+  api.jsx                         Async data adapter (in-memory → Apps Script)
+  state.jsx                       Workflow state machine + reducer
+  audit.jsx                       Append-only audit log (every state + AI call)
+  ai.jsx                          Typed AI client with deterministic fallback
+  i18n.jsx                        EN / 繁中 translations
+  data.jsx                        Fixtures: MACHINES, YEAR_RULES, ISSUE_CODES, DEMO_JOBS
+  AppBar.jsx                      Top chrome
+  StudentHome.jsx, SubmissionForm.jsx, NeedsFixView.jsx
+  RoleViews.jsx                   Technician queue + Teacher overview
+  Admin.jsx                       Admin surfaces (rules, users, machines, audit log)
+  Judge.jsx                       AIREA judge landing (extracted from App)
+  Tweaks.jsx                      Dev-only prototype harness panel
+  primitives.jsx                  Button, Card, StateChip, AIExplainer, AIBadge
+  Icon.jsx, tokens.css
+appsscript/
+  Code.gs                         doGet(), include(), router
+  Config.gs, Jobs.gs, Files.gs, Mail.gs, Audit.gs, AI.gs, Auth.gs
+  Index.html, tokens_css.html, *_jsx.html
+  appsscript.json
+tests/
+  run.mjs                         Smoke-test runner (plain Node + node:assert)
+  state-machine.test.mjs
+prompts/
+  paraphrase-issues.md            Versioned AI prompt templates
+  explain-rule.md
+  ask-sidekick.md
+uploads/                          Student file uploads (in local dev)
+```
+
+## Architecture
+
+```
+┌────────────── Client (React via Babel-standalone) ──────────────┐
+│                                                                  │
+│   UI  →  dispatch(action)  →  state reducer                      │
+│                    ↓                                             │
+│                 api.jsx  ────→  in-memory (demo)                 │
+│                          ────→  google.script.run.* (prod)       │
+│                    ↓                                             │
+│                 audit.jsx — every state + AI call logged         │
+│                    ↓                                             │
+│                 ai.jsx   ────→  fallback paraphraser (no key)    │
+│                          ────→  AI.gs → Anthropic API (prod)     │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+## GenAI safeguards
+
+- AI never approves, rejects, grades, schedules, or sends email.
+- Every AI-generated string wears a violet `<AIBadge>` tag.
+- Every AI call is logged (actor, prompt version, model, input, output) to the Audit sheet.
+- Technician reviews AI-drafted student-facing text before send.
+- `askSidekick` is scoped to workshop concepts + the student's own submissions; rate-limited per-user per-day; refusal surface for off-topic queries.
+- Prompts are versioned in `prompts/`. Changes bump the version.
+
+See `Design Notes.html` → "Where GenAI lives (and where it doesn't)".
+
+## Sheets schema (inferred — verify before production)
+
+This is the column schema the code assumes. If the live v1 master sheet differs, update `appsscript/Config.gs → SHEET_COLUMNS` before pushing.
+
+**Jobs sheet**
+
+| col | name | type | notes |
+| --- | --- | --- | --- |
+| A | id | string | `J-` prefix + monotonic integer |
+| B | student_email | string | Google account |
+| C | student_name | string |  |
+| D | year | string | `Y6`..`Y12` |
+| E | class | string | e.g. `9D-DT` |
+| F | title | string |  |
+| G | pathway | string | `dt` \| `special` |
+| H | machine | string | key from `MACHINES` |
+| I | material | string |  |
+| J | file_drive_id | string | Drive file ID of the source file |
+| K | thumbnail_drive_id | string | optional preview |
+| L | submitted_at | ISO string |  |
+| M | state | string | workflow state key |
+| N | reviewer_email | string |  |
+| O | issues_json | string | JSON array of issue codes |
+| P | note | string | technician note (+ AI paraphrase ref if any) |
+| Q | queue_pos | number |  |
+| R | progress | number | 0..1 |
+| S | due_back | ISO string |  |
+| T | updated_at | ISO string |  |
+
+**Audit sheet** (append-only)
+
+| col | name | notes |
+| --- | --- | --- |
+| A | ts | ISO string |
+| B | actor_email | who did this |
+| C | job_id |  |
+| D | action | e.g. `state_change`, `ai_call`, `file_upload` |
+| E | before_json | prior state (for state_change) |
+| F | after_json | new state |
+| G | meta_json | e.g. AI prompt version, model, token counts |
+
+**Users sheet**
+
+| col | name | notes |
+| --- | --- | --- |
+| A | email | Google account |
+| B | display_name |  |
+| C | role | `student` \| `teacher` \| `technician` \| `admin` |
+| D | year | for students |
+| E | class | for students |
+| F | active | boolean |
+
+## Assumptions, to confirm
+
+1. The current live sheet schema matches the columns above. _If not: update `Config.gs → SHEET_COLUMNS` and `Jobs.gs → rowToJob / jobToRow`._
+2. File uploads go to a single top-level Drive folder, `DT Fabrication/`, organised `/{year}/{student_email}/{job_id}/{file}`.
+3. Anthropic API key lives in Apps Script `PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY')`. If absent, AI falls back to deterministic paraphrasing (still safe, less eloquent).
+4. Demo / judge mode never writes to Sheets; guarded at the API adapter.
+
+## Deployment
+
+```
+cd appsscript
+clasp login          # browser OAuth
+clasp push           # syncs this folder to the Apps Script project
+clasp open           # opens the editor
+```
+
+Script property setup (once):
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
+SHEET_ID_JOBS=<spreadsheet id>
+DRIVE_FOLDER_ID=<drive folder id>
+DEMO_MODE=false
+```

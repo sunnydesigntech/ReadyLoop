@@ -1,0 +1,202 @@
+// Student home: status tracker, recent jobs, quick actions
+
+const StudentHome = ({ jobs, onOpenJob, onNewSubmission, onOpenAsk, year }) => {
+  const myJobs = jobs.filter(j => j.student === "Maya Iqbal");
+  const needsFix = myJobs.filter(j => j.state === "needs_fix");
+  const active = myJobs.filter(j => ["submitted","approved","in_queue","in_production"].includes(j.state));
+  const done = myJobs.filter(j => j.state === "completed");
+
+  return (
+    <div style={{ maxWidth: 1180, margin: "0 auto", padding: "32px 32px 80px" }}>
+      {/* Greeting */}
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 28 }}>
+        <div>
+          <div className="small-caps" style={{ marginBottom: 6 }}>Tuesday · Term 2 · Week 3</div>
+          <h1 style={{ fontSize: 34, margin: 0, letterSpacing: -0.8, fontFamily: "var(--font-serif)", fontWeight: 500 }}>
+            Hi Maya —
+          </h1>
+          <div style={{ fontSize: 15, color: "var(--ink-500)", marginTop: 4 }}>
+            You have <strong style={{ color: "var(--s-needs-fix)" }}>1 job waiting on you</strong> and 1 piece in the queue.
+          </div>
+        </div>
+        <Button variant="primary" icon="plus" size="lg" onClick={onNewSubmission}>
+          New submission
+        </Button>
+      </div>
+
+      {/* Needs-fix spotlight */}
+      {needsFix.map(j => (
+        <div key={j.id} onClick={() => onOpenJob(j.id)}
+          style={{
+            background: "var(--s-needs-fix-bg)",
+            border: "1px solid oklch(86% 0.09 45)",
+            borderRadius: "var(--radius-lg)",
+            padding: "20px 22px", marginBottom: 28,
+            cursor: "pointer", display: "flex", gap: 22, alignItems: "center",
+            transition: "transform 120ms",
+          }}
+          onMouseEnter={e => e.currentTarget.style.transform = "translateY(-1px)"}
+          onMouseLeave={e => e.currentTarget.style.transform = ""}
+        >
+          <div style={{
+            width: 48, height: 48, borderRadius: 10,
+            background: "var(--s-needs-fix)", color: "#fff",
+            display: "grid", placeItems: "center", flexShrink: 0,
+          }}>
+            <Icon name="warn" size={22} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 3 }}>
+              <span className="mono" style={{ fontSize: 11, color: "var(--s-needs-fix)", fontWeight: 500 }}>{j.id}</span>
+              <StateChip state="needs_fix" size="sm" />
+              <span style={{ fontSize: 12, color: "var(--ink-500)" }}>reviewed by {j.reviewer} · due back {j.dueBack}</span>
+            </div>
+            <div style={{ fontSize: 18, fontWeight: 600, color: "var(--ink-900)", marginBottom: 2, letterSpacing: -0.2 }}>
+              {j.title}
+            </div>
+            <div style={{ fontSize: 13.5, color: "var(--ink-600)" }}>
+              {j.issues.length} thing{j.issues.length === 1 ? "" : "s"} to fix: {j.issues.map(code => ISSUE_CODES[code].title).join(" · ")}
+            </div>
+          </div>
+          <Button variant="primary" iconRight="arrow-right">Open coaching</Button>
+        </div>
+      ))}
+
+      {/* Active pipeline visualisation */}
+      <div style={{ marginBottom: 28 }}>
+        <div className="small-caps" style={{ marginBottom: 12 }}>My pipeline</div>
+        <div style={{
+          display: "grid", gridTemplateColumns: `repeat(${STATE_ORDER.length}, 1fr)`,
+          gap: 0, border: "var(--border)", borderRadius: "var(--radius-lg)",
+          overflow: "hidden", background: "var(--ink-0)",
+        }}>
+          {STATE_ORDER.map((st, i) => {
+            const count = myJobs.filter(j => j.state === st).length;
+            const m = STATE_META[st];
+            const isLast = i === STATE_ORDER.length - 1;
+            return (
+              <div key={st} style={{
+                padding: "14px 16px",
+                borderRight: isLast ? "none" : "1px solid var(--ink-100)",
+                position: "relative",
+                background: count > 0 ? `var(--s-${m.cls}-bg)` : "transparent",
+              }}>
+                <div style={{
+                  fontSize: 10.5, fontFamily: "var(--font-mono)", textTransform: "uppercase",
+                  letterSpacing: "0.06em", color: count > 0 ? `var(--s-${m.cls})` : "var(--ink-400)",
+                  marginBottom: 4, fontWeight: 500,
+                }}>
+                  {m.label}
+                </div>
+                <div style={{
+                  fontSize: 24, fontWeight: 500,
+                  fontFamily: "var(--font-serif)", letterSpacing: -0.5,
+                  color: count > 0 ? "var(--ink-900)" : "var(--ink-300)",
+                }}>
+                  {count}
+                </div>
+                {!isLast && count > 0 && myJobs.some(j => j.state === STATE_ORDER[i+1]) && (
+                  <div style={{
+                    position: "absolute", right: -5, top: "50%", transform: "translateY(-50%)",
+                    width: 10, height: 10, zIndex: 1,
+                    display: "grid", placeItems: "center",
+                    color: `var(--s-${m.cls})`,
+                  }}>
+                    <Icon name="chevron-right" size={14} />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Active + Done in two columns */}
+      <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 24 }}>
+        <div>
+          <div className="small-caps" style={{ marginBottom: 12 }}>In progress</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {active.map(j => (
+              <JobRow key={j.id} job={j} onClick={() => onOpenJob(j.id)} showQueue />
+            ))}
+            {active.length === 0 && (
+              <div style={{ color: "var(--ink-400)", fontSize: 13, padding: "24px 0" }}>Nothing in flight.</div>
+            )}
+          </div>
+        </div>
+        <div>
+          <div className="small-caps" style={{ marginBottom: 12 }}>Done this term</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {done.map(j => (
+              <JobRow key={j.id} job={j} onClick={() => onOpenJob(j.id)} dim />
+            ))}
+          </div>
+
+          {/* Tiny learning nudge */}
+          <div style={{ marginTop: 20 }}>
+            <AIExplainer label="pattern from your last 3 jobs">
+              Your recent submissions have gone through smoothly <em>except</em> when you import artwork
+              from the web. Pasting an image into Affinity usually embeds it as raster — if you want it cut,
+              you'll need to trace it as a path first. Want me to show you how?
+              <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
+                <Button size="sm" variant="default" icon="book">Open the guide</Button>
+                <Button size="sm" variant="ghost" onClick={onOpenAsk}>Ask me more</Button>
+              </div>
+            </AIExplainer>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const JobRow = ({ job, onClick, showQueue, dim }) => {
+  const m = MACHINES[job.machine];
+  return (
+    <div onClick={onClick} style={{
+      display: "flex", alignItems: "center", gap: 14,
+      padding: "12px 16px",
+      background: "var(--ink-0)", border: "var(--border)",
+      borderRadius: "var(--radius-lg)",
+      cursor: "pointer",
+      opacity: dim ? 0.78 : 1,
+      transition: "box-shadow 120ms, transform 120ms",
+    }}
+      onMouseEnter={e => { e.currentTarget.style.boxShadow = "var(--shadow-2)"; }}
+      onMouseLeave={e => { e.currentTarget.style.boxShadow = "var(--shadow-1)"; }}
+    >
+      <div style={{
+        width: 36, height: 36, borderRadius: 7,
+        background: "var(--ink-100)", color: "var(--ink-700)",
+        display: "grid", placeItems: "center", flexShrink: 0,
+      }}>
+        <Icon name={m.kind === "Laser cutter" ? "laser" : "printer"} size={18} />
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
+          <span className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>{job.id}</span>
+          <StateChip state={job.state} size="sm" />
+          {showQueue && job.state === "in_queue" && (
+            <span style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)" }}>
+              #{job.queuePos} of {job.queueTotal} · est. Thu
+            </span>
+          )}
+          {showQueue && job.state === "in_production" && (
+            <span style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)" }}>
+              {Math.round(job.progress * 100)}% · on machine
+            </span>
+          )}
+        </div>
+        <div style={{ fontSize: 14, fontWeight: 500, color: "var(--ink-900)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {job.title}
+        </div>
+        <div style={{ fontSize: 12, color: "var(--ink-500)", marginTop: 2 }}>
+          {m.name} · {job.material}
+        </div>
+      </div>
+      <Icon name="chevron-right" size={16} style={{ color: "var(--ink-400)" }} />
+    </div>
+  );
+};
+
+Object.assign(window, { StudentHome, JobRow });
