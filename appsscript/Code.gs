@@ -99,3 +99,17 @@ function currentUser() {
 function ai_paraphraseIssues(input) { return AI_paraphraseIssues(input, actorEmail_()); }
 function ai_explainRule(input)      { return AI_explainRule(input, actorEmail_()); }
 function ai_askSidekick(input)      { return AI_askSidekick(input, actorEmail_()); }
+
+// ── One-time setup ────────────────────────────────────────────────────────────
+/**
+ * Run this ONCE from the Apps Script editor after first deploy.
+ * Creates the Jobs, Audit, and Users sheets if they do not already exist.
+ * Safe to run again — existing sheets are left untouched.
+ *
+ * How to run: Apps Script editor → select "setup" in the function picker → ▶ Run
+ */
+function setup() {
+  ensureSheets_();
+  Logger.log('Setup complete: Jobs, Audit, and Users sheets verified/created.');
+  Logger.log('Next step: open the Users sheet and add yourself with role "admin".');
+}

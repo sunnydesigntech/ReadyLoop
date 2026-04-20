@@ -161,3 +161,79 @@ SHEET_ID_JOBS=<spreadsheet id>
 DRIVE_FOLDER_ID=<drive folder id>
 DEMO_MODE=false
 ```
+
+## Step-by-step first deploy
+
+These steps take ~30 minutes for someone who has not used Apps Script before.
+
+### 1 — Prerequisites
+
+```
+node --version       # 18+ required
+npm install -g @google/clasp
+clasp login          # browser OAuth — use the school Google account
+```
+
+### 2 — Create the spreadsheet
+
+1. Go to [sheets.new](https://sheets.new) and create a new Google Spreadsheet.
+2. Note the spreadsheet ID from the URL:  
+   `https://docs.google.com/spreadsheets/d/**{SHEET_ID}**/edit`
+
+### 3 — Create the Drive upload folder
+
+1. Go to [drive.google.com](https://drive.google.com).
+2. Create a folder named `DT Fabrication` (or any name — only the ID matters).
+3. Open the folder. The URL will look like:  
+   `https://drive.google.com/drive/folders/**{FOLDER_ID}**`
+4. Note that folder ID.
+
+### 4 — Push the code
+
+```
+cd appsscript
+clasp push
+clasp open     # opens the Apps Script editor
+```
+
+### 5 — Set Script Properties
+
+In the Apps Script editor: **Project Settings** → **Script properties** → **Add**:
+
+| Key | Value |
+|---|---|
+| `SHEET_ID_JOBS` | the spreadsheet ID from Step 2 |
+| `DRIVE_FOLDER_ID` | the Drive folder ID from Step 3 |
+| `ANTHROPIC_API_KEY` | your Anthropic key (optional — fallback works without it) |
+| `DEMO_MODE` | `false` |
+
+### 6 — Create the sheets
+
+In the Apps Script editor, select **setup** in the function picker and click **▶ Run**.  
+This creates the `Jobs`, `Audit`, and `Users` sheets with the correct column headers.  
+Safe to run again — existing sheets are not modified.
+
+### 7 — Add yourself as admin
+
+Open the `Users` sheet in your spreadsheet. Add a row:
+
+| email | display_name | role | year | class | active |
+|---|---|---|---|---|---|
+| your@school.edu | Your Name | admin | | | true |
+
+### 8 — Deploy a web app
+
+In the Apps Script editor:  
+**Deploy** → **New deployment** → **Web app**  
+- Execute as: **Me**  
+- Who has access: **Anyone with a Google account in your Workspace domain**
+
+Copy the deployment URL — that is your live dashboard.
+
+### 9 — Verify
+
+1. Open the deployment URL.
+2. Log in with your Google account.
+3. You should see the Admin view (because your email is in Users with role `admin`).
+4. Check `REAL-USE-CHECKLIST.md` and complete all items before going live.
+
