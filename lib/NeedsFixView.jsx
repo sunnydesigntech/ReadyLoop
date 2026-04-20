@@ -23,7 +23,15 @@ const SevChip = ({ kind, n }) => {
 const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit }) => {
   const safeIssues = Array.isArray(job.issues) ? job.issues : [];
   const [openIssue, setOpenIssue] = React.useState(safeIssues[0] || null);
-  const [checked, setChecked] = React.useState({});
+
+  // Persist checklist progress in localStorage keyed by job ID
+  const storageKey = `vsa_dt_progress_${job.id}`;
+  const [checked, setChecked] = React.useState(() => {
+    try { return JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { return {}; }
+  });
+  React.useEffect(() => {
+    try { localStorage.setItem(storageKey, JSON.stringify(checked)); } catch {}
+  }, [checked, storageKey]);
 
   // Filter out codes not present in ISSUE_CODES to prevent crashes
   const issues = safeIssues.map(c => ISSUE_CODES[c]).filter(Boolean);

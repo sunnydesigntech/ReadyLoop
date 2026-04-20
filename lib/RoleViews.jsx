@@ -120,6 +120,16 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
           <Kbd>J</Kbd><Kbd>K</Kbd>
           <span style={{ fontSize: 11, color: "var(--ink-500)" }}>to navigate</span>
         </div>
+        {filtered.length === 0 && (
+          <div style={{
+            padding: "48px 24px", textAlign: "center",
+            color: "var(--ink-400)", fontSize: 13.5,
+          }}>
+            <Icon name="check" size={28} style={{ opacity: 0.25, marginBottom: 12, display: "block", margin: "0 auto 12px" }} />
+            <div style={{ fontWeight: 600, fontSize: 14, color: "var(--ink-600)", marginBottom: 4 }}>All clear</div>
+            No jobs match this filter.
+          </div>
+        )}
         {filtered.map(j => (
           <TechQueueRow key={j.id} job={j} selected={selectedId === j.id}
             onClick={() => setSelectedId(j.id)} />
@@ -128,8 +138,23 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
 
       {/* Column 3 — detail */}
       <div style={{ overflow: "auto", background: "var(--ink-0)" }}>
-        {selected && <TechDetail job={selected}
-          onApprove={handleApprove} onReturn={handleReturn} onReject={handleReject} />}
+        {selected
+          ? <TechDetail job={selected}
+              onApprove={handleApprove} onReturn={handleReturn} onReject={handleReject} />
+          : (
+            <div style={{
+              height: "100%", display: "flex", flexDirection: "column",
+              alignItems: "center", justifyContent: "center",
+              color: "var(--ink-400)", gap: 12, padding: 40,
+            }}>
+              <Icon name="laser" size={36} style={{ opacity: 0.3 }} />
+              <div style={{ fontWeight: 600, fontSize: 15, color: "var(--ink-600)" }}>No job selected</div>
+              <div style={{ fontSize: 13, textAlign: "center", maxWidth: 240 }}>
+                Pick a job from the list, or press <Kbd>J</Kbd> / <Kbd>K</Kbd> to navigate.
+              </div>
+            </div>
+          )
+        }
       </div>
     </div>
   );

@@ -16,14 +16,16 @@ function Files_upload(base64, name, actor) {
   var bytes = Utilities.base64Decode(base64);
   var blob = Utilities.newBlob(bytes, 'application/octet-stream', name);
   var file = userFolder.createFile(blob);
+  var sharingFailed = false;
   try {
     file.setSharing(DriveApp.Access.DOMAIN_WITH_LINK, DriveApp.Permission.VIEW);
   } catch (sharingErr) {
+    sharingFailed = true;
     Audit_append({ action: 'file_sharing_failed', meta: { name: name, driveId: file.getId(), error: String(sharingErr) } }, actor);
     // Continue — file exists but may not be accessible via the link; technician can fix manually.
   }
   Audit_append({ action: 'file_upload', meta: { name: name, driveId: file.getId() } }, actor);
-  return { driveId: file.getId(), name: name, url: file.getUrl() };
+  return { driveId: file.getId(), name: name, url: file.getUrl(), sharingFailed: sharingFailed };
 }
 
 function Files_ensureFolder_(parent, name) {

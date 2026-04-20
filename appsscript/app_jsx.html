@@ -50,12 +50,37 @@ const App = () => {
 
   // Jobs via API adapter — seam for Apps Script backend.
   const [baseJobs, setBaseJobs] = React.useState(DEMO_JOBS);
-  React.useEffect(() => {
-    API.listJobs().then(setBaseJobs).catch(() => {
-      // Fallback to demo jobs on auth error (e.g. public session with no sheet access)
+  const [lastPollAt, setLastPollAt] = React.useState(null);
+  const [newActivity, setNewActivity] = React.useState(null); // { jobId, state } flash on change
+
+  const fetchJobs = React.useCallback(() => {
+    API.listJobs().then(fresh => {
+      setBaseJobs(prev => {
+        // Detect state changes since last poll and surface as a brief notification
+        fresh.forEach(j => {
+          const old = prev.find(p => p.id === j.id);
+          if (old && old.state !== j.state) {
+            setNewActivity({ jobId: j.id, title: j.title || j.id, state: j.state });
+            setTimeout(() => setNewActivity(null), 4000);
+          }
+        });
+        return fresh;
+      });
+      setLastPollAt(Date.now());
+    }).catch(() => {
       setBaseJobs(DEMO_JOBS);
     });
   }, []);
+
+  React.useEffect(() => {
+    fetchJobs();
+  }, [fetchJobs]);
+
+  // Poll every 30 seconds for real-time-feel updates
+  React.useEffect(() => {
+    const id = setInterval(fetchJobs, 30000);
+    return () => clearInterval(id);
+  }, [fetchJobs]);
 
   // Demo-job state override (tweak) — for judges to click through states on J-2043.
   const jobs = React.useMemo(() => {
@@ -86,6 +111,8 @@ const App = () => {
         if (updated && !updated.demo) {
           setBaseJobs(prev => prev.map(j => j.id === jobId ? { ...j, ...updated } : j));
         }
+        // Refresh the full list after a write to stay in sync
+        setTimeout(fetchJobs, 1000);
       });
   };
 
@@ -138,6 +165,20 @@ const App = () => {
         year={tweaks.year} setYear={(v) => setTweak("year", v)}
         actor={actorEmail}
       />
+      {/* Live activity flash — shown when job state changes detected on poll */}
+      {newActivity && (
+        <div style={{
+          position: "fixed", bottom: 24, right: 24, zIndex: 9999,
+          background: "var(--ink-900)", color: "#fff",
+          padding: "12px 18px", borderRadius: "var(--radius-lg)",
+          fontSize: 13.5, display: "flex", alignItems: "center", gap: 10,
+          boxShadow: "0 4px 20px rgba(0,0,0,0.25)",
+          animation: "fadeInUp 180ms ease",
+        }}>
+          <Icon name="refresh" size={14} style={{ color: "var(--ai-ink)", flexShrink: 0 }} />
+          <span><strong>{newActivity.title}</strong> → {STATE_META[newActivity.state]?.label || newActivity.state}</span>
+        </div>
+      )}
       <main data-screen-label={`${role} · ${screen.name}`}>
         {content}
       </main>

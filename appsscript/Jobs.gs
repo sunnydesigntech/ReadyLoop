@@ -92,6 +92,7 @@ function Jobs_create(payload, actor) {
   sh.appendRow(jobToRow_(job));
   Audit_append({ action: 'job_created', jobId: id, after: { state: 'submitted' }, meta: { title: job.title } }, actor);
   Mail_notifyStateChange(job, null, 'submitted');
+  Mail_notifyTechnicians_(job);
   return job;
 }
 
@@ -135,6 +136,10 @@ function Jobs_updateState(id, to, reason, actor) {
   sh.getRange(rowIdx, 1, 1, JOB_COLS.length).setValues([jobToRow_(job)]);
   Audit_append({ action: 'state_change', jobId: id, before: { state: from }, after: { state: to }, meta: { reason: reason || '' } }, actor);
   Mail_notifyStateChange(job, from, to);
+  // Notify teacher when student resubmits (needs_fix → submitted)
+  if (from === 'needs_fix' && to === 'submitted') {
+    Mail_notifyTeacherResubmission_(job);
+  }
   return job;
 }
 

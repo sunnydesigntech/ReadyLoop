@@ -171,3 +171,9 @@ input, textarea, select { font-family: inherit; }
   ::-webkit-scrollbar { display: none; }
   * { -webkit-overflow-scrolling: touch; }
 }
+
+/* ============ Activity toast animation ============ */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}

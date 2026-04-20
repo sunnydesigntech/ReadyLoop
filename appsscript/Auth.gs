@@ -83,3 +83,28 @@ function Auth_findUser_(email) {
   }
   return null;
 }
+
+/**
+ * Return all active users with a given role.
+ * Used internally by Mail.gs for broadcast notifications.
+ *
+ * @param  {string} role  e.g. 'technician', 'teacher', 'admin'
+ * @return {Object[]}  array of user objects (email, display_name, role, year, class, active)
+ */
+function Auth_listByRole_(role) {
+  var sh;
+  try { sh = getSheet_(SHEET_NAMES.USERS); } catch (e) { return []; }
+  var lastRow = sh.getLastRow();
+  if (lastRow < 2) return [];
+  var values = sh.getRange(2, 1, lastRow - 1, USER_COLS.length).getValues();
+  var result = [];
+  for (var i = 0; i < values.length; i++) {
+    if (String(values[i][2]).toLowerCase() === role.toLowerCase() &&
+        String(values[i][5]).toLowerCase() !== 'false') {
+      var obj = {};
+      for (var j = 0; j < USER_COLS.length; j++) obj[USER_COLS[j]] = values[i][j];
+      result.push(obj);
+    }
+  }
+  return result;
+}

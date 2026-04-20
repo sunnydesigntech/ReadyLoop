@@ -9,6 +9,9 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
   const [brief, setBrief] = React.useState("");
   const [file, setFile] = React.useState(null);
   const [teacher, setTeacher] = React.useState("");
+  const [submitting, setSubmitting] = React.useState(false);
+  const [submitError, setSubmitError] = React.useState(null);
+  const [sharingWarning, setSharingWarning] = React.useState(false);
 
   const rules = YEAR_RULES[year] || YEAR_RULES.Y9;
   const selectedMachine = machine ? MACHINES[machine] : null;
@@ -28,6 +31,41 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
     !material && "material",
     !file && "design file",
   ].filter(Boolean);
+
+  const handleSubmit = () => {
+    if (!canSubmit || submitting) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    setSharingWarning(false);
+
+    const doUploadAndCreate = (driveId, driveUrl, sharingFailed) => {
+      if (sharingFailed) setSharingWarning(true);
+      const payload = {
+        title: title.trim(),
+        pathway,
+        machine,
+        material,
+        brief: brief.trim(),
+        teacher_email: teacher || null,
+        file_drive_id: driveId || null,
+        file_url: driveUrl || null,
+        year,
+        student_name: window.__DT_ACTOR_NAME || null,
+        student_email: window.__DT_ACTOR || null,
+      };
+      API.createJob(payload)
+        .then(() => { setSubmitting(false); onSubmit(); })
+        .catch(err => { setSubmitting(false); setSubmitError(String(err)); });
+    };
+
+    if (file && file._base64) {
+      API.uploadFile(file._base64, file.name)
+        .then(result => doUploadAndCreate(result.driveId, result.url, result.sharingFailed))
+        .catch(err => { setSubmitting(false); setSubmitError("File upload failed: " + String(err)); });
+    } else {
+      doUploadAndCreate(null, null, false);
+    }
+  };
 
   return (
     <div style={{ maxWidth: 1100, margin: "0 auto", padding: "24px 32px 80px" }}>
@@ -159,16 +197,26 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
           )}
 
           <div style={{ display: "flex", gap: 10, marginTop: 28, flexWrap: "wrap", alignItems: "center" }}>
-            <Button variant="primary" size="lg" icon="send" onClick={onSubmit} disabled={!canSubmit}>
-              Submit for review
+            <Button variant="primary" size="lg" icon="send" onClick={handleSubmit} disabled={!canSubmit || submitting}>
+              {submitting ? "Submitting…" : "Submit for review"}
             </Button>
-            <Button variant="ghost" size="lg" onClick={onCancel}>Cancel</Button>
+            <Button variant="ghost" size="lg" onClick={onCancel} disabled={submitting}>Cancel</Button>
             {!canSubmit && missingFields.length > 0 && (
               <span style={{ fontSize: 12.5, color: "var(--ink-500)" }}>
                 Still needed: {missingFields.join(", ")}.
               </span>
             )}
           </div>
+          {sharingWarning && (
+            <div style={{ marginTop: 12, padding: "10px 14px", background: "oklch(96% 0.05 70)", borderRadius: "var(--radius)", border: "1px solid oklch(80% 0.08 70)", fontSize: 13, color: "oklch(40% 0.1 70)" }}>
+              ⚠️ Your file uploaded but the sharing link may not be accessible yet. Your technician has been notified — they can fix this manually if needed.
+            </div>
+          )}
+          {submitError && (
+            <div style={{ marginTop: 12, padding: "10px 14px", background: "var(--s-needs-fix-bg)", borderRadius: "var(--radius)", border: "1px solid var(--s-needs-fix)", fontSize: 13, color: "var(--s-needs-fix)" }}>
+              Submission failed: {submitError}. Please try again or contact your technician.
+            </div>
+          )}
         </div>
 
         {/* RIGHT — live rules */}
