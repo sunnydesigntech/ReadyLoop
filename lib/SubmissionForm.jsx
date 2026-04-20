@@ -36,7 +36,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
       {/* Pathway */}
       <div style={{ marginBottom: 20 }}>
         <FieldLabel>What kind of job is this?</FieldLabel>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div className="dt-pathway-grid">
           <PathwayCard
             active={pathway === "dt"} onClick={() => setPathway("dt")}
             label="DT coursework" icon="book"
@@ -50,7 +50,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.35fr 1fr", gap: 28 }}>
+      <div className="dt-form-grid">
         {/* LEFT — form */}
         <div>
           <div style={{ marginBottom: 20 }}>

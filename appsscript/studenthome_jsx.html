@@ -7,6 +7,28 @@ const StudentHome = ({ jobs, onOpenJob, onNewSubmission, onOpenAsk, year }) => {
   const active = myJobs.filter(j => ["submitted","approved","in_queue","in_production"].includes(j.state));
   const done = myJobs.filter(j => j.state === "completed");
 
+  // First-time student: no submissions at all
+  if (myJobs.length === 0) {
+    return (
+      <div style={{ maxWidth: 1180, margin: "0 auto", padding: "32px 32px 80px" }}>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 28 }}>
+          <div>
+            <div className="small-caps" style={{ marginBottom: 6 }}>Workshop</div>
+            <h1 style={{ fontSize: 34, margin: 0, letterSpacing: -0.8, fontFamily: "var(--font-serif)", fontWeight: 500 }}>
+              Welcome —
+            </h1>
+            <div style={{ fontSize: 15, color: "var(--ink-500)", marginTop: 4, maxWidth: 420 }}>
+              {(typeof t === "function" ? t("empty.first_time") : "Welcome to the workshop. Your first submission is the biggest step — we'll walk you through it.")}
+            </div>
+          </div>
+          <Button variant="primary" icon="plus" size="lg" onClick={onNewSubmission}>
+            New submission
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ maxWidth: 1180, margin: "0 auto", padding: "32px 32px 80px" }}>
       {/* Greeting */}
@@ -121,7 +143,9 @@ const StudentHome = ({ jobs, onOpenJob, onNewSubmission, onOpenAsk, year }) => {
               <JobRow key={j.id} job={j} onClick={() => onOpenJob(j.id)} showQueue />
             ))}
             {active.length === 0 && (
-              <div style={{ color: "var(--ink-400)", fontSize: 13, padding: "24px 0" }}>Nothing in flight.</div>
+              <div style={{ color: "var(--ink-400)", fontSize: 13, padding: "24px 0" }}>
+                {(typeof t === "function" ? t("empty.no_jobs") : "Nothing in flight.")}
+              </div>
             )}
           </div>
         </div>

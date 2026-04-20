@@ -75,11 +75,28 @@ const Card = ({ children, style = {}, padding = 20, onClick, interactive }) => (
 );
 
 // ----- Chip (workflow state) -----
+// Colour is the primary visual cue; the prefix symbol is a secondary non-colour
+// indicator for colorblind users and screen-reader accessible via aria-label.
+const STATE_CHIP_PREFIX = {
+  submitted:     "→",
+  needs_fix:     "!",
+  approved:      "✓",
+  in_queue:      "⋯",
+  in_production: "▶",
+  completed:     "✓",
+  rejected:      "✕",
+};
 const StateChip = ({ state, size = "md" }) => {
   const m = STATE_META[state];
   if (!m) return null;
+  const prefix = STATE_CHIP_PREFIX[state];
   const s = size === "sm" ? { fontSize: 10, padding: "2px 7px 2px 6px" } : {};
-  return <span className={`chip ${m.cls}`} style={s}>{m.label}</span>;
+  return (
+    <span className={`chip ${m.cls}`} style={s} aria-label={m.label}>
+      {prefix && <span aria-hidden="true" style={{ marginRight: 2, fontSize: "0.9em", letterSpacing: 0 }}>{prefix}</span>}
+      {m.label}
+    </span>
+  );
 };
 
 // ----- AI blockquote — the ambient inline explainer -----

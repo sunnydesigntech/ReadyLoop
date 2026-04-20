@@ -14,6 +14,34 @@ const TechnicianQueue = ({ jobs, onOpenJob }) => {
   );
   const selected = jobs.find(j => j.id === selectedId) || filtered[0];
 
+  // Keyboard navigation: j/↓ = next, k/↑ = prev, Enter = open selected job
+  const filteredRef   = React.useRef(filtered);
+  filteredRef.current = filtered;
+  const selectedIdRef   = React.useRef(selectedId);
+  selectedIdRef.current = selectedId;
+  React.useEffect(() => {
+    function handleKey(e) {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      const list = filteredRef.current;
+      const cur  = selectedIdRef.current;
+      if (e.key === "j" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const idx  = list.findIndex(j => j.id === cur);
+        const next = list[Math.min(idx + 1, list.length - 1)];
+        if (next) setSelectedId(next.id);
+      } else if (e.key === "k" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const idx  = list.findIndex(j => j.id === cur);
+        const prev = list[Math.max(idx - 1, 0)];
+        if (prev) setSelectedId(prev.id);
+      } else if (e.key === "Enter") {
+        if (cur && onOpenJob) onOpenJob(cur);
+      }
+    }
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [onOpenJob]);
+
   return (
     <div style={{ display: "grid", gridTemplateColumns: "320px 1fr 1fr", height: "calc(100vh - 56px)" }}>
       {/* Column 1 — filters */}

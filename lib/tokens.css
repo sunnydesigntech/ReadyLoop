@@ -138,3 +138,36 @@ input, textarea, select { font-family: inherit; }
 .mono { font-family: var(--font-mono); }
 .serif { font-family: var(--font-serif); }
 .small-caps { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-500); }
+
+/* ============ Accessibility ============ */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+/* Suppress the default outline when using mouse/touch — only show on keyboard nav */
+:focus:not(:focus-visible) { outline: none; }
+
+/* ============ Responsive layout helpers ============ */
+/* Student submission form two-column grid — stacks on mobile */
+.dt-form-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 28px;
+}
+.dt-pathway-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .dt-form-grid    { grid-template-columns: 1fr; gap: 0; }
+  .dt-pathway-grid { grid-template-columns: 1fr; }
+}
+
+/* Touch-friendly scrolling */
+@media (pointer: coarse) {
+  ::-webkit-scrollbar { display: none; }
+  * { -webkit-overflow-scrolling: touch; }
+}
