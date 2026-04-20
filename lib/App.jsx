@@ -99,9 +99,11 @@ const App = () => {
         onOpenAsk={() => setAskOpen(true)} />;
     } else if (screen.name === "needsfix") {
       const j = jobs.find(x => x.id === screen.jobId) || demoJob;
-      content = <NeedsFixView job={j}
+      if (!j) { content = null; setScreen({ name: "home" }); }
+      else content = <NeedsFixView job={j}
         onBack={() => setScreen({ name: "home" })}
-        onOpenAsk={() => setAskOpen(true)} />;
+        onOpenAsk={() => setAskOpen(true)}
+        onResubmit={() => setScreen({ name: "submit" })} />;
     } else if (screen.name === "status") {
       const j = jobs.find(x => x.id === screen.jobId);
       if (!j) { content = null; setScreen({ name: "home" }); }

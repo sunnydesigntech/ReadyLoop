@@ -20,6 +20,15 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
     ? Object.values(MACHINES)
     : Object.values(MACHINES);
 
+  // Client-side submission guard — all required fields must be filled
+  const canSubmit = title.trim().length > 0 && machine && material && file;
+  const missingFields = [
+    !title.trim() && "project title",
+    !machine && "machine",
+    !material && "material",
+    !file && "design file",
+  ].filter(Boolean);
+
   return (
     <div style={{ maxWidth: 1100, margin: "0 auto", padding: "24px 32px 80px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
@@ -149,11 +158,16 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
             </div>
           )}
 
-          <div style={{ display: "flex", gap: 10, marginTop: 28 }}>
-            <Button variant="primary" size="lg" icon="send" onClick={onSubmit}>
+          <div style={{ display: "flex", gap: 10, marginTop: 28, flexWrap: "wrap", alignItems: "center" }}>
+            <Button variant="primary" size="lg" icon="send" onClick={onSubmit} disabled={!canSubmit}>
               Submit for review
             </Button>
-            <Button variant="ghost" size="lg" onClick={onCancel}>Save draft</Button>
+            <Button variant="ghost" size="lg" onClick={onCancel}>Cancel</Button>
+            {!canSubmit && missingFields.length > 0 && (
+              <span style={{ fontSize: 12.5, color: "var(--ink-500)" }}>
+                Still needed: {missingFields.join(", ")}.
+              </span>
+            )}
           </div>
         </div>
 

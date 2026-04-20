@@ -21,17 +21,19 @@ const SevChip = ({ kind, n }) => {
   );
 };
 
-const NeedsFixView = ({ job, onBack, onOpenAsk }) => {
-  const [openIssue, setOpenIssue] = React.useState(job.issues[0]);
+const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit }) => {
+  const safeIssues = Array.isArray(job.issues) ? job.issues : [];
+  const [openIssue, setOpenIssue] = React.useState(safeIssues[0] || null);
   const [checked, setChecked] = React.useState({});
 
-  const issues = job.issues.map(c => ISSUE_CODES[c]);
-  const openCode = ISSUE_CODES[openIssue];
-  const m = MACHINES[job.machine];
+  // Filter out codes not present in ISSUE_CODES to prevent crashes
+  const issues = safeIssues.map(c => ISSUE_CODES[c]).filter(Boolean);
+  // Machine may be missing from MACHINES catalogue — use a safe fallback
+  const m = MACHINES[job.machine] || { name: job.machine || "Unknown machine", kind: "", bed: "—", files: [] };
 
-  const totalSteps = issues.reduce((n, iss) => n + iss.fix.length, 0);
+  const totalSteps = issues.reduce((n, iss) => n + (Array.isArray(iss.fix) ? iss.fix.length : 0), 0);
   const doneSteps = Object.values(checked).filter(Boolean).length;
-  const pct = Math.round((doneSteps / totalSteps) * 100);
+  const pct = totalSteps === 0 ? 100 : Math.round((doneSteps / totalSteps) * 100);
 
   const hardCount = issues.filter(i => i.severity === "hard").length;
   const softCount = issues.filter(i => i.severity === "soft").length;
@@ -58,9 +60,10 @@ const NeedsFixView = ({ job, onBack, onOpenAsk }) => {
             {headline}
           </h1>
           <div style={{ fontSize: 14, color: "var(--ink-600)", lineHeight: 1.5, maxWidth: 680 }}>
-            <strong>{job.reviewer}</strong> reviewed your <em>{job.title}</em> on {job.submitted}.
+            {job.reviewer ? <><strong>{job.reviewer}</strong> reviewed your </> : <>Your </>}
+            <em>{job.title}</em>{job.submitted ? ` on ${job.submitted}` : ""}.
             {hardCount > 0 ? " These aren't grades — they're a coaching loop. Work through each card and resubmit." : " Quick fixes — no rebuild needed."}
-            {" "}Due back {job.dueBack}.
+            {job.dueBack ? <>{" "}Due back {job.dueBack}.</> : null}
           </div>
           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
             {hardCount > 0 && <SevChip kind="hard" n={hardCount} />}
@@ -100,7 +103,7 @@ const NeedsFixView = ({ job, onBack, onOpenAsk }) => {
             </div>
           </Card>
 
-          {/* Revision timeline — scoped to THIS submission only */}
+          {/* Revision timeline — built from real job fields */}
           <div style={{ marginTop: 20 }}>
             <div className="small-caps" style={{ marginBottom: 10, display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <span>Revision timeline</span>
@@ -109,13 +112,17 @@ const NeedsFixView = ({ job, onBack, onOpenAsk }) => {
               </span>
             </div>
             <Card padding={16}>
-              <TimelineEntry author="You" when="Mon 13 Apr, 09:14" label="Submitted v3" dotState="submitted" />
-              <TimelineEntry author="Mr Okafor" when="Mon 13 Apr, 14:32" label="Marked Needs fix" dotState="needs-fix"
-                body="Two things to sort before we cut — see the coaching cards. Quick fixes." />
-              <TimelineEntry author="AI helper" ai when="Mon 13 Apr, 14:32" label="Drafted plain-language explanation"
-                body="Translated Mr Okafor's issue codes into beginner-friendly guidance. He reviewed before sending." />
-              <TimelineEntry author="You" when="Thu 09 Apr, 10:22" label="Submitted v2" dotState="needs-fix" faded />
-              <TimelineEntry author="You" when="Wed 08 Apr, 15:48" label="Submitted v1" dotState="needs-fix" faded last />
+              {job.submitted && (
+                <TimelineEntry author="You" when={job.submitted} label="Submitted" dotState="submitted" />
+              )}
+              {job.reviewer && (
+                <TimelineEntry author={job.reviewer} when={job.updated_at || job.submitted || ""}
+                  label="Marked Needs fix" dotState="needs-fix"
+                  body={job.note || "See the coaching cards below."} />
+              )}
+              <TimelineEntry author="AI helper" ai when={job.updated_at || job.submitted || ""}
+                label="Plain-language guidance drafted"
+                body="Issue codes translated into student-facing explanations. Technician reviewed before sending." last />
             </Card>
           </div>
         </div>
@@ -126,6 +133,11 @@ const NeedsFixView = ({ job, onBack, onOpenAsk }) => {
 
           {/* Issue tabs */}
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {issues.length === 0 && (
+              <div style={{ fontSize: 13.5, color: "var(--ink-500)", padding: "10px 0" }}>
+                No issue details recorded — check with your reviewer.
+              </div>
+            )}
             {issues.map((iss, idx) => (
               <IssueCard key={iss.code} issue={iss} idx={idx + 1}
                 open={openIssue === iss.code}
@@ -150,10 +162,11 @@ const NeedsFixView = ({ job, onBack, onOpenAsk }) => {
                 {pct === 100 ? "All done — ready to resubmit" : `${totalSteps - doneSteps} steps to go`}
               </div>
               <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>
-                Upload the new file; Mr Okafor gets notified automatically.
+                Upload the new file and the reviewer gets notified automatically.
               </div>
             </div>
-            <Button variant="primary" icon="upload" disabled={pct < 100}>
+            <Button variant="primary" icon="upload" disabled={pct < 100}
+              onClick={pct >= 100 && onResubmit ? onResubmit : undefined}>
               Upload new version
             </Button>
           </div>
@@ -170,7 +183,7 @@ const IssueCard = ({ issue, idx, open, onToggle, checked, setChecked, reviewerNo
     soft: "oklch(55% 0.1 200)",
     advisory: "var(--ink-500)",
   }[issue.severity || "hard"];
-  const doneCount = issue.fix.filter((_, i) => checked[`${issue.code}-${i}`]).length;
+  const doneCount = (issue.fix || []).filter((_, i) => checked[`${issue.code}-${i}`]).length;
   return (
     <div style={{
       background: "var(--ink-0)",
@@ -188,7 +201,7 @@ const IssueCard = ({ issue, idx, open, onToggle, checked, setChecked, reviewerNo
       }}>
         <div style={{
           width: 26, height: 26, borderRadius: 13,
-          background: doneCount === issue.fix.length ? "var(--s-approved)" : sevColor,
+          background: doneCount === (issue.fix || []).length ? "var(--s-approved)" : sevColor,
           color: "#fff", display: "grid", placeItems: "center",
           fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 600,
           flexShrink: 0,
@@ -207,7 +220,7 @@ const IssueCard = ({ issue, idx, open, onToggle, checked, setChecked, reviewerNo
           {issue.severity || "fix"}
         </span>
         <span className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)" }}>
-          {doneCount}/{issue.fix.length}
+          {doneCount}/{(issue.fix || []).length}
         </span>
         <Icon name={open ? "chevron-down" : "chevron-right"} size={16} style={{ color: "var(--ink-400)" }} />
       </div>
@@ -224,7 +237,7 @@ const IssueCard = ({ issue, idx, open, onToggle, checked, setChecked, reviewerNo
               <Icon name="message" size={14} style={{ color: "var(--ink-500)", marginTop: 2 }} />
               <div>
                 <div style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 3 }}>
-                  Mr Okafor said (about this whole submission)
+                  {reviewerName ? `${reviewerName} said` : "Reviewer note"} (about this submission)
                 </div>
                 <div style={{ fontSize: 13, fontStyle: "italic", color: "var(--ink-700)" }}>
                   "{reviewerNote}"
@@ -259,7 +272,7 @@ const IssueCard = ({ issue, idx, open, onToggle, checked, setChecked, reviewerNo
             </span>
           </div>
           <div>
-            {issue.fix.map((step, i) => {
+            {(issue.fix || []).map((step, i) => {
               const id = `${issue.code}-${i}`;
               const on = !!checked[id];
               return (

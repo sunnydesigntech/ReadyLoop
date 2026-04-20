@@ -136,7 +136,7 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
 };
 
 const TechQueueRow = ({ job, selected, onClick }) => {
-  const m = MACHINES[job.machine];
+  const m = MACHINES[job.machine] || { kind: "", name: job.machine || "Unknown" };
   return (
     <div onClick={onClick} style={{
       padding: "14px 20px", borderBottom: "1px solid var(--ink-100)",
@@ -151,14 +151,14 @@ const TechQueueRow = ({ job, selected, onClick }) => {
       </div>
       <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 2 }}>{job.title}</div>
       <div style={{ fontSize: 12, color: "var(--ink-500)" }}>
-        {job.student} · {job.year} · {m.kind.toLowerCase()}, {job.material}
+        {job.student} · {job.year} · {(m.kind || "").toLowerCase() || "machine"}, {job.material}
       </div>
     </div>
   );
 };
 
 const TechDetail = ({ job, onApprove, onReturn, onReject }) => {
-  const m = MACHINES[job.machine];
+  const m = MACHINES[job.machine] || { name: job.machine || "Unknown", kind: "", bed: "—", files: [] };
   const [mode, setMode] = React.useState("idle"); // idle | returning | rejecting
   const [selectedCodes, setSelectedCodes] = React.useState([]);
   const [noteText, setNoteText] = React.useState("");
@@ -266,10 +266,11 @@ const TechDetail = ({ job, onApprove, onReturn, onReject }) => {
       </div>
 
       <div style={{ marginTop: 20 }}>
-        <AIExplainer label="pre-flight check">
-          I've scanned <code style={{ background: "var(--ai-bg)", padding: "1px 4px", borderRadius: 3 }}>{job.id}</code>. The file is vector-clean
-          and measures <strong>243 × 180 mm</strong> — inside the Y10 limit.
-          No overlapping cut paths detected. <strong>Safe to approve</strong>, but you have the final call.
+        <AIExplainer label="submission summary">
+          <strong>{job.id}</strong> — {job.title}.
+          Submitted {job.submitted || "recently"} by {job.student} ({job.year}).
+          Machine: {m.name}{job.material ? `, ${job.material}` : ""}.
+          {" "}Check the file against the rules panel before deciding.
         </AIExplainer>
       </div>
 
@@ -585,7 +586,7 @@ const StudentRow = ({ s, jobs, first, last }) => {
 // Status view (single job, non-needs-fix states)
 // ============================================================
 const StatusView = ({ job, onBack }) => {
-  const m = MACHINES[job.machine];
+  const m = MACHINES[job.machine] || { name: job.machine || "Unknown", kind: "", bed: "—", files: [] };
   const stateMeta = STATE_META[job.state];
   return (
     <div style={{ maxWidth: 920, margin: "0 auto", padding: "24px 32px 80px" }}>

@@ -83,7 +83,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
               {j.title}
             </div>
             <div style={{ fontSize: 13.5, color: "var(--ink-600)" }}>
-              {j.issues.length} thing{j.issues.length === 1 ? "" : "s"} to fix: {j.issues.map(code => ISSUE_CODES[code].title).join(" · ")}
+              {j.issues.length} thing{j.issues.length === 1 ? "" : "s"} to fix: {j.issues.map(code => (ISSUE_CODES[code] || {}).title || code).join(" · ")}
             </div>
           </div>
           <Button variant="primary" iconRight="arrow-right">Open coaching</Button>
@@ -196,7 +196,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
 };
 
 const JobRow = ({ job, onClick, showQueue, dim }) => {
-  const m = MACHINES[job.machine];
+  const m = MACHINES[job.machine] || { kind: "", name: job.machine || "Unknown" };
   return (
     <div onClick={onClick} style={{
       display: "flex", alignItems: "center", gap: 14,
