@@ -73,6 +73,22 @@ const App = () => {
     setScreen({ name: j.state === "needs_fix" ? "needsfix" : "status", jobId: id });
   };
 
+  // Technician/admin review actions — optimistic update then server sync
+  const handleJobUpdate = (jobId, newState, { codes, note } = {}) => {
+    // Optimistic update so the UI responds immediately
+    setBaseJobs(prev => prev.map(j => j.id === jobId ? { ...j, state: newState } : j));
+    const ops = [];
+    if (codes && codes.length) ops.push(API.setIssues(jobId, codes));
+    if (note) ops.push(API.setNote(jobId, note));
+    return Promise.all(ops)
+      .then(() => API.updateJobState(jobId, newState, note || ""))
+      .then(updated => {
+        if (updated && !updated.demo) {
+          setBaseJobs(prev => prev.map(j => j.id === jobId ? { ...j, ...updated } : j));
+        }
+      });
+  };
+
   // Render by role
   let content = null;
   if (role === "student") {
@@ -99,7 +115,7 @@ const App = () => {
         year={tweaks.year} />;
     }
   } else if (role === "technician") {
-    content = <TechnicianQueue jobs={jobs} onOpenJob={openJob} />;
+    content = <TechnicianQueue jobs={jobs} onOpenJob={openJob} onJobUpdate={handleJobUpdate} />;
   } else if (role === "teacher") {
     content = <TeacherOverview jobs={jobs} />;
   } else if (role === "admin") {

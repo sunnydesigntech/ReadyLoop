@@ -141,6 +141,13 @@ function Jobs_updateState(id, to, reason, actor) {
 function Jobs_setIssues(id, issues, actor) {
   // Only technicians and admins may set issue codes on a job.
   Auth_requireRole_(actor, 'technician', 'admin');
+  if (!Array.isArray(issues)) throw new Error('issues must be an array');
+  // Validate each code: must be a non-empty string matching uppercase_underscore format
+  issues.forEach(function(code) {
+    if (typeof code !== 'string' || !/^[A-Z][A-Z0-9_]{2,49}$/.test(code)) {
+      throw new Error('Invalid issue code: ' + JSON.stringify(code));
+    }
+  });
   var sh = getSheet_(SHEET_NAMES.JOBS);
   var rowIdx = Jobs_findRow_(sh, id);
   if (rowIdx < 0) throw new Error('Job not found: ' + id);

@@ -161,18 +161,33 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
             ))}
           </div>
 
-          {/* Tiny learning nudge */}
-          <div style={{ marginTop: 20 }}>
-            <AIExplainer label="pattern from your last 3 jobs">
-              Your recent submissions have gone through smoothly <em>except</em> when you import artwork
-              from the web. Pasting an image into Affinity usually embeds it as raster — if you want it cut,
-              you'll need to trace it as a path first. Want me to show you how?
-              <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
-                <Button size="sm" variant="default" icon="book">Open the guide</Button>
-                <Button size="sm" variant="ghost" onClick={onOpenAsk}>Ask me more</Button>
+          {/* Computed learning nudge — derived from real submission history */}
+          {(() => {
+            // Count each issue code across all of this student's jobs
+            const freq = {};
+            myJobs.forEach(j => {
+              (j.issues || []).forEach(code => {
+                const c = (code?.code || code || "").toString().trim();
+                if (c) freq[c] = (freq[c] || 0) + 1;
+              });
+            });
+            const top = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
+            if (!top || top[1] < 2) return null;
+            const [code, count] = top;
+            const info = ISSUE_CODES[code];
+            if (!info) return null;
+            return (
+              <div style={{ marginTop: 20 }}>
+                <AIExplainer label={`pattern from your ${myJobs.length} submission${myJobs.length !== 1 ? "s" : ""}`}>
+                  <strong>{info.title}</strong> has come up {count} time{count !== 1 ? "s" : ""} in your submissions.
+                  {" "}{info.short}
+                  <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
+                    <Button size="sm" variant="ghost" onClick={onOpenAsk}>Ask me about this</Button>
+                  </div>
+                </AIExplainer>
               </div>
-            </AIExplainer>
-          </div>
+            );
+          })()}
         </div>
       </div>
     </div>

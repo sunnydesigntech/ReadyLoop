@@ -3,7 +3,7 @@
 // ============================================================
 // Technician queue
 // ============================================================
-const TechnicianQueue = ({ jobs, onOpenJob }) => {
+const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
   const [filter, setFilter] = React.useState("submitted");
   const [selectedId, setSelectedId] = React.useState("J-2049");
   const filtered = jobs.filter(j =>
@@ -40,6 +40,33 @@ const TechnicianQueue = ({ jobs, onOpenJob }) => {
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [onOpenJob]);
+
+  const handleApprove = React.useCallback((jobId) => {
+    const list = filteredRef.current;
+    const idx = list.findIndex(j => j.id === jobId);
+    const next = list[idx + 1] || list[idx - 1];
+    const nextId = (next && next.id !== jobId) ? next.id : null;
+    const p = onJobUpdate ? onJobUpdate(jobId, "approved") : Promise.resolve();
+    return p.then(() => { if (nextId) setSelectedId(nextId); });
+  }, [onJobUpdate]);
+
+  const handleReturn = React.useCallback((jobId, codes, note) => {
+    const list = filteredRef.current;
+    const idx = list.findIndex(j => j.id === jobId);
+    const next = list[idx + 1] || list[idx - 1];
+    const nextId = (next && next.id !== jobId) ? next.id : null;
+    const p = onJobUpdate ? onJobUpdate(jobId, "needs_fix", { codes, note }) : Promise.resolve();
+    return p.then(() => { if (nextId) setSelectedId(nextId); });
+  }, [onJobUpdate]);
+
+  const handleReject = React.useCallback((jobId, note) => {
+    const list = filteredRef.current;
+    const idx = list.findIndex(j => j.id === jobId);
+    const next = list[idx + 1] || list[idx - 1];
+    const nextId = (next && next.id !== jobId) ? next.id : null;
+    const p = onJobUpdate ? onJobUpdate(jobId, "rejected", { note }) : Promise.resolve();
+    return p.then(() => { if (nextId) setSelectedId(nextId); });
+  }, [onJobUpdate]);
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "320px 1fr 1fr", height: "calc(100vh - 56px)" }}>
@@ -101,7 +128,8 @@ const TechnicianQueue = ({ jobs, onOpenJob }) => {
 
       {/* Column 3 — detail */}
       <div style={{ overflow: "auto", background: "var(--ink-0)" }}>
-        {selected && <TechDetail job={selected} />}
+        {selected && <TechDetail job={selected}
+          onApprove={handleApprove} onReturn={handleReturn} onReject={handleReject} />}
       </div>
     </div>
   );
@@ -129,10 +157,92 @@ const TechQueueRow = ({ job, selected, onClick }) => {
   );
 };
 
-const TechDetail = ({ job }) => {
+const TechDetail = ({ job, onApprove, onReturn, onReject }) => {
   const m = MACHINES[job.machine];
+  const [mode, setMode] = React.useState("idle"); // idle | returning | rejecting
+  const [selectedCodes, setSelectedCodes] = React.useState([]);
+  const [noteText, setNoteText] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [flash, setFlash] = React.useState(null); // { type: 'success'|'error', msg }
+
+  // Reset local state when selected job changes
+  React.useEffect(() => {
+    setMode("idle");
+    setSelectedCodes([]);
+    setNoteText("");
+    setFlash(null);
+  }, [job.id]);
+
+  // Keyboard shortcuts A / R / X when idle and not typing
+  React.useEffect(() => {
+    function onKey(e) {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (mode !== "idle") return;
+      if (e.key === "a" || e.key === "A") doApprove();
+      else if (e.key === "r" || e.key === "R") setMode("returning");
+      else if (e.key === "x" || e.key === "X") setMode("rejecting");
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mode, job.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const doApprove = () => {
+    if (!onApprove || busy) return;
+    setBusy(true);
+    onApprove(job.id)
+      .then(() => setFlash({ type: "success", msg: "Approved — job sent to machine queue." }))
+      .catch(err => setFlash({ type: "error", msg: err?.message || "Approval failed. Try again." }))
+      .finally(() => setBusy(false));
+  };
+
+  const doReturn = () => {
+    if (!onReturn || busy || selectedCodes.length === 0) return;
+    setBusy(true);
+    onReturn(job.id, selectedCodes, noteText)
+      .then(() => { setMode("idle"); setFlash({ type: "success", msg: "Sent back — student will be notified." }); })
+      .catch(err => setFlash({ type: "error", msg: err?.message || "Failed. Try again." }))
+      .finally(() => setBusy(false));
+  };
+
+  const doReject = () => {
+    if (!onReject || busy || !noteText.trim()) return;
+    setBusy(true);
+    onReject(job.id, noteText)
+      .then(() => { setMode("idle"); setFlash({ type: "success", msg: "Rejected — student will be notified." }); })
+      .catch(err => setFlash({ type: "error", msg: err?.message || "Failed. Try again." }))
+      .finally(() => setBusy(false));
+  };
+
+  const toggleCode = (code) => {
+    setSelectedCodes(prev => prev.includes(code) ? prev.filter(c => c !== code) : [...prev, code]);
+  };
+
+  // Issue codes relevant to this machine type
+  const machineCodes = Object.values(ISSUE_CODES).filter(ic => {
+    if (m.kind === "Laser cutter") return ic.code.startsWith("LC_") || ic.code.startsWith("GENERAL_");
+    if (m.kind === "3D printer")   return ic.code.startsWith("P3_") || ic.code.startsWith("GENERAL_");
+    return true;
+  });
+
   return (
     <div style={{ padding: "20px 24px" }}>
+      {/* Flash feedback */}
+      {flash && (
+        <div style={{
+          padding: "10px 14px", borderRadius: 8, marginBottom: 16,
+          background: flash.type === "success" ? "oklch(97% 0.04 145)" : "oklch(97% 0.04 30)",
+          border: `1px solid ${flash.type === "success" ? "oklch(85% 0.1 145)" : "oklch(85% 0.1 30)"}`,
+          color: flash.type === "success" ? "oklch(40% 0.12 145)" : "oklch(40% 0.12 30)",
+          fontSize: 13, display: "flex", justifyContent: "space-between", alignItems: "center",
+        }}>
+          {flash.msg}
+          <button onClick={() => setFlash(null)}
+            style={{ background: "none", border: "none", cursor: "pointer", fontSize: 16, lineHeight: 1, color: "inherit" }}>
+            ×
+          </button>
+        </div>
+      )}
+
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 4 }}>
         <span className="mono" style={{ fontSize: 12, color: "var(--ink-500)" }}>{job.id}</span>
         <StateChip state={job.state} size="sm" />
@@ -163,18 +273,130 @@ const TechDetail = ({ job }) => {
         </AIExplainer>
       </div>
 
-      <div className="small-caps" style={{ margin: "22px 0 10px" }}>Decide</div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <Button variant="primary" icon="check" size="lg">Approve — send to queue</Button>
-        <Button variant="default" icon="warn" size="lg" style={{ color: "var(--s-needs-fix)" }}>Send back with issues</Button>
-        <Button variant="ghost" icon="x" size="lg" style={{ color: "var(--s-rejected)" }}>Reject</Button>
-      </div>
-      <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
-        <span style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)" }}>Shortcuts:</span>
-        <Kbd>A</Kbd><span style={{ fontSize: 11, color: "var(--ink-500)" }}>approve</span>
-        <Kbd>R</Kbd><span style={{ fontSize: 11, color: "var(--ink-500)" }}>return</span>
-        <Kbd>X</Kbd><span style={{ fontSize: 11, color: "var(--ink-500)" }}>reject</span>
-      </div>
+      {/* ── Idle: show decision buttons ── */}
+      {mode === "idle" && (
+        <>
+          <div className="small-caps" style={{ margin: "22px 0 10px" }}>Decide</div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <Button variant="primary" icon="check" size="lg" onClick={doApprove} disabled={busy}>
+              {busy ? "Approving…" : "Approve — send to queue"}
+            </Button>
+            <Button variant="default" icon="warn" size="lg"
+              style={{ color: "var(--s-needs-fix)" }}
+              onClick={() => setMode("returning")} disabled={busy}>
+              Send back with issues
+            </Button>
+            <Button variant="ghost" icon="x" size="lg"
+              style={{ color: "var(--s-rejected)" }}
+              onClick={() => setMode("rejecting")} disabled={busy}>
+              Reject
+            </Button>
+          </div>
+          <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center" }}>
+            <span style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)" }}>Shortcuts:</span>
+            <Kbd>A</Kbd><span style={{ fontSize: 11, color: "var(--ink-500)" }}>approve</span>
+            <Kbd>R</Kbd><span style={{ fontSize: 11, color: "var(--ink-500)" }}>return</span>
+            <Kbd>X</Kbd><span style={{ fontSize: 11, color: "var(--ink-500)" }}>reject</span>
+          </div>
+        </>
+      )}
+
+      {/* ── Send back: issue picker ── */}
+      {mode === "returning" && (
+        <div style={{ marginTop: 22 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+            <div className="small-caps">Select issue codes</div>
+            <span style={{ fontSize: 11, color: "var(--ink-500)" }}>({selectedCodes.length} selected)</span>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 16 }}>
+            {machineCodes.map(ic => (
+              <label key={ic.code} style={{
+                display: "flex", gap: 10, alignItems: "flex-start",
+                padding: "10px 12px",
+                border: selectedCodes.includes(ic.code)
+                  ? "2px solid var(--ink-900)" : "1px solid var(--ink-200)",
+                borderRadius: 8, cursor: "pointer",
+                background: selectedCodes.includes(ic.code) ? "var(--ink-50)" : "transparent",
+              }}>
+                <input type="checkbox" checked={selectedCodes.includes(ic.code)}
+                  onChange={() => toggleCode(ic.code)} style={{ marginTop: 2, flexShrink: 0 }} />
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 500 }}>{ic.title}</div>
+                  <div className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)", marginTop: 1 }}>{ic.code}</div>
+                  <div style={{ fontSize: 11.5, color: "var(--ink-600)", marginTop: 3 }}>{ic.short}</div>
+                </div>
+                {ic.severity === "hard" && (
+                  <span style={{
+                    marginLeft: "auto", flexShrink: 0, alignSelf: "flex-start",
+                    fontSize: 10, padding: "2px 6px", borderRadius: 4,
+                    background: "oklch(95% 0.07 30)", color: "var(--s-needs-fix)",
+                    fontFamily: "var(--font-mono)",
+                  }}>blocking</span>
+                )}
+              </label>
+            ))}
+          </div>
+          <div style={{ marginBottom: 14 }}>
+            <div className="small-caps" style={{ marginBottom: 6 }}>Note to student <span style={{ fontWeight: 400, textTransform: "none", fontSize: 11 }}>(optional)</span></div>
+            <textarea value={noteText} onChange={e => setNoteText(e.target.value)}
+              placeholder="Any extra context the student should know…"
+              style={{
+                width: "100%", minHeight: 72, padding: "10px 12px",
+                border: "1px solid var(--ink-200)", borderRadius: 8,
+                fontSize: 13, lineHeight: 1.5, resize: "vertical",
+                fontFamily: "var(--font-sans)", boxSizing: "border-box",
+              }} />
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <Button variant="default" icon="warn" style={{ color: "var(--s-needs-fix)" }}
+              onClick={doReturn} disabled={busy || selectedCodes.length === 0}>
+              {busy ? "Sending…"
+                : `Confirm — send back (${selectedCodes.length} issue${selectedCodes.length !== 1 ? "s" : ""})`}
+            </Button>
+            <Button variant="ghost"
+              onClick={() => { setMode("idle"); setSelectedCodes([]); setNoteText(""); }}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Reject: confirm with required reason ── */}
+      {mode === "rejecting" && (
+        <div style={{
+          marginTop: 22, padding: "16px 18px",
+          background: "oklch(97% 0.04 30)", border: "1px solid oklch(85% 0.1 30)", borderRadius: 10,
+        }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: "oklch(40% 0.12 30)", marginBottom: 8 }}>
+            Confirm rejection
+          </div>
+          <div style={{ fontSize: 13, color: "var(--ink-600)", marginBottom: 12, lineHeight: 1.5 }}>
+            Rejected jobs cannot be resubmitted. Student and teacher will be notified.
+            Use only if the project cannot proceed (e.g. scope exceeds curriculum, material unavailable).
+          </div>
+          <div style={{ marginBottom: 14 }}>
+            <div className="small-caps" style={{ marginBottom: 6 }}>Reason <span style={{ fontWeight: 400, textTransform: "none", fontSize: 11 }}>(required — goes to audit log and student email)</span></div>
+            <textarea value={noteText} onChange={e => setNoteText(e.target.value)}
+              placeholder="Explain the rejection so it's clear in the audit log and to the student…"
+              style={{
+                width: "100%", minHeight: 72, padding: "10px 12px",
+                border: "1px solid oklch(85% 0.1 30)", borderRadius: 8,
+                fontSize: 13, lineHeight: 1.5, resize: "vertical",
+                fontFamily: "var(--font-sans)", boxSizing: "border-box",
+              }} />
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <Button variant="ghost" icon="x" style={{ color: "var(--s-rejected)" }}
+              onClick={doReject} disabled={busy || !noteText.trim()}>
+              {busy ? "Rejecting…" : "Confirm rejection"}
+            </Button>
+            <Button variant="ghost"
+              onClick={() => { setMode("idle"); setNoteText(""); }}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -345,7 +567,14 @@ const StudentRow = ({ s, jobs, first, last }) => {
         })}
       </div>
       {needsAttention && (
-        <Button size="sm" variant="default" icon="message">Nudge</Button>
+        <Button size="sm" variant="default" icon="message" onClick={() => {
+          const first = s.name.split(" ")[0];
+          const subj = encodeURIComponent("DT Workshop — quick check-in on your submission");
+          const body = encodeURIComponent(
+            `Hi ${first},\n\nJust a quick check-in — it looks like you have a fabrication submission that needs some attention.\n\nHave a look at the dashboard when you get a chance, and let me know if you need help before resubmitting.\n\nBest,`
+          );
+          window.open(`mailto:${s.email}?subject=${subj}&body=${body}`);
+        }}>Nudge</Button>
       )}
       <Icon name="chevron-right" size={16} style={{ color: "var(--ink-400)" }} />
     </div>

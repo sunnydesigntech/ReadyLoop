@@ -26,7 +26,7 @@
   };
 
   // Off-topic guardrail for the Ask sidekick
-  const OFFTOPIC_RE = /(grade|mark\s+this|change\s+status|approve|reject|personal|address|phone|password)/i;
+  const OFFTOPIC_RE = /(grade|mark\s+this|change\s+status|approve|reject|personal|address|phone|email|password)/i;
 
   async function paraphraseIssues(issueCodes, yearLevel, locale) {
     const L = locale || (window.i18n?.getLocale() || "en");
