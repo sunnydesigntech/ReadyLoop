@@ -64,12 +64,24 @@
     return result;
   }
 
-  async function askSidekick(question, scopedContext, locale) {
+  async function askSidekick(questionOrInput, scopedContext, locale) {
+    // Accept either positional args (question, scopedContext, locale) or a single
+    // input object { question, yearLevel, scopedContext, locale } — as sent by AskPanel.
+    let question, yearLevel;
+    if (questionOrInput !== null && typeof questionOrInput === "object") {
+      question      = questionOrInput.question      || "";
+      yearLevel     = questionOrInput.yearLevel     || "";
+      scopedContext = questionOrInput.scopedContext || scopedContext;
+      locale        = questionOrInput.locale        || locale;
+    } else {
+      question  = questionOrInput || "";
+      yearLevel = "";
+    }
     const L = locale || (window.i18n?.getLocale() || "en");
-    // Refusal surface
+    // Refusal surface — test the actual question string
     if (OFFTOPIC_RE.test(question)) {
       const refused = {
-        text: window.t ? window.t("ai.off_topic", null, L) : "Off-topic.",
+        text: window.t ? window.t("ai.off_topic", null, L) : "That's outside what I can help with here. I cover file prep, machine rules, revision steps, and workshop guidance.",
         refused: true,
         refusalReason: "off_topic_or_restricted",
         model: null,
@@ -87,7 +99,8 @@
       return refused;
     }
     const backend = pickBackend();
-    const input = { question, scopedContext, locale: L };
+    // Always forward yearLevel so the server can scope its answer correctly.
+    const input = { question, yearLevel, scopedContext, locale: L };
     const result = backend === "server"
       ? await serverCall("askSidekick", input)
       : fallbackAsk(input);

@@ -30,11 +30,17 @@ function actorEmail_() {
     var u = Session.getActiveUser().getEmail();
     if (u) return u;
   } catch (err) {}
-  try {
-    return Session.getEffectiveUser().getEmail() || 'anonymous@local';
-  } catch (err) {
-    return 'anonymous@local';
-  }
+  // IMPORTANT: Do NOT fall back to Session.getEffectiveUser().
+  // In a web app deployed "execute as: me", getEffectiveUser() returns the script
+  // OWNER — not the visiting user. This would grant owner-level identity (and
+  // therefore admin role) to every anonymous public visitor.
+  // Return a fixed anonymous sentinel instead.
+  return 'anonymous@public';
+}
+
+/** True when DEMO_MODE script property is set to 'true'. */
+function isDemoMode_() {
+  return String(getConfig_('DEMO_MODE', 'false')).toLowerCase() === 'true';
 }
 
 function getConfig_(key, fallback) {
@@ -46,18 +52,50 @@ function getConfig_(key, fallback) {
 // Thin shims that delegate to the domain-specific .gs files.
 // Every one is allow-listed; anything not in this file cannot be called.
 
-function listJobs()                       { return Jobs_list(); }
-function getJob(id)                       { return Jobs_get(id); }
-function createJob(payload)               { return Jobs_create(payload, actorEmail_()); }
-function updateJobState(id, to, reason)   { return Jobs_updateState(id, to, reason, actorEmail_()); }
-function setIssues(id, issues)            { return Jobs_setIssues(id, issues, actorEmail_()); }
-function setNote(id, note)                { return Jobs_setNote(id, note, actorEmail_()); }
-function uploadFile(base64, name)         { return Files_upload(base64, name, actorEmail_()); }
-function listAudit()                      { return Audit_read(200); }
-function appendAudit(record)              { return Audit_append(record, actorEmail_()); }
-function listUsers()                      { return Auth_listUsers(); }
-function currentUser()                    { return { email: actorEmail_(), role: Auth_resolveRole(actorEmail_()) }; }
+// ── Job read shims — role-scoped on the server ──────────────────────────────
+function listJobs()  { return Jobs_list(actorEmail_()); }
+function getJob(id)  { return Jobs_get(id, actorEmail_()); }
 
-function ai_paraphraseIssues(input)       { return AI_paraphraseIssues(input, actorEmail_()); }
-function ai_explainRule(input)            { return AI_explainRule(input, actorEmail_()); }
-function ai_askSidekick(input)            { return AI_askSidekick(input, actorEmail_()); }
+// ── Job write shims — blocked in demo mode + role-gated inside Jobs.gs ──────
+function createJob(payload) {
+  if (isDemoMode_()) return { id: 'J-DEMO', state: 'submitted', demo: true };
+  return Jobs_create(payload, actorEmail_());
+}
+function updateJobState(id, to, reason) {
+  if (isDemoMode_()) return { id: id, state: to, demo: true };
+  return Jobs_updateState(id, to, reason, actorEmail_());
+}
+function setIssues(id, issues) {
+  if (isDemoMode_()) return { id: id, issues: issues, demo: true };
+  return Jobs_setIssues(id, issues, actorEmail_());
+}
+function setNote(id, note) {
+  if (isDemoMode_()) return { id: id, note: note, demo: true };
+  return Jobs_setNote(id, note, actorEmail_());
+}
+function uploadFile(base64, name) {
+  if (isDemoMode_()) return { driveId: 'demo-id', name: name, demo: true };
+  return Files_upload(base64, name, actorEmail_());
+}
+
+// ── Audit shims ──────────────────────────────────────────────────────────────
+function listAudit() { return Audit_read(200, actorEmail_()); }
+function appendAudit(record) {
+  // Accept client-side AI call logs, but only from authenticated users.
+  // Silently drop writes from anonymous/public sessions.
+  var actor = actorEmail_();
+  if (actor === 'anonymous@public') return null;
+  return Audit_append(record, actor);
+}
+
+// ── User + identity shims ────────────────────────────────────────────────────
+function listUsers() { return Auth_listUsers(actorEmail_()); }
+function currentUser() {
+  var actor = actorEmail_();
+  return { email: actor, role: Auth_resolveRole(actor) };
+}
+
+// ── AI shims ─────────────────────────────────────────────────────────────────
+function ai_paraphraseIssues(input) { return AI_paraphraseIssues(input, actorEmail_()); }
+function ai_explainRule(input)      { return AI_explainRule(input, actorEmail_()); }
+function ai_askSidekick(input)      { return AI_askSidekick(input, actorEmail_()); }

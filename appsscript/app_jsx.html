@@ -50,7 +50,12 @@ const App = () => {
 
   // Jobs via API adapter — seam for Apps Script backend.
   const [baseJobs, setBaseJobs] = React.useState(DEMO_JOBS);
-  React.useEffect(() => { API.listJobs().then(setBaseJobs); }, []);
+  React.useEffect(() => {
+    API.listJobs().then(setBaseJobs).catch(() => {
+      // Fallback to demo jobs on auth error (e.g. public session with no sheet access)
+      setBaseJobs(DEMO_JOBS);
+    });
+  }, []);
 
   // Demo-job state override (tweak) — for judges to click through states on J-2043.
   const jobs = React.useMemo(() => {
@@ -110,9 +115,10 @@ const App = () => {
       <AppBar
         role={role} setRole={(v) => setTweak("role", v)}
         onOpenAsk={() => setAskOpen(true)}
-        demoState={tweaks.demoJobState} setDemoState={(v) => setTweak("demoJobState", v)}
+        demoState={tweaks.demoState} setDemoState={(v) => setTweak("demoJobState", v)}
         genaiLevel={tweaks.genaiLevel} setGenaiLevel={(v) => setTweak("genaiLevel", v)}
         year={tweaks.year} setYear={(v) => setTweak("year", v)}
+        actor={actorEmail}
       />
       <main data-screen-label={`${role} · ${screen.name}`}>
         {content}

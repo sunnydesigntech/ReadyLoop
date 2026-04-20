@@ -32,7 +32,9 @@ function Audit_append(record, actor) {
  * @param  {number} limit  Max rows to return (default: 100)
  * @return {Object[]}
  */
-function Audit_read(limit) {
+function Audit_read(limit, actor) {
+  // Audit log is operational data — technicians and admins only.
+  Auth_requireRole_(actor, 'technician', 'admin');
   limit = Math.min(Math.max(parseInt(limit, 10) || 100, 1), 1000);
   var sh = getSheet_(SHEET_NAMES.AUDIT);
   var lastRow = sh.getLastRow();

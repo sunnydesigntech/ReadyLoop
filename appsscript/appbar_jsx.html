@@ -1,7 +1,7 @@
 <script type="text/babel" data-source="lib/AppBar.jsx">
 // Top chrome: app bar + role switcher + demo badge + Ask button
 
-const AppBar = ({ role, setRole, onOpenAsk, demoState, setDemoState, genaiLevel, setGenaiLevel, year, setYear }) => {
+const AppBar = ({ role, setRole, onOpenAsk, demoState, setDemoState, genaiLevel, setGenaiLevel, year, setYear, actor }) => {
   const roleOpts = [
     { value: "student",    label: "Student",    icon: "user" },
     { value: "teacher",    label: "Teacher",    icon: "book" },
@@ -43,7 +43,7 @@ const AppBar = ({ role, setRole, onOpenAsk, demoState, setDemoState, genaiLevel,
         letterSpacing: "0.06em", textTransform: "uppercase", fontWeight: 500,
       }}>
         <Icon name="eye" size={12} />
-        Demo mode — no live data
+        Competition showcase — sample data
       </div>
 
       <div style={{ flex: 1 }} />
@@ -80,17 +80,27 @@ const AppBar = ({ role, setRole, onOpenAsk, demoState, setDemoState, genaiLevel,
 
       {/* Ask AI */}
       <Button icon="sparkles" onClick={onOpenAsk} variant="default" size="md" style={{ color: "var(--ai-ink)" }}>
-        Ask
+        Ask guidance
       </Button>
 
-      {/* User avatar */}
-      <div style={{
-        width: 32, height: 32, borderRadius: "50%",
-        background: "oklch(72% 0.08 30)",
-        color: "#fff", display: "grid", placeItems: "center",
-        fontSize: 12, fontWeight: 600, fontFamily: "var(--font-mono)",
-        letterSpacing: "0.02em",
-      }}>MI</div>
+      {/* User avatar — derived from actor email in production */}
+      {(() => {
+        const initials = actor
+          ? actor.split("@")[0].split(".").map(s => s.charAt(0).toUpperCase()).join("").slice(0, 2)
+          : "??";
+        const hue = actor
+          ? Math.abs(actor.split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 0)) % 360
+          : 30;
+        return (
+          <div style={{
+            width: 32, height: 32, borderRadius: "50%",
+            background: `oklch(72% 0.08 ${hue})`,
+            color: "#fff", display: "grid", placeItems: "center",
+            fontSize: 12, fontWeight: 600, fontFamily: "var(--font-mono)",
+            letterSpacing: "0.02em",
+          }}>{initials}</div>
+        );
+      })()}
     </header>
   );
 };

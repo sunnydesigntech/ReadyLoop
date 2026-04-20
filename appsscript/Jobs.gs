@@ -23,16 +23,56 @@ function safeJson_(s, fallback) {
   try { return JSON.parse(s); } catch (e) { return fallback; }
 }
 
-function Jobs_list() {
+/**
+ * Return all jobs visible to the calling actor.
+ * - student    → only their own submissions (matched by student_email)
+ * - teacher    → only jobs from their class (looked up in Users sheet)
+ * - technician → all jobs
+ * - admin      → all jobs
+ * - anonymous  → empty list
+ *
+ * @param  {string} actor  the caller's email from actorEmail_()
+ * @return {Object[]}
+ */
+function Jobs_list(actor) {
+  var role = Auth_resolveRole(actor);
+
+  // Anonymous/public users see no live data.
+  if (!actor || actor === 'anonymous@public') return [];
+
   var sh = getSheet_(SHEET_NAMES.JOBS);
   var lastRow = sh.getLastRow();
   if (lastRow < 2) return [];
   var values = sh.getRange(2, 1, lastRow - 1, JOB_COLS.length).getValues();
-  return values.map(rowToJob_);
+  var all = values.map(rowToJob_);
+
+  if (role === 'student') {
+    // Students see only their own submissions.
+    return all.filter(function (j) { return j.student_email === actor; });
+  }
+
+  if (role === 'teacher') {
+    // Teachers see jobs from their own class (stored in Users sheet under 'class' column).
+    var user = Auth_findUser_(actor);
+    if (!user || !user.class) return [];
+    var myClass = String(user.class);
+    return all.filter(function (j) { return j.class === myClass; });
+  }
+
+  // Technicians and admins see everything.
+  return all;
 }
 
-function Jobs_get(id) {
-  var list = Jobs_list();
+/**
+ * Get a single job by ID, scoped to what the actor may see.
+ * Returns null if the job does not exist or is not visible to the actor.
+ *
+ * @param  {string} id
+ * @param  {string} actor
+ * @return {Object|null}
+ */
+function Jobs_get(id, actor) {
+  var list = Jobs_list(actor);
   for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
   return null;
 }
@@ -64,6 +104,24 @@ function Jobs_findRow_(sh, id) {
 }
 
 function Jobs_updateState(id, to, reason, actor) {
+  // Role gate: only technicians and admins may change state arbitrarily.
+  // Students may only resubmit (needs_fix → submitted) and only for their own job.
+  // Teachers have read-only access.
+  var role = Auth_resolveRole(actor);
+  if (actor === 'anonymous@public' || !actor) {
+    throw new Error('Forbidden: must be signed in to update a job.');
+  }
+  if (role === 'teacher') {
+    throw new Error('Forbidden: teachers cannot change job state.');
+  }
+  if (role === 'student') {
+    if (to !== 'submitted') throw new Error('Forbidden: students may only resubmit (needs_fix → submitted).');
+    // Verify the job belongs to this student.
+    var ownJob = Jobs_get(id, actor);
+    if (!ownJob) throw new Error('Forbidden: job not found or does not belong to you.');
+    if (ownJob.state !== 'needs_fix') throw new Error('Forbidden: only needs_fix jobs can be resubmitted.');
+  }
+
   var sh = getSheet_(SHEET_NAMES.JOBS);
   var rowIdx = Jobs_findRow_(sh, id);
   if (rowIdx < 0) throw new Error('Job not found: ' + id);
@@ -81,6 +139,8 @@ function Jobs_updateState(id, to, reason, actor) {
 }
 
 function Jobs_setIssues(id, issues, actor) {
+  // Only technicians and admins may set issue codes on a job.
+  Auth_requireRole_(actor, 'technician', 'admin');
   var sh = getSheet_(SHEET_NAMES.JOBS);
   var rowIdx = Jobs_findRow_(sh, id);
   if (rowIdx < 0) throw new Error('Job not found: ' + id);
@@ -91,6 +151,8 @@ function Jobs_setIssues(id, issues, actor) {
 }
 
 function Jobs_setNote(id, note, actor) {
+  // Only technicians and admins may set reviewer notes on a job.
+  Auth_requireRole_(actor, 'technician', 'admin');
   var sh = getSheet_(SHEET_NAMES.JOBS);
   var rowIdx = Jobs_findRow_(sh, id);
   if (rowIdx < 0) throw new Error('Job not found: ' + id);

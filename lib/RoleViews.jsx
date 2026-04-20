@@ -457,7 +457,7 @@ const AskPanel = ({ open, onClose, year, actor }) => {
             </div>
             <div>
               <div style={{ fontSize: 14, fontWeight: 600 }}>Ask</div>
-              <div style={{ fontSize: 11, color: "var(--ink-500)" }}>A sidekick for file prep, rules & feedback.</div>
+              <div style={{ fontSize: 11, color: "var(--ink-500)" }}>Guidance on file prep, machine rules, and revision steps.</div>
             </div>
           </div>
           <Button variant="ghost" icon="x" size="sm" onClick={onClose} />
@@ -517,7 +517,7 @@ const AskPanel = ({ open, onClose, year, actor }) => {
             <Button variant="primary" icon="send" onClick={() => q && send(q)} disabled={loading || !q} />
           </div>
           <div style={{ fontSize: 11, color: "var(--ink-400)", marginTop: 8, textAlign: "center" }}>
-            Answers explain rules; they don't make approval decisions.
+            GenAI-supported guidance. Teachers and technicians make all review and fabrication decisions.
           </div>
         </div>
       </aside>
