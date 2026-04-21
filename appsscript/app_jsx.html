@@ -217,6 +217,7 @@ const App = () => {
 
 // ---- Judge / demo landing — AIREA Stream 1 narrative ----
 const JudgeLanding = ({ jobs, onJumpTo, onOpenAsk }) => {
+  const compact = useCompactWidth();
   const specialRequestJobs = jobs.filter(j => j.pathway === "special").length;
   const showcaseStats = [
     { label: "demo jobs", value: String(jobs.length) },
@@ -226,16 +227,16 @@ const JudgeLanding = ({ jobs, onJumpTo, onOpenAsk }) => {
   ];
 
   return (
-  <div style={{ maxWidth: 1200, margin: "0 auto", padding: "32px 32px 80px" }}>
+  <div style={{ maxWidth: 1200, margin: "0 auto", padding: compact ? "24px 20px 72px" : "32px 32px 80px" }}>
     {/* Hero */}
     <div style={{ marginBottom: 36 }}>
       <div className="small-caps" style={{ marginBottom: 10, color: "var(--ai-ink)" }}>
         AIREA 2026 · Stream 1 · Use of GenAI Tools · Victoria Shanghai Academy
       </div>
-      <h1 style={{ fontSize: 52, margin: "0 0 16px", letterSpacing: -1.3, fontFamily: "var(--font-serif)", fontWeight: 500, lineHeight: 1.02, maxWidth: 980 }}>
+      <h1 style={{ fontSize: compact ? 34 : 52, margin: "0 0 16px", letterSpacing: compact ? -0.9 : -1.3, fontFamily: "var(--font-serif)", fontWeight: 500, lineHeight: compact ? 1.06 : 1.02, maxWidth: compact ? "100%" : 980 }}>
         Turning 400+ workshop rejections into teachable moments — with AI as the translator, not the teacher.
       </h1>
-      <p style={{ fontSize: 16, lineHeight: 1.6, color: "var(--ink-600)", maxWidth: 820 }}>
+      <p style={{ fontSize: compact ? 15 : 16, lineHeight: 1.6, color: "var(--ink-600)", maxWidth: 820 }}>
         Our Design & Technology department has run a Google-Sheets-based fabrication dashboard for two years.
         It works — 400+ submissions processed, every laser cut and 3D print logged. But when a job is rejected,
         <em> the reason lives in a single technician's head</em>, and the student learns little. <strong>v2 rebuilds the same
@@ -243,13 +244,13 @@ const JudgeLanding = ({ jobs, onJumpTo, onOpenAsk }) => {
         structured issue codes, AI-paraphrased explanations, named learning outcomes by year group, and a human
         always on the decision.
       </p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10, maxWidth: 760, marginTop: 18 }}>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${compact ? 120 : 140}px, 1fr))`, gap: 10, maxWidth: 760, marginTop: 18 }}>
         {showcaseStats.map(stat => <ShowcaseStat key={stat.label} {...stat} />)}
       </div>
     </div>
 
     {/* Three pillars */}
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16, marginBottom: 36 }}>
+    <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${compact ? 210 : 240}px, 1fr))`, gap: 16, marginBottom: 36 }}>
       <Pillar kicker="Pedagogy" title="Every rejection names a learning outcome"
         body="Issue codes map to Y6–Y12 curriculum goals: design-for-manufacture, file hygiene, iteration literacy, self-advocacy. A 'LC_KERF_NOT_ACCOUNTED' isn't a failure — it's Y9 learning design constraints, on schedule." />
       <Pillar kicker="Equity" title="The quiet student gets the same answer as the confident one"
@@ -259,9 +260,9 @@ const JudgeLanding = ({ jobs, onJumpTo, onOpenAsk }) => {
     </div>
 
     {/* Demo paths */}
-    <div style={{ background: "var(--ink-0)", border: "var(--border)", borderRadius: "var(--radius-lg)", padding: 24, marginBottom: 36 }}>
+    <div style={{ background: "var(--ink-0)", border: "var(--border)", borderRadius: "var(--radius-lg)", padding: compact ? 18 : 24, marginBottom: 36 }}>
       <div className="small-caps" style={{ marginBottom: 14 }}>Three ways to experience it</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${compact ? 190 : 220}px, 1fr))`, gap: 12 }}>
         <DemoPath num="01" title="The coaching moment"
           body="Maya (Y9) gets four structured issues back. Watch how the technician's dry diagnosis becomes a Y9-readable explanation, with a templated fix checklist."
           action="Open 'Needs Fix'"
@@ -278,21 +279,21 @@ const JudgeLanding = ({ jobs, onJumpTo, onOpenAsk }) => {
     </div>
 
     {/* Stream 1 rubric map + AI map */}
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 28 }}>
+    <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${compact ? 260 : 320}px, 1fr))`, gap: compact ? 20 : 28 }}>
       <div>
         <div className="small-caps" style={{ marginBottom: 10 }}>How v2 answers the Stream 1 brief</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 0, border: "var(--border)", borderRadius: "var(--radius)" }}>
-          <RubricRow criterion="Practical integration"
+          <RubricRow criterion="Practical integration" compact={compact}
             answer="v2 wraps the existing Google Sheets backend — the 400+ submissions stay, the email flow stays. New UI, same schema + issue-code extensions." />
-          <RubricRow criterion="Ethical integration"
+          <RubricRow criterion="Ethical integration" compact={compact}
             answer="Every AI string is labelled; AI is blocked from approve/reject/grade/schedule; student-facing text is always human-reviewed before send." />
-          <RubricRow criterion="Learning outcomes"
+          <RubricRow criterion="Learning outcomes" compact={compact}
             answer="Issue codes carry curriculum tags. Students see 'this is Y9 kerf' — not just 'rejected'. Teacher view aggregates by outcome." />
-          <RubricRow criterion="Engaging"
+          <RubricRow criterion="Engaging" compact={compact}
             answer="Coaching cards with annotated file previews, revision timeline, progress checklist. Rejection becomes a structured moment, not a red X." />
-          <RubricRow criterion="Efficient"
+          <RubricRow criterion="Efficient" compact={compact}
             answer="Technician triage is 3-col keyboard-driven. AI drafts the paraphrase; technician reviews in seconds instead of writing from scratch." />
-          <RubricRow criterion="Equitable"
+          <RubricRow criterion="Equitable" compact={compact}
             answer="Plain language, bilingual (EN/繁中) copy surface, opt-in Ask sidekick. Students who wouldn't approach a technician can still get the answer." last />
         </div>
       </div>
@@ -350,8 +351,8 @@ const DemoPath = ({ num, title, body, action, onClick }) => (
   </div>
 );
 
-const RubricRow = ({ criterion, answer, last }) => (
-  <div style={{ display: "grid", gridTemplateColumns: "180px 1fr", gap: 16, padding: "12px 16px", borderBottom: last ? "none" : "1px solid var(--ink-100)" }}>
+const RubricRow = ({ criterion, answer, last, compact }) => (
+  <div style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : "180px 1fr", gap: compact ? 6 : 16, padding: compact ? "12px 14px" : "12px 16px", borderBottom: last ? "none" : "1px solid var(--ink-100)" }}>
     <div style={{ fontSize: 12, fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--ink-500)", paddingTop: 1 }}>{criterion}</div>
     <div style={{ fontSize: 13, lineHeight: 1.55, color: "var(--ink-700)" }}>{answer}</div>
   </div>

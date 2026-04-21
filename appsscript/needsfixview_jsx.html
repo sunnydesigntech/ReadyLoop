@@ -173,6 +173,9 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit }) => {
                 checked={checked} setChecked={setChecked}
                 reviewerNote={idx === 0 ? job.note : null}
                 reviewerName={job.reviewer}
+                clinicEmail={clinicEmail}
+                clinicSubject={clinicSubject}
+                clinicBody={clinicBody}
                 onOpenAsk={onOpenAsk}
               />
             ))}
@@ -205,7 +208,20 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit }) => {
 };
 
 // --- Issue coaching card ---
-const IssueCard = ({ issue, idx, open, onToggle, checked, setChecked, reviewerNote, reviewerName, onOpenAsk }) => {
+const IssueCard = ({
+  issue,
+  idx,
+  open,
+  onToggle,
+  checked,
+  setChecked,
+  reviewerNote,
+  reviewerName,
+  clinicEmail,
+  clinicSubject,
+  clinicBody,
+  onOpenAsk,
+}) => {
   const sevColor = {
     hard: "var(--s-needs-fix)",
     soft: "oklch(55% 0.1 200)",

@@ -3,12 +3,13 @@
 // Read-only in demo mode; writes go through API.* so swap-out is trivial.
 
 const AdminOverview = ({ jobs }) => {
+  const compact = useCompactWidth();
   const [tab, setTab] = React.useState("ops");
   return (
-    <div style={{ maxWidth: 1200, margin: "0 auto", padding: "32px 32px 80px" }}>
+    <div style={{ maxWidth: 1200, margin: "0 auto", padding: compact ? "24px 20px 72px" : "32px 32px 80px" }}>
       <div style={{ marginBottom: 20 }}>
         <div className="small-caps" style={{ marginBottom: 6 }}>Admin</div>
-        <h1 style={{ margin: 0, fontSize: 30, fontFamily: "var(--font-serif)", fontWeight: 500, letterSpacing: -0.6 }}>
+        <h1 style={{ margin: 0, fontSize: compact ? 26 : 30, fontFamily: "var(--font-serif)", fontWeight: 500, letterSpacing: -0.6 }}>
           System operations
         </h1>
       </div>
@@ -28,11 +29,23 @@ const AdminOverview = ({ jobs }) => {
       </div>
       {tab === "ops"      && <AdminOps jobs={jobs} />}
       {tab === "rules"    && <AdminRules />}
-      {tab === "users"    && <AdminUsers />}
+      {tab === "users"    && <AdminUsers compact={compact} />}
       {tab === "machines" && <AdminMachines />}
       {tab === "audit"    && <AdminAudit />}
     </div>
   );
+};
+
+const openAdminReference = ({ label, href, value, meta, extra = [] }) => {
+  if (href) {
+    window.open(href, "_blank");
+    return;
+  }
+  openReferenceWindow({
+    title: label,
+    summary: value,
+    details: [["Reference", meta], ...extra],
+  });
 };
 
 const AdminOps = ({ jobs }) => {
@@ -85,6 +98,11 @@ const AdminOps = ({ jobs }) => {
               meta={ops?.storage?.spreadsheetUrl || ops?.storage?.spreadsheetId || "Demo workbook id unavailable"}
               action="Open spreadsheet"
               href={ops?.storage?.spreadsheetUrl}
+              extra={[
+                ["Jobs rows", ops?.storage?.jobsSheet?.rows || "Unavailable"],
+                ["Audit rows", ops?.storage?.auditSheet?.rows || "Unavailable"],
+                ["Users rows", ops?.storage?.usersSheet?.rows || "Unavailable"],
+              ]}
             />
             <AdminLinkRow
               label="Jobs sheet"
@@ -92,6 +110,11 @@ const AdminOps = ({ jobs }) => {
               meta={ops?.storage?.jobsSheet?.url || [ops?.storage?.jobsSheet?.name || "Jobs", ops?.storage?.spreadsheetId ? `workbook ${ops.storage.spreadsheetId}` : null].filter(Boolean).join(" · ")}
               action="Open Jobs sheet"
               href={ops?.storage?.jobsSheet?.url}
+              extra={[
+                ["Sheet", ops?.storage?.jobsSheet?.name || "Jobs"],
+                ["Rows", ops?.storage?.jobsSheet?.rows || "Unavailable"],
+                ["Headers", ops?.storage?.jobsSheet?.headers || "Unavailable"],
+              ]}
             />
             <AdminLinkRow
               label="Audit sheet"
@@ -99,6 +122,11 @@ const AdminOps = ({ jobs }) => {
               meta={ops?.storage?.auditSheet?.url || [ops?.storage?.auditSheet?.name || "Audit", ops?.storage?.spreadsheetId ? `workbook ${ops.storage.spreadsheetId}` : null].filter(Boolean).join(" · ")}
               action="Open Audit sheet"
               href={ops?.storage?.auditSheet?.url}
+              extra={[
+                ["Sheet", ops?.storage?.auditSheet?.name || "Audit"],
+                ["Rows", ops?.storage?.auditSheet?.rows || "Unavailable"],
+                ["Headers", ops?.storage?.auditSheet?.headers || "Unavailable"],
+              ]}
             />
             <AdminLinkRow
               label="Users sheet"
@@ -106,6 +134,11 @@ const AdminOps = ({ jobs }) => {
               meta={ops?.storage?.usersSheet?.url || [ops?.storage?.usersSheet?.name || "Users", ops?.storage?.spreadsheetId ? `workbook ${ops.storage.spreadsheetId}` : null].filter(Boolean).join(" · ")}
               action="Open Users sheet"
               href={ops?.storage?.usersSheet?.url}
+              extra={[
+                ["Sheet", ops?.storage?.usersSheet?.name || "Users"],
+                ["Rows", ops?.storage?.usersSheet?.rows || "Unavailable"],
+                ["Headers", ops?.storage?.usersSheet?.headers || "Unavailable"],
+              ]}
             />
             <AdminLinkRow
               label="Uploads folder"
@@ -113,6 +146,10 @@ const AdminOps = ({ jobs }) => {
               meta={[ops?.storage?.driveFolderId || null, ops?.storage?.driveLayout || null].filter(Boolean).join(" · ") || "Drive folder id unavailable in demo mode"}
               action="Open uploads folder"
               href={ops?.storage?.driveRootUrl}
+              extra={[
+                ["Folder ID", ops?.storage?.driveFolderId || "Unavailable"],
+                ["Folder layout", ops?.storage?.driveLayout || "Unavailable"],
+              ]}
             />
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8, marginBottom: 16 }}>
@@ -220,9 +257,38 @@ const AdminRules = () => (
   </Card>
 );
 
-const AdminUsers = () => {
+const AdminUsers = ({ compact }) => {
   const [users, setUsers] = React.useState([]);
   React.useEffect(() => { API.listUsers().then(setUsers); }, []);
+
+  if (compact) {
+    return (
+      <div style={{ display: "grid", gap: 10 }}>
+        {users.map(u => (
+          <Card key={u.email} padding={16}>
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 15, fontWeight: 600, color: "var(--ink-800)", marginBottom: 4 }}>
+                  {u.display_name || u.name || "—"}
+                </div>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: 11.5, color: "var(--ink-500)", wordBreak: "break-word" }}>
+                  {u.email}
+                </div>
+              </div>
+              <span className="chip" style={{ background: "var(--ink-100)", color: "var(--ink-700)", flexShrink: 0 }}>
+                {u.role}
+              </span>
+            </div>
+            <div style={{ fontSize: 12.5, color: "var(--ink-600)" }}>
+              <strong style={{ color: "var(--ink-700)" }}>Year / class:</strong>{" "}
+              {[u.year, u.class].filter(Boolean).join(" · ") || "—"}
+            </div>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <Card>
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
@@ -336,7 +402,7 @@ const AdminStatCard = ({ label, value, accent, sub }) => (
   </Card>
 );
 
-const AdminLinkRow = ({ label, value, meta, action, href }) => (
+const AdminLinkRow = ({ label, value, meta, action, href, extra = [] }) => (
   <div style={{
     border: "1px solid var(--ink-150)",
     borderRadius: 10,
@@ -349,7 +415,7 @@ const AdminLinkRow = ({ label, value, meta, action, href }) => (
       {meta}
     </div>
     {action && (
-      <Button size="sm" variant="ghost" onClick={() => href && window.open(href, "_blank")} disabled={!href}>
+      <Button size="sm" variant="ghost" onClick={() => openAdminReference({ label, href, value, meta, extra })}>
         {action}
       </Button>
     )}

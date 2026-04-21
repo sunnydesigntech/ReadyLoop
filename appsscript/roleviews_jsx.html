@@ -100,6 +100,40 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
     API.opsContext().then(setOps).catch(() => setOps(null));
   }, []);
 
+  const openStorageReference = React.useCallback((kind) => {
+    const storage = ops?.storage || {};
+    if (kind === "jobs") {
+      if (storage.jobsSheet?.url) {
+        window.open(storage.jobsSheet.url, "_blank");
+        return;
+      }
+      openReferenceWindow({
+        title: "Jobs sheet reference",
+        summary: "In live staff mode this opens the underlying Google Sheet. In demo mode it shows the same workbook and schema story without exposing a staff-only link.",
+        details: [
+          ["Sheet", storage.jobsSheet?.name || "Jobs"],
+          ["Workbook", storage.spreadsheetId || "Unavailable"],
+          ["Rows", storage.jobsSheet?.rows || "Unavailable"],
+          ["Headers", storage.jobsSheet?.headers || "Unavailable"],
+        ],
+      });
+      return;
+    }
+    if (storage.driveRootUrl) {
+      window.open(storage.driveRootUrl, "_blank");
+      return;
+    }
+    openReferenceWindow({
+      title: "Uploads folder reference",
+      summary: "Student files and screenshots are stored in Google Drive in the live system. This demo reference shows the folder structure the workflow uses.",
+      details: [
+        ["Folder ID", storage.driveFolderId || "Unavailable"],
+        ["Folder layout", storage.driveLayout || "Unavailable"],
+        ["Linked sheet", storage.jobsSheet?.name || "Jobs"],
+      ],
+    });
+  }, [ops]);
+
   React.useEffect(() => {
     if (!selectedId || !jobs.some(j => j.id === selectedId)) {
       setSelectedId(jobs.find(j => j.state === "submitted")?.id || jobs[0]?.id || null);
@@ -213,16 +247,14 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => ops?.storage?.jobsSheet?.url && window.open(ops.storage.jobsSheet.url, "_blank")}
-            disabled={!ops?.storage?.jobsSheet?.url}
+            onClick={() => openStorageReference("jobs")}
           >
             Open Jobs sheet
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => ops?.storage?.driveRootUrl && window.open(ops.storage.driveRootUrl, "_blank")}
-            disabled={!ops?.storage?.driveRootUrl}
+            onClick={() => openStorageReference("drive")}
           >
             Open uploads folder
           </Button>
@@ -829,6 +861,7 @@ const StorageCard = ({ label, value, meta, action, onAction }) => (
 // Teacher overview
 // ============================================================
 const TeacherOverview = ({ jobs }) => {
+  const compact = useCompactWidth();
   // Derive all unique class codes from job data
   const allClasses = [...new Set(jobs.map(j => j.class).filter(Boolean))].sort();
   const [selectedClass, setSelectedClass] = React.useState(null);
@@ -895,13 +928,13 @@ const TeacherOverview = ({ jobs }) => {
   const onMachineCount = classJobs.filter(j => j.state === "in_production").length;
 
   return (
-    <div style={{ maxWidth: 1180, margin: "0 auto", padding: "32px 32px 80px" }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 24 }}>
+    <div style={{ maxWidth: 1180, margin: "0 auto", padding: compact ? "24px 20px 72px" : "32px 32px 80px" }}>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: compact ? 12 : 16, marginBottom: 24 }}>
         <div>
           <div className="small-caps" style={{ marginBottom: 6 }}>
             {myClass ? `${myClass} · ` : ""}Design & Tech
           </div>
-          <h1 style={{ fontSize: 30, margin: "0 0 6px", letterSpacing: -0.5, fontFamily: "var(--font-serif)", fontWeight: 500 }}>
+          <h1 style={{ fontSize: compact ? 26 : 30, margin: "0 0 6px", letterSpacing: -0.5, fontFamily: "var(--font-serif)", fontWeight: 500 }}>
             Your class, at a glance
           </h1>
           <div style={{ fontSize: 14, color: "var(--ink-500)" }}>
@@ -923,7 +956,7 @@ const TeacherOverview = ({ jobs }) => {
         )}
       </div>
 
-      <div className="dt-teacher-summary-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginBottom: 22 }}>
+      <div className="dt-teacher-summary-grid" style={{ display: "grid", gridTemplateColumns: compact ? "repeat(auto-fit, minmax(160px, 1fr))" : "repeat(4, 1fr)", gap: 14, marginBottom: 22 }}>
         <SummaryCard label="Needs your attention" value={String(stuckCount)} accent="var(--s-needs-fix)"
           sub="students with open revisions" />
         <SummaryCard label="Awaiting review" value={String(waitingReviewCount)} accent="var(--s-submitted)"
@@ -934,13 +967,13 @@ const TeacherOverview = ({ jobs }) => {
           sub="ready for coursework evidence" />
       </div>
 
-      <div className="dt-teacher-overview-grid" style={{ display: "grid", gridTemplateColumns: "1.1fr 0.9fr", gap: 14, marginBottom: 24 }}>
+      <div className="dt-teacher-overview-grid" style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : "1.1fr 0.9fr", gap: 14, marginBottom: 24 }}>
         <Card padding={18}>
           <div className="small-caps" style={{ marginBottom: 10 }}>Follow-up today</div>
           {recentNeedsFix.length > 0 ? (
             <div style={{ display: "grid", gap: 10 }}>
               {recentNeedsFix.map(job => (
-                <TeacherFollowUpRow key={job.id} job={job} />
+                <TeacherFollowUpRow key={job.id} job={job} compact={compact} />
               ))}
             </div>
           ) : (
@@ -997,7 +1030,7 @@ const TeacherOverview = ({ jobs }) => {
             {students.map((s, i) => (
               <StudentRow key={s.email} s={s}
                 jobs={classJobs.filter(j => j.student_email === s.email || j.student === s.name)}
-                first={i === 0} last={i === students.length - 1} />
+                first={i === 0} last={i === students.length - 1} compact={compact} />
             ))}
           </Card>
         </>
@@ -1038,7 +1071,7 @@ const SummaryCard = ({ label, value, sub, accent }) => (
   </Card>
 );
 
-const TeacherFollowUpRow = ({ job }) => {
+const TeacherFollowUpRow = ({ job, compact }) => {
   const issueCodes = (Array.isArray(job.issues) ? job.issues : [])
     .map(issue => typeof issue === "string" ? issue : issue?.code)
     .filter(Boolean);
@@ -1051,7 +1084,7 @@ const TeacherFollowUpRow = ({ job }) => {
   return (
     <div style={{
       display: "grid",
-      gridTemplateColumns: "1fr auto",
+      gridTemplateColumns: compact ? "1fr" : "minmax(0, 1fr) auto",
       gap: 12,
       padding: "12px 14px",
       border: "1px solid var(--ink-150)",
@@ -1085,7 +1118,13 @@ const TeacherFollowUpRow = ({ job }) => {
           </div>
         )}
       </div>
-      <Button size="sm" variant="default" icon="message" onClick={() => window.open(`mailto:${email}?subject=${subj}&body=${body}`)}>
+      <Button
+        size="sm"
+        variant="default"
+        icon="message"
+        onClick={() => window.open(`mailto:${email}?subject=${subj}&body=${body}`)}
+        style={{ width: compact ? "100%" : "auto", justifyContent: "center" }}
+      >
         Nudge
       </Button>
     </div>
@@ -1116,12 +1155,18 @@ const TeacherSignalRow = ({ label, meta }) => (
   </div>
 );
 
-const StudentRow = ({ s, jobs, first, last }) => {
-  const states = STATE_ORDER.map(st => ({ st, count: jobs.filter(j => j.state === st).length }));
+const StudentRow = ({ s, jobs, first, last, compact }) => {
+  const states = STATE_ORDER
+    .map(st => ({ st, count: jobs.filter(j => j.state === st).length }))
+    .filter(({ count }) => count > 0);
   const needsAttention = jobs.some(j => j.state === "needs_fix");
   return (
     <div style={{
-      display: "flex", alignItems: "center", gap: 16,
+      display: "grid",
+      gridTemplateColumns: compact ? "32px minmax(0, 1fr) auto" : "32px 160px minmax(0, 1fr) auto",
+      columnGap: 12,
+      rowGap: compact ? 10 : 0,
+      alignItems: "center",
       padding: "14px 20px",
       borderTop: first ? "none" : "1px solid var(--ink-100)",
       background: needsAttention ? "var(--s-needs-fix-bg)" : "transparent",
@@ -1132,10 +1177,22 @@ const StudentRow = ({ s, jobs, first, last }) => {
         display: "grid", placeItems: "center",
         fontSize: 11, fontWeight: 600, fontFamily: "var(--font-mono)",
       }}>{s.avatar}</div>
-      <div style={{ width: 140, fontSize: 13.5, fontWeight: 500 }}>{s.name}</div>
-      <div style={{ flex: 1, display: "flex", gap: 6 }}>
+      <div style={{ minWidth: 0, fontSize: 13.5, fontWeight: 500, lineHeight: 1.35 }}>{s.name}</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, justifySelf: "end" }}>
+        {needsAttention && (
+          <Button size="sm" variant="default" icon="message" onClick={() => {
+            const first = s.name.split(" ")[0];
+            const subj = encodeURIComponent("DT Workshop — quick check-in on your submission");
+            const body = encodeURIComponent(
+              `Hi ${first},\n\nJust a quick check-in — it looks like you have a fabrication submission that needs some attention.\n\nHave a look at the dashboard when you get a chance, and let me know if you need help before resubmitting.\n\nBest,`
+            );
+            window.open(`mailto:${s.email}?subject=${subj}&body=${body}`);
+          }}>Nudge</Button>
+        )}
+        <Icon name="chevron-right" size={16} style={{ color: "var(--ink-400)" }} />
+      </div>
+      <div style={{ gridColumn: compact ? "1 / -1" : "3", display: "flex", gap: 6, flexWrap: "wrap", minWidth: 0 }}>
         {states.map(({ st, count }) => {
-          if (count === 0) return <span key={st} style={{ width: 18, height: 18 }} />;
           const m = STATE_META[st];
           return (
             <span key={st} className={`chip ${m.cls}`} style={{ padding: "2px 7px", fontSize: 10 }}>
@@ -1144,17 +1201,6 @@ const StudentRow = ({ s, jobs, first, last }) => {
           );
         })}
       </div>
-      {needsAttention && (
-        <Button size="sm" variant="default" icon="message" onClick={() => {
-          const first = s.name.split(" ")[0];
-          const subj = encodeURIComponent("DT Workshop — quick check-in on your submission");
-          const body = encodeURIComponent(
-            `Hi ${first},\n\nJust a quick check-in — it looks like you have a fabrication submission that needs some attention.\n\nHave a look at the dashboard when you get a chance, and let me know if you need help before resubmitting.\n\nBest,`
-          );
-          window.open(`mailto:${s.email}?subject=${subj}&body=${body}`);
-        }}>Nudge</Button>
-      )}
-      <Icon name="chevron-right" size={16} style={{ color: "var(--ink-400)" }} />
     </div>
   );
 };
@@ -1246,7 +1292,7 @@ const AskPanel = ({ open, onClose, year, actor }) => {
         position: "fixed", inset: 0, background: "rgba(13,13,11,0.3)", zIndex: 50,
       }} />}
       <aside style={{
-        position: "fixed", top: 0, right: 0, bottom: 0, width: 420,
+        position: "fixed", top: 0, right: 0, bottom: 0, width: "min(420px, 100vw)",
         background: "var(--ink-0)", borderLeft: "var(--border)",
         zIndex: 51, transform: open ? "translateX(0)" : "translateX(100%)",
         transition: "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)",

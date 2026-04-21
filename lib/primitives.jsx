@@ -74,6 +74,21 @@ const Card = ({ children, style = {}, padding = 20, onClick, interactive }) => (
   </div>
 );
 
+const useCompactWidth = (maxWidth = 720) => {
+  const [compact, setCompact] = React.useState(() =>
+    typeof window !== "undefined" ? window.innerWidth <= maxWidth : false
+  );
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onResize = () => setCompact(window.innerWidth <= maxWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [maxWidth]);
+
+  return compact;
+};
+
 // ----- Chip (workflow state) -----
 // Colour is the primary visual cue; the prefix symbol is a secondary non-colour
 // indicator for colorblind users and screen-reader accessible via aria-label.
@@ -239,7 +254,47 @@ const PlaceholderImage = ({ label = "preview", style = {}, height = 140 }) => (
   </div>
 );
 
+const openReferenceWindow = ({ title, summary, details = [] }) => {
+  if (typeof window === "undefined") return;
+  const escapeHtml = (value) => String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+  const popup = window.open("", "_blank", "noopener,noreferrer,width=760,height=640");
+  if (!popup) return;
+  const rows = details
+    .filter(([label, value]) => value != null && String(value).trim() !== "")
+    .map(([label, value]) => `
+      <div style="padding:12px 0;border-top:1px solid #e4e4df;">
+        <div style="font:11px 'JetBrains Mono', monospace;text-transform:uppercase;letter-spacing:0.08em;color:#6b6b62;margin-bottom:6px;">${escapeHtml(label)}</div>
+        <div style="font:14px 'Inter Tight', sans-serif;color:#1a1a16;line-height:1.55;word-break:break-word;">${escapeHtml(value)}</div>
+      </div>
+    `)
+    .join("");
+  popup.document.open();
+  popup.document.write(`<!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>${escapeHtml(title)}</title>
+      </head>
+      <body style="margin:0;background:#f7f7f5;color:#1a1a16;font-family:'Inter Tight','Helvetica Neue',Arial,sans-serif;">
+        <main style="max-width:760px;margin:0 auto;padding:32px 24px 48px;">
+          <div style="font:11px 'JetBrains Mono', monospace;text-transform:uppercase;letter-spacing:0.1em;color:#6b6b62;margin-bottom:10px;">Demo reference</div>
+          <h1 style="margin:0 0 12px;font:500 32px 'Fraunces', Georgia, serif;letter-spacing:-0.04em;">${escapeHtml(title)}</h1>
+          <p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:#4a4a42;">${escapeHtml(summary || "This demo view mirrors the live system metadata without exposing the real staff links.")}</p>
+          <section style="padding:0 18px;background:#fff;border:1px solid #e4e4df;border-radius:12px;box-shadow:0 1px 2px rgba(13,13,11,0.05);">
+            ${rows || `<div style="padding:18px 0;font-size:14px;color:#4a4a42;">No additional metadata available.</div>`}
+          </section>
+        </main>
+      </body>
+    </html>`);
+  popup.document.close();
+};
+
 Object.assign(window, {
   Button, Card, StateChip, AIExplainer, Divider,
-  FieldLabel, TextInput, Kbd, Segmented, PlaceholderImage,
+  FieldLabel, TextInput, Kbd, Segmented, PlaceholderImage, openReferenceWindow,
 });
