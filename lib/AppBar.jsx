@@ -1,4 +1,4 @@
-// Top chrome: app bar + optional role switcher (demo/admin only) + Ask button
+// Top chrome: app bar + POV switcher + Ask button
 
 const AppBar = ({ role, setRole, onOpenAsk, demoState, setDemoState, genaiLevel, setGenaiLevel, year, setYear, actor, demoMode, isAdmin }) => {
   const roleOpts = [
@@ -8,8 +8,6 @@ const AppBar = ({ role, setRole, onOpenAsk, demoState, setDemoState, genaiLevel,
     { value: "admin",      label: "Admin",       icon: "settings" },
     { value: "demo",       label: "Overview",    icon: "eye" },
   ];
-  // Show role switcher only for demo mode or admin users
-  const showRoleSwitcher = demoMode || isAdmin;
   return (
     <header style={{
       height: 56, position: "sticky", top: 0, zIndex: 40,
@@ -51,10 +49,8 @@ const AppBar = ({ role, setRole, onOpenAsk, demoState, setDemoState, genaiLevel,
 
       <div style={{ flex: 1 }} />
 
-      {/* Role switcher — admin and demo mode only */}
-      {showRoleSwitcher && (
-        <Segmented options={roleOpts} value={role} onChange={setRole} size="sm" />
-      )}
+      {/* POV switcher — always visible in the competition build */}
+      <Segmented options={roleOpts} value={role} onChange={setRole} size="sm" />
 
       {/* Ask AI */}
       <Button icon="sparkles" onClick={onOpenAsk} variant="default" size="md" style={{ color: "var(--ai-ink)" }}>
