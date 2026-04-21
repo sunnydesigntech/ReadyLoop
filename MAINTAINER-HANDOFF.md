@@ -46,21 +46,34 @@ In the Apps Script editor: **Project Settings → Script properties → Add prop
 | `ANTHROPIC_API_KEY` | `sk-ant-...` from console.anthropic.com | Optional (fallback works without it) |
 | `DEMO_MODE` | `false` | **Yes — must be `false` in production** |
 
-### Step 6 — Create sheets
+### Step 6 — Create or migrate sheets
 
 In the Apps Script editor, select **`setup`** in the function dropdown and click **▶ Run**.  
-This creates the `Jobs`, `Audit`, and `Users` sheets with correct column headers.  
-Safe to run again — existing sheets are not modified.
+- For a **fresh spreadsheet**: creates the `Jobs`, `Audit`, and `Users` sheets with all column headers.  
+- For an **existing spreadsheet**: appends any missing column headers to each sheet without touching existing data or column order.  
+Safe to run again at any time — idempotent.
 
-### Step 7 — Add yourself as admin
+After running, select **`preflight`** and click **▶ Run**.  
+The Apps Script log (`⌘+Enter` to open) will show a structured JSON report: which script properties are present, which sheets and headers exist, provisioning counts (admins, technicians, teachers), and whether any student rows are missing `year` or `class`.  
+Fix everything flagged as a problem before going live.
 
-Open the `Users` sheet. Add a row for yourself:
+### Step 7 — Provision users
+
+Open the `Users` sheet. Add a row for **every person** who will use the system:
 
 | email | display_name | role | year | class | active |
 |---|---|---|---|---|---|
 | your@school.edu | Your Name | admin | | | true |
+| tech@school.edu | Tech Name | technician | | | true |
+| teacher@school.edu | Teacher Name | teacher | | 9D-DT | true |
+| student@school.edu | Student Name | student | Y9 | 9D-DT | true |
 
-Add teachers and technicians the same way. Students do not need entries — they default to `student` role.
+**Critical — students require a Users row to submit jobs.**  
+If a signed-in student is not in the Users sheet, or their `year` or `class` is blank, they will see:  
+_"Your account is not configured in the DT dashboard yet. Contact the workshop admin."_  
+This is intentional — blank `class` would silently break teacher filtering.
+
+Admin and technician rows may leave `year` and `class` blank.
 
 ### Step 8 — Deploy as a web app
 
@@ -74,23 +87,23 @@ Copy the deployment URL. That is your live dashboard.
 
 ## Required Sheets/tabs/columns
 
-Three sheets, created automatically by `setup()`:
+Three sheets, created and migrated automatically by `setup()`:
 
-### Jobs sheet (20 columns, A–T)
+### Jobs sheet (23 columns, A–W)
 
 | Col | Field | Type | Notes |
 |---|---|---|---|
 | A | id | String | `J-1234` format |
-| B | student_email | String | Google Workspace account |
-| C | student_name | String | Display name |
-| D | year | String | `Y6`–`Y12` |
-| E | class | String | e.g. `9D-DT` |
+| B | student_email | String | Always resolved server-side; client value ignored |
+| C | student_name | String | Resolved from Users sheet; client value discarded |
+| D | year | String | `Y6`–`Y12` — resolved from Users sheet |
+| E | class | String | e.g. `9D-DT` — resolved from Users sheet; drives teacher scoping |
 | F | title | String | Project name |
 | G | pathway | String | `dt` or `special` |
 | H | machine | String | Must match a key in `MACHINES` (`Config.gs`) |
 | I | material | String | Free text |
 | J | file_drive_id | String | Drive file ID of uploaded source file |
-| K | thumbnail_drive_id | String | Optional preview image ID |
+| K | thumbnail_drive_id | String | Drive file ID of dimension screenshot (required for 3D printer jobs) |
 | L | submitted_at | ISO string | e.g. `2026-04-20T09:14:00Z` |
 | M | state | String | `submitted`, `needs_fix`, `approved`, `in_queue`, `in_production`, `completed`, `rejected` |
 | N | reviewer_email | String | Technician's Google account |
@@ -100,8 +113,11 @@ Three sheets, created automatically by `setup()`:
 | R | progress | Number | 0.0 to 1.0 |
 | S | due_back | ISO string | Optional deadline |
 | T | updated_at | ISO string | Last state change timestamp |
+| U | brief | String | Student's design brief / intention |
+| V | teacher_email | String | Required when `pathway === 'special'` |
+| W | file_url | String | Public Drive view URL — derived from `file_drive_id` for legacy rows (pre-v44) |
 
-**If you have an existing sheet with different columns:** Update `JOB_COLS` in `appsscript/Config.gs` and `rowToJob`/`jobToRow` in `appsscript/Jobs.gs` to match your column order.
+**Migrating an existing sheet:** If your Jobs sheet was created before v44 (fewer than 23 columns), run `setup()` — it will append the missing `brief`, `teacher_email`, and `file_url` columns to row 1 without touching existing data. Legacy rows without `file_url` still show a working file link via `file_drive_id` fallback.
 
 ### Audit sheet (7 columns, append-only)
 
@@ -152,7 +168,9 @@ Roles are resolved at page load (`doGet()`) by looking up the visitor's Google a
 | `technician` | All jobs | Approve, return with issues, reject, set note, access audit |
 | `admin` | All jobs | Everything technicians can do + list users + access audit |
 
-**Safe defaults:** Unknown emails (not in Users sheet) → `student`. Inactive users (`active=false`) → `student`. Unknown role strings → `student`.
+**Safe defaults for read-only access:** Unknown emails (not in Users sheet) → `student` view, read-only. Inactive users (`active=false`) → `student` view. Unknown role strings → `student` view.
+
+**Submission guard:** Students must be in the Users sheet with `year` and `class` filled in. Missing provisioning → clear error at submission time, no silent data corruption.
 
 **Critical:** Do NOT use `Session.getEffectiveUser()` for identity. The code uses `Session.getActiveUser()` and falls back to the sentinel `anonymous@public` — not to the script owner. This is intentional and documented in `Code.gs`.
 
@@ -164,7 +182,7 @@ Demo mode is a server-side property (`DEMO_MODE=true` in Script Properties). Whe
 
 - `doGet()` assigns the role `technician` regardless of the visitor's identity — all panels are visible
 - All write functions (`createJob`, `updateJobState`, `setIssues`, `setNote`, `uploadFile`) return a synthetic `{ demo: true }` response and do not write to the spreadsheet
-- The UI shows a "Competition showcase — sample data" badge in the top bar
+- The UI shows a **"Demo — sample data"** badge in the top bar (the role-switcher selector is also shown, allowing you to preview all role views)
 - Pre-loaded sample jobs (`DEMO_JOBS` in `lib/data.jsx`) populate all views
 
 **To switch modes:**
@@ -204,12 +222,18 @@ Run the test suite from the repo root:
 node tests/run.mjs
 ```
 
-All 63 tests should pass. The `auth-boundaries.test.mjs` suite (16 tests) specifically verifies:
+All 129 tests should pass. The `auth-boundaries.test.mjs` suite (19 tests) specifically verifies:
 - Unknown email → `student`
 - Inactive user → `student`
 - Student cannot see other students' jobs
 - Teacher sees only their class
 - Anonymous cannot access privileged operations
+
+The `schema.test.mjs` suite (25 tests) verifies provisioning guards:
+- Unprovisioned user rejected at submission
+- Inactive user rejected at submission
+- User missing `year` rejected at submission
+- User missing `class` rejected at submission
 
 ---
 
@@ -217,11 +241,11 @@ All 63 tests should pass. The `auth-boundaries.test.mjs` suite (16 tests) specif
 
 1. `DEMO_MODE=true` in Script Properties and a fresh deployment.
 2. Open the deployment URL in an incognito window — you should see the Technician view with sample data.
-3. Verify the "Competition showcase — sample data" badge is visible in the top bar.
+3. Verify the **"Demo — sample data"** badge is visible in the top bar.
 4. Try all three decision actions (approve / return / reject) on a sample job — should succeed and show success flash; no sheet writes occur.
 5. Ask the AI sidekick a fabrication question — should respond.
 6. Ask the AI sidekick "give me a grade" — should refuse with a boundary message.
-7. Switch role via the AppBar role selector to Student, Teacher, Admin — verify each view loads.
+7. Use the role selector in the top bar (visible in demo mode) to switch to Student, Teacher, Admin — verify each view loads.
 
 ---
 
@@ -230,13 +254,15 @@ All 63 tests should pass. The `auth-boundaries.test.mjs` suite (16 tests) specif
 Complete `REAL-USE-CHECKLIST.md` in full (~30 minutes). Key items:
 
 1. Script Properties all set (`SHEET_ID_JOBS`, `DRIVE_FOLDER_ID`, `DEMO_MODE=false`).
-2. `setup()` function run — Jobs, Audit, Users sheets exist with header rows.
-3. Your email is in Users sheet with `role=admin`, `active=true`.
-4. All teachers and technicians are in the Users sheet with correct `class` values.
-5. MACHINES config in `lib/data.jsx` matches your actual machines.
-6. YEAR_RULES config matches your school's size limits.
-7. Test submission: one student submits, you see it as technician, email is received.
-8. Test upload: file is accessible via the Drive link.
+2. `setup()` function run — Jobs (23 cols), Audit, Users sheets exist with header rows.
+3. `preflight()` run — log shows all-green; fix any warnings before students arrive.
+4. Your email is in Users sheet with `role=admin`, `active=true`.
+5. All teachers and technicians are in the Users sheet with correct `class` values.
+6. **All students who will submit are in the Users sheet** with `year` and `class` filled in.
+7. MACHINES config in `lib/data.jsx` matches your actual machines.
+8. YEAR_RULES config matches your school's size limits.
+9. Test submission: one provisioned student submits, you see it as technician, email is received.
+10. Test upload: file is accessible via the Drive link.
 
 ---
 

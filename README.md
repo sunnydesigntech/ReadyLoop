@@ -89,21 +89,21 @@ See `Design Notes.html` → "Where GenAI lives (and where it doesn't)".
 
 This is the column schema the code assumes. If the live v1 master sheet differs, update `appsscript/Config.gs → SHEET_COLUMNS` before pushing.
 
-**Jobs sheet**
+**Jobs sheet (23 columns, A–W as of v44)**
 
 | col | name | type | notes |
 | --- | --- | --- | --- |
 | A | id | string | `J-` prefix + monotonic integer |
-| B | student_email | string | Google account |
-| C | student_name | string |  |
-| D | year | string | `Y6`..`Y12` |
-| E | class | string | e.g. `9D-DT` |
+| B | student_email | string | always set server-side from the actor's identity |
+| C | student_name | string | resolved from Users sheet; never trusted from client |
+| D | year | string | `Y6`..`Y12` — resolved from Users sheet |
+| E | class | string | e.g. `9D-DT` — resolved from Users sheet; required for teacher filtering |
 | F | title | string |  |
 | G | pathway | string | `dt` \| `special` |
 | H | machine | string | key from `MACHINES` |
 | I | material | string |  |
 | J | file_drive_id | string | Drive file ID of the source file |
-| K | thumbnail_drive_id | string | optional preview |
+| K | thumbnail_drive_id | string | Drive file ID of dimension screenshot (required for 3D print jobs) |
 | L | submitted_at | ISO string |  |
 | M | state | string | workflow state key |
 | N | reviewer_email | string |  |
@@ -113,6 +113,9 @@ This is the column schema the code assumes. If the live v1 master sheet differs,
 | R | progress | number | 0..1 |
 | S | due_back | ISO string |  |
 | T | updated_at | ISO string |  |
+| U | brief | string | student's design brief / intention |
+| V | teacher_email | string | required when `pathway === 'special'` |
+| W | file_url | string | public Drive view URL — derived from `file_drive_id` for legacy rows |
 
 **Audit sheet** (append-only)
 
@@ -207,19 +210,30 @@ In the Apps Script editor: **Project Settings** → **Script properties** → **
 | `ANTHROPIC_API_KEY` | your Anthropic key (optional — fallback works without it) |
 | `DEMO_MODE` | `false` |
 
-### 6 — Create the sheets
+### 6 — Create or migrate the sheets
 
 In the Apps Script editor, select **setup** in the function picker and click **▶ Run**.  
 This creates the `Jobs`, `Audit`, and `Users` sheets with the correct column headers.  
-Safe to run again — existing sheets are not modified.
+For existing sheets it appends any missing column headers without touching existing data.  
+Safe to run again at any time — idempotent.
 
-### 7 — Add yourself as admin
+After running, select **preflight** and click **▶ Run** to verify everything is configured correctly.  
+The log will show a structured report: script properties, sheet health, header status, and provisioning counts.
 
-Open the `Users` sheet in your spreadsheet. Add a row:
+### 7 — Provision users
+
+Open the `Users` sheet in your spreadsheet. Add a row for every person who will use the system:
 
 | email | display_name | role | year | class | active |
 |---|---|---|---|---|---|
 | your@school.edu | Your Name | admin | | | true |
+| tech@school.edu | Tech Name | technician | | | true |
+| teacher@school.edu | Teacher Name | teacher | | 9D-DT | true |
+| student@school.edu | Student Name | student | Y9 | 9D-DT | true |
+
+**Students must have a Users sheet row** with `year` and `class` filled in before they can submit jobs.  
+An unprovisioned or incomplete student sees: _"Your account is not configured in the DT dashboard yet. Contact the workshop admin."_  
+Admin and technician rows may leave `year` and `class` blank.
 
 ### 8 — Deploy a web app
 

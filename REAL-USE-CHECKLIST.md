@@ -7,9 +7,11 @@ Use this before handing the system to a live class. Each item is a binary pass/f
 ## Setup checks (admin, before first use)
 
 - [ ] **Spreadsheet named `DT_FABRICATION_DB`** exists in the same Google Drive as the deployment. *(Jobs will not persist otherwise.)*
+- [ ] **`setup()` run** — Jobs (23 columns), Audit, and Users sheets exist with full header rows. Safe to re-run: idempotent.
+- [ ] **`preflight()` run** — all items green in the Apps Script log. Fix any warnings before students arrive.
 - [ ] **MACHINES config** in `Config.gs` reflects your actual machines — names, bed sizes, accepted file types.
 - [ ] **YEAR_RULES config** in `Config.gs` reflects your school's size limits per year level.
-- [ ] **USERS list** in `Config.gs` has at least one technician and one teacher, both with `active: true`.
+- [ ] **All users provisioned in the Users sheet**: at least one technician and one teacher (`active: true`, correct `class` value). **All students** who will submit must have a row with `year` and `class` filled in. Unprovisioned students are rejected at submission.
 - [ ] **ISSUE_CODES** in `data.jsx` cover the real error types your technicians flag. Any unrecognised code will degrade gracefully (no crash), but the student will see a generic fallback.
 - [ ] **Mail notifications** — test by submitting a job as a student account and checking the technician receives an email. If not: confirm `MailApp` service is enabled in Apps Script and the email addresses in USERS are correct.
 - [ ] **Google Drive sharing** — upload a test file and confirm it appears in the class folder and is viewable by a link. If not: the Apps Script service account may need Drive scope.

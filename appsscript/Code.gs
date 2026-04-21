@@ -102,14 +102,185 @@ function ai_askSidekick(input)      { return AI_askSidekick(input, actorEmail_()
 
 // ── One-time setup ────────────────────────────────────────────────────────────
 /**
- * Run this ONCE from the Apps Script editor after first deploy.
- * Creates the Jobs, Audit, and Users sheets if they do not already exist.
- * Safe to run again — existing sheets are left untouched.
+ * Run from the Apps Script editor after first deploy, and again after any schema update.
+ *
+ * Fresh spreadsheet: creates Jobs (23 cols), Audit, and Users sheets with header rows.
+ * Existing spreadsheet: appends any missing column headers without touching existing data.
+ * Idempotent — safe to run at any time.
+ *
+ * After running setup(), run preflight() to verify the full configuration.
  *
  * How to run: Apps Script editor → select "setup" in the function picker → ▶ Run
  */
 function setup() {
   ensureSheets_();
-  Logger.log('Setup complete: Jobs, Audit, and Users sheets verified/created.');
-  Logger.log('Next step: open the Users sheet and add yourself with role "admin".');
+  Logger.log('Setup complete: Jobs (23 cols), Audit, and Users sheets verified/migrated.');
+  Logger.log('Run preflight() next to check script properties and provisioning.');
+}
+
+/**
+ * Diagnostic helper — run from the Apps Script editor to verify the full configuration.
+ * Reports: script properties, sheet presence/headers, provisioning counts, environment.
+ *
+ * Machine-readable: the full JSON is printed to Logger so it can also be read
+ * via `clasp run preflight`.
+ *
+ * How to run: Apps Script editor → select "preflight" in the function picker → ▶ Run
+ *             Then open the Execution log (View → Logs or Ctrl+Enter).
+ *
+ * @return {Object}  Structured diagnostic report.
+ */
+function preflight() {
+  var report = {
+    timestamp: new Date().toISOString(),
+    scriptProperties: {},
+    sheets: {},
+    provisioning: {},
+    environment: {},
+    ready: true,
+    warnings: [],
+  };
+
+  // ── 1. Script properties ────────────────────────────────────────────────────
+  var props = PropertiesService.getScriptProperties();
+  var requiredProps = ['SHEET_ID_JOBS', 'DRIVE_FOLDER_ID', 'DEMO_MODE'];
+  var optionalProps = ['ANTHROPIC_API_KEY'];
+
+  requiredProps.forEach(function (key) {
+    var val = props.getProperty(key);
+    var present = val !== null && val !== '';
+    report.scriptProperties[key] = { present: present, required: true };
+    if (!present) {
+      report.ready = false;
+      report.warnings.push('Missing required script property: ' + key);
+    }
+  });
+  optionalProps.forEach(function (key) {
+    var val = props.getProperty(key);
+    var present = val !== null && val !== '';
+    report.scriptProperties[key] = { present: present, required: false };
+    if (!present) {
+      report.warnings.push('Optional property not set: ' + key +
+        ' (AI falls back to pre-authored responses — still usable)');
+    }
+  });
+
+  // ── 2. Sheets + header status ───────────────────────────────────────────────
+  var ss = null;
+  try {
+    ss = openSpreadsheet_();
+  } catch (e) {
+    report.ready = false;
+    report.warnings.push('Cannot open spreadsheet: ' + e.message);
+    report.sheets = { error: e.message };
+  }
+
+  if (ss) {
+    var sheetDefs = [
+      { name: SHEET_NAMES.JOBS,  cols: JOB_COLS },
+      { name: SHEET_NAMES.AUDIT, cols: AUDIT_COLS },
+      { name: SHEET_NAMES.USERS, cols: USER_COLS },
+    ];
+    sheetDefs.forEach(function (def) {
+      var sh = ss.getSheetByName(def.name);
+      var shRpt = { present: false, headers: { allPresent: false, missing: [] } };
+      if (!sh) {
+        report.ready = false;
+        report.warnings.push('Sheet not found: ' + def.name + ' — run setup() first');
+      } else {
+        shRpt.present = true;
+        var lastCol = sh.getLastColumn();
+        var existing = lastCol > 0
+          ? sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String)
+          : [];
+        var missing = def.cols.filter(function (col) { return existing.indexOf(col) < 0; });
+        shRpt.headers.allPresent = missing.length === 0;
+        shRpt.headers.missing    = missing;
+        if (missing.length > 0) {
+          report.ready = false;
+          report.warnings.push(
+            'Sheet ' + def.name + ' missing headers: ' + missing.join(', ') +
+            ' — run setup() to append them'
+          );
+        }
+      }
+      report.sheets[def.name] = shRpt;
+    });
+
+    // ── 3. Provisioning summary ───────────────────────────────────────────────
+    var usersSh = ss.getSheetByName(SHEET_NAMES.USERS);
+    if (usersSh) {
+      var lastRow = usersSh.getLastRow();
+      if (lastRow >= 2) {
+        var userRows = usersSh.getRange(2, 1, lastRow - 1, USER_COLS.length).getValues();
+        var admins = 0, activeTechnicians = 0, activeTeachers = 0;
+        var studentsNoYear = 0, studentsNoClass = 0;
+        userRows.forEach(function (row) {
+          var u = {};
+          USER_COLS.forEach(function (col, i) { u[col] = row[i]; });
+          var isActive = String(u.active).toLowerCase() !== 'false';
+          if (u.role === 'admin'       && isActive) admins++;
+          if (u.role === 'technician'  && isActive) activeTechnicians++;
+          if (u.role === 'teacher'     && isActive) activeTeachers++;
+          if (u.role === 'student') {
+            if (!u.year  || String(u.year).trim()  === '') studentsNoYear++;
+            if (!u['class'] || String(u['class']).trim() === '') studentsNoClass++;
+          }
+        });
+        report.provisioning = {
+          admins: admins,
+          activeTechnicians: activeTechnicians,
+          activeTeachers: activeTeachers,
+          studentsWithoutYear: studentsNoYear,
+          studentsWithoutClass: studentsNoClass,
+        };
+        if (admins === 0) {
+          report.ready = false;
+          report.warnings.push('No active admins in Users sheet');
+        }
+        if (activeTechnicians === 0) {
+          report.warnings.push('No active technicians — jobs cannot be processed until one is added');
+        }
+        if (studentsNoYear > 0) {
+          report.warnings.push(
+            studentsNoYear + ' student row(s) missing year — those students will be rejected when submitting'
+          );
+        }
+        if (studentsNoClass > 0) {
+          report.warnings.push(
+            studentsNoClass + ' student row(s) missing class — those students will be rejected when submitting'
+          );
+        }
+      } else {
+        report.provisioning = {
+          admins: 0, activeTechnicians: 0, activeTeachers: 0,
+          studentsWithoutYear: 0, studentsWithoutClass: 0,
+        };
+        report.ready = false;
+        report.warnings.push('Users sheet has no data rows — no users provisioned');
+      }
+    }
+  }
+
+  // ── 4. Environment summary ──────────────────────────────────────────────────
+  report.environment = {
+    demoMode:        String(getConfig_('DEMO_MODE', 'false')).toLowerCase() === 'true',
+    sheetIdSet:      !!(props.getProperty('SHEET_ID_JOBS')),
+    driveFolderSet:  !!(props.getProperty('DRIVE_FOLDER_ID')),
+    anthropicKeySet: !!(props.getProperty('ANTHROPIC_API_KEY')),
+  };
+  if (report.environment.demoMode) {
+    report.warnings.push('DEMO_MODE=true — set to false and redeploy before term use');
+  }
+
+  // ── Log for inspection ──────────────────────────────────────────────────────
+  Logger.log('=== PREFLIGHT REPORT ===');
+  Logger.log(JSON.stringify(report, null, 2));
+  if (report.ready) {
+    Logger.log('RESULT: READY — all required checks passed.');
+  } else {
+    Logger.log('RESULT: NOT READY — ' + report.warnings.length + ' issue(s) to resolve.');
+  }
+
+  return report;
 }
