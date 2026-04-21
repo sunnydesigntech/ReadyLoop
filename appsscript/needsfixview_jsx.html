@@ -83,6 +83,10 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
   const clinicBody = encodeURIComponent(
     `Hi,\n\nI would like help with the revisions on ${job.id} (${job.title}).\n\nThe issue I am most stuck on is:\n\nThanks,`
   );
+  const reflectionFields = window.REFLECTION_FIELDS || [];
+  const hasReflectionContent = React.useCallback((value) => (
+    reflectionFields.some(field => String(value?.[field.id] || "").trim().length > 0)
+  ), [reflectionFields]);
   const reflectionTemplate = React.useMemo(() => (
     window.normalizeStudentReflection
       ? window.normalizeStudentReflection(job.studentReflection)
@@ -91,11 +95,13 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
   const [reflection, setReflection] = React.useState(reflectionTemplate);
   const [reflectionSaving, setReflectionSaving] = React.useState(false);
   const [reflectionMessage, setReflectionMessage] = React.useState("");
+  const [showReflection, setShowReflection] = React.useState(hasReflectionContent(reflectionTemplate));
 
   React.useEffect(() => {
     setReflection(reflectionTemplate);
     setReflectionMessage("");
-  }, [reflectionTemplate]);
+    setShowReflection(hasReflectionContent(reflectionTemplate));
+  }, [hasReflectionContent, reflectionTemplate]);
 
   // Persist checklist progress in localStorage keyed by job ID
   const storageKey = `vsa_dt_progress_${job.id}`;
@@ -114,8 +120,7 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
   const totalSteps = issues.reduce((n, iss) => n + (Array.isArray(iss.fix) ? iss.fix.length : 0), 0);
   const doneSteps = Object.values(checked).filter(Boolean).length;
   const pct = totalSteps === 0 ? 100 : Math.round((doneSteps / totalSteps) * 100);
-  const reflectionFields = window.REFLECTION_FIELDS || [];
-  const reflectionHasContent = reflectionFields.some(field => String(reflection?.[field.id] || "").trim().length > 0);
+  const reflectionHasContent = hasReflectionContent(reflection);
   const reflectionDirty = JSON.stringify(reflection || {}) !== JSON.stringify(reflectionTemplate || {});
 
   const hardCount = issues.filter(i => i.severity === "hard").length;
@@ -128,6 +133,37 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
     : `Small workshop cleanup items`;
   const conceptLinks = Array.from(new Set(issues.map(issue => issue.learnLink).filter(Boolean)));
   const familyLinks = Array.from(new Set(issues.map(issue => issue.familyTitle).filter(Boolean)));
+  const activeIssueInfo = issues.find(issue => issue.code === openIssue) || issues[0] || null;
+  const clinicSteps = [
+    {
+      key: "understand",
+      label: "1. Understand the return",
+      status: activeIssueInfo ? activeIssueInfo.title : "Open the first issue card",
+      done: !!activeIssueInfo,
+      tone: "accent",
+    },
+    {
+      key: "fix",
+      label: "2. Fix in your design app",
+      status: totalSteps > 0 ? `${doneSteps}/${totalSteps} checks marked` : "No checklist steps recorded yet",
+      done: pct === 100,
+      tone: "warn",
+    },
+    {
+      key: "reflect",
+      label: "3. Save what you learned",
+      status: reflectionHasContent ? "Reflection captured for this revision" : "Add one short reflection before you re-upload",
+      done: reflectionHasContent,
+      tone: "soft",
+    },
+    {
+      key: "resubmit",
+      label: "4. Re-upload with confidence",
+      status: pct === 100 ? "Checklist complete — ready to upload" : "Finish the checklist before you upload again",
+      done: pct === 100,
+      tone: "ink",
+    },
+  ];
 
   const handleSaveReflection = () => {
     if (!onSaveReflection || !reflectionHasContent) return;
@@ -231,6 +267,19 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
         </Card>
       )}
 
+      <div style={{ marginBottom: 22 }}>
+        <div className="small-caps" style={{ marginBottom: 10 }}>Move through it in order</div>
+        <div className="dt-learning-progress-grid" style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+          gap: 12,
+        }}>
+          {clinicSteps.map(step => (
+            <RevisionStepCard key={step.key} step={step} />
+          ))}
+        </div>
+      </div>
+
       {/* Main two-column: left = file preview w/ annotations, right = coaching cards */}
       <div className="dt-needsfix-grid" style={{ display: "grid", gridTemplateColumns: "1.05fr 1.2fr", gap: 22 }}>
         {/* File preview with pins */}
@@ -296,19 +345,40 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
           <div style={{ marginTop: 20 }}>
             <div className="small-caps" style={{ marginBottom: 10 }}>Reflect before you resubmit</div>
             <Card padding={18} style={{ background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
-              <div style={{ fontSize: 14, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14 }}>
-                Use this as your self-explanation layer. Saving a reflection turns this revision from a one-off correction into a reusable DT learning record.
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
+                <div style={{ flex: 1, minWidth: 220 }}>
+                  <div style={{ fontSize: 14, color: "var(--ink-600)", lineHeight: 1.6 }}>
+                    Save a short note about what changed and what you learned. This keeps the revision loop educational, not just corrective.
+                  </div>
+                  {!showReflection && (
+                    <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--ink-500)", lineHeight: 1.55 }}>
+                      {reflectionHasContent
+                        ? `Saved focus: ${reflection.conceptLearned || reflection.whatChanged || "Reflection recorded for this job."}`
+                        : "Open the prompts when you are ready to explain the change in your own words."}
+                    </div>
+                  )}
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon={showReflection ? "chevron-down" : "chevron-right"}
+                  onClick={() => setShowReflection(!showReflection)}
+                >
+                  {showReflection ? "Hide prompts" : "Open prompts"}
+                </Button>
               </div>
-              <div style={{ display: "grid", gap: 12 }}>
-                {reflectionFields.map(field => (
-                  <ReflectionPromptField
-                    key={field.id}
-                    field={field}
-                    value={reflection?.[field.id] || ""}
-                    onChange={(nextValue) => setReflection(current => ({ ...current, [field.id]: nextValue }))}
-                  />
-                ))}
-              </div>
+              {showReflection && (
+                <div style={{ display: "grid", gap: 12 }}>
+                  {reflectionFields.map(field => (
+                    <ReflectionPromptField
+                      key={field.id}
+                      field={field}
+                      value={reflection?.[field.id] || ""}
+                      onChange={(nextValue) => setReflection(current => ({ ...current, [field.id]: nextValue }))}
+                    />
+                  ))}
+                </div>
+              )}
               {reflectionMessage && (
                 <div style={{ fontSize: 12.5, color: reflectionMessage.includes("saved") ? "var(--accent-ink)" : "var(--s-needs-fix)", marginTop: 12 }}>
                   {reflectionMessage}
@@ -445,6 +515,7 @@ const IssueCard = ({
   clinicBody,
   onOpenAsk,
 }) => {
+  const [issuePanel, setIssuePanel] = React.useState("understand");
   const sevColor = {
     hard: "var(--s-needs-fix)",
     soft: "oklch(55% 0.1 200)",
@@ -495,199 +566,286 @@ const IssueCard = ({
       {/* Body */}
       {open && (
         <div style={{ padding: 18, paddingTop: 4 }}>
-          {reviewerNote && (
-            <div style={{
-              display: "flex", gap: 10, marginBottom: 14,
-              padding: "10px 12px", background: "var(--ink-50)",
-              borderRadius: "var(--radius)", borderLeft: "3px solid var(--ink-400)",
-            }}>
-              <Icon name="message" size={14} style={{ color: "var(--ink-500)", marginTop: 2 }} />
-              <div>
-                <div style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 3 }}>
-                  {reviewerName ? `${reviewerName} said` : "Reviewer note"} (about this submission)
-                </div>
-                <div style={{ fontSize: 13, fontStyle: "italic", color: "var(--ink-700)" }}>
-                  "{reviewerNote}"
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Voice seam: technician body (authoritative, dry) THEN AI paraphrase (plain-language).
-              Both voices shown, clearly labelled. AI never replaces the technician's words. */}
-          <div style={{
-            padding: "10px 12px", marginBottom: 10,
-            background: "var(--ink-50)", border: "1px solid var(--ink-150)",
-            borderRadius: "var(--radius)",
-          }}>
-            <div className="small-caps" style={{ marginBottom: 4, color: "var(--ink-600)" }}>
-              Technician's diagnosis · {issue.code}
-            </div>
-            <div style={{ fontSize: 12.5, lineHeight: 1.5, color: "var(--ink-700)", fontFamily: "var(--font-mono)" }}>
-              {issue.body}
-            </div>
-          </div>
-
-          <AIExplainer label="in plain language" style={{ marginBottom: 14 }}>
-            {issue.aiContext}
-          </AIExplainer>
-
           <div style={{ marginBottom: 14 }}>
-            <div className="small-caps" style={{ marginBottom: 8 }}>Concept behind this issue</div>
-            <div style={{
-              padding: "12px 14px",
-              borderRadius: "var(--radius)",
-              border: "1px solid var(--ink-150)",
-              background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))",
-              marginBottom: 10,
-            }}>
-              <div style={{ fontSize: 15.5, fontWeight: 600, marginBottom: 4 }}>{issue.conceptTitle || issue.learnLink || issue.title}</div>
-              <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6 }}>{issue.whyItMatters}</div>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10, marginBottom: 10 }}>
-              <IssueMetaTile label="Machine / process" value={`${issue.machineContext?.label || "Workshop practice"}${issue.machineContext?.process ? ` · ${issue.machineContext.process}` : ""}`} />
-              <IssueMetaTile label="Learning level" value={issue.learningLevel || "beginner"} />
-              <IssueMetaTile label="Submission impact" value={issue.submissionImpactLabel || "Needs revision"} />
-              <IssueMetaTile label="DT lens" value={(issue.ibAlignmentTag || "design_communication").replace(/_/g, " ")} />
-            </div>
-            {(issue.dtTerms || []).length > 0 && (
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {(issue.dtTerms || []).map(term => (
-                  <span key={term} style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    padding: "5px 9px",
-                    borderRadius: 999,
-                    background: "var(--ink-100)",
-                    color: "var(--ink-700)",
-                    fontSize: 10.5,
-                    fontFamily: "var(--font-mono)",
-                  }}>
-                    {term}
-                  </span>
-                ))}
-              </div>
-            )}
+            <Segmented
+              value={issuePanel}
+              onChange={setIssuePanel}
+              size="sm"
+              options={[
+                { value: "understand", label: "Understand", icon: "book" },
+                { value: "fix", label: "Fix it", icon: "check" },
+                { value: "help", label: "Need help", icon: "sparkles" },
+              ]}
+            />
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-            <span className="small-caps">How to fix it</span>
-            <span style={{ fontSize: 10, color: "var(--ink-400)", fontFamily: "var(--font-mono)" }}>
-              from issue-code template · not AI-generated
-            </span>
-          </div>
-          <div>
-            {(issue.fix || []).map((step, i) => {
-              const id = `${issue.code}-${i}`;
-              const on = !!checked[id];
-              return (
-                <div key={i} onClick={() => setChecked(s => ({ ...s, [id]: !s[id] }))}
-                  style={{
-                    display: "flex", gap: 12, alignItems: "flex-start",
-                    padding: "8px 10px", marginLeft: -10, marginRight: -10,
-                    borderRadius: 6, cursor: "pointer",
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = "var(--ink-50)"}
-                  onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                >
-                  <div style={{
-                    width: 18, height: 18, flexShrink: 0, marginTop: 1,
-                    borderRadius: 4, border: "1.5px solid var(--ink-300)",
-                    background: on ? "var(--s-approved)" : "transparent",
-                    borderColor: on ? "var(--s-approved)" : "var(--ink-300)",
-                    display: "grid", placeItems: "center", color: "#fff",
-                    transition: "all 120ms",
-                  }}>
-                    {on && <Icon name="check" size={12} stroke={2.4} />}
-                  </div>
-                  <div style={{
-                    fontSize: 13.5, lineHeight: 1.5, flex: 1,
-                    color: on ? "var(--ink-400)" : "var(--ink-700)",
-                    textDecoration: on ? "line-through" : "none",
-                  }}>
-                    {step}
+          {issuePanel === "understand" && (
+            <>
+              {reviewerNote && (
+                <div style={{
+                  display: "flex", gap: 10, marginBottom: 14,
+                  padding: "10px 12px", background: "var(--ink-50)",
+                  borderRadius: "var(--radius)", borderLeft: "3px solid var(--ink-400)",
+                }}>
+                  <Icon name="message" size={14} style={{ color: "var(--ink-500)", marginTop: 2 }} />
+                  <div>
+                    <div style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 3 }}>
+                      {reviewerName ? `${reviewerName} said` : "Reviewer note"} (about this submission)
+                    </div>
+                    <div style={{ fontSize: 13, fontStyle: "italic", color: "var(--ink-700)" }}>
+                      "{reviewerNote}"
+                    </div>
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              )}
 
-          {(issue.relatedChecks || []).length > 0 && (
-            <div style={{ marginTop: 14 }}>
-              <div className="small-caps" style={{ marginBottom: 8 }}>How to know you fixed it</div>
-              <div style={{ display: "grid", gap: 8 }}>
-                {(issue.relatedChecks || []).map((check, i) => (
-                  <div key={i} style={{
-                    display: "grid",
-                    gridTemplateColumns: "18px 1fr",
-                    gap: 10,
-                    alignItems: "start",
-                    padding: "8px 10px",
-                    borderRadius: 8,
-                    background: "var(--ink-50)",
-                  }}>
-                    <div style={{
-                      width: 18,
-                      height: 18,
-                      borderRadius: "50%",
-                      background: "var(--accent-soft)",
-                      color: "var(--accent-ink)",
-                      display: "grid",
-                      placeItems: "center",
-                      fontSize: 11,
-                      fontWeight: 700,
-                    }}>
-                      ✓
-                    </div>
-                    <div style={{ fontSize: 13, color: "var(--ink-700)", lineHeight: 1.55 }}>{check}</div>
+              <AIExplainer label="in plain language" style={{ marginBottom: 14 }}>
+                {issue.aiContext}
+              </AIExplainer>
+
+              <div style={{ marginBottom: 14 }}>
+                <div className="small-caps" style={{ marginBottom: 8 }}>Concept behind this issue</div>
+                <div style={{
+                  padding: "12px 14px",
+                  borderRadius: "var(--radius)",
+                  border: "1px solid var(--ink-150)",
+                  background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))",
+                  marginBottom: 10,
+                }}>
+                  <div style={{ fontSize: 15.5, fontWeight: 600, marginBottom: 4 }}>{issue.conceptTitle || issue.learnLink || issue.title}</div>
+                  <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6 }}>{issue.whyItMatters}</div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10, marginBottom: 10 }}>
+                  <IssueMetaTile label="Machine / process" value={`${issue.machineContext?.label || "Workshop practice"}${issue.machineContext?.process ? ` · ${issue.machineContext.process}` : ""}`} />
+                  <IssueMetaTile label="Learning level" value={issue.learningLevel || "beginner"} />
+                  <IssueMetaTile label="Submission impact" value={issue.submissionImpactLabel || "Needs revision"} />
+                  <IssueMetaTile label="DT lens" value={(issue.ibAlignmentTag || "design_communication").replace(/_/g, " ")} />
+                </div>
+                {(issue.dtTerms || []).length > 0 && (
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {(issue.dtTerms || []).map(term => (
+                      <span key={term} style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        padding: "5px 9px",
+                        borderRadius: 999,
+                        background: "var(--ink-100)",
+                        color: "var(--ink-700)",
+                        fontSize: 10.5,
+                        fontFamily: "var(--font-mono)",
+                      }}>
+                        {term}
+                      </span>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
-            </div>
+
+              <details style={{
+                padding: "10px 12px",
+                background: "var(--ink-50)",
+                border: "1px solid var(--ink-150)",
+                borderRadius: "var(--radius)",
+              }}>
+                <summary style={{ cursor: "pointer", fontSize: 12.5, color: "var(--ink-700)", fontWeight: 500 }}>
+                  Open technician diagnosis
+                </summary>
+                <div style={{ marginTop: 10 }}>
+                  <div className="small-caps" style={{ marginBottom: 4, color: "var(--ink-600)" }}>
+                    Technician's diagnosis · {issue.code}
+                  </div>
+                  <div style={{ fontSize: 12.5, lineHeight: 1.55, color: "var(--ink-700)", fontFamily: "var(--font-mono)" }}>
+                    {issue.body}
+                  </div>
+                </div>
+              </details>
+            </>
           )}
 
-          <div style={{
-            marginTop: 14,
-            padding: "12px 14px",
-            borderRadius: "var(--radius)",
-            background: "var(--ink-50)",
-            border: "1px solid var(--ink-150)",
-          }}>
-            <div className="small-caps" style={{ marginBottom: 4 }}>Recommended next study step</div>
-            <div style={{ fontSize: 13.5, color: "var(--ink-700)", lineHeight: 1.6 }}>{issue.nextStudyStep}</div>
-          </div>
+          {issuePanel === "fix" && (
+            <>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                <span className="small-caps">How to fix it</span>
+                <span style={{ fontSize: 10, color: "var(--ink-400)", fontFamily: "var(--font-mono)" }}>
+                  from issue-code template · not AI-generated
+                </span>
+              </div>
+              <div>
+                {(issue.fix || []).map((step, i) => {
+                  const id = `${issue.code}-${i}`;
+                  const on = !!checked[id];
+                  return (
+                    <div key={i} onClick={() => setChecked(s => ({ ...s, [id]: !s[id] }))}
+                      style={{
+                        display: "flex", gap: 12, alignItems: "flex-start",
+                        padding: "8px 10px", marginLeft: -10, marginRight: -10,
+                        borderRadius: 6, cursor: "pointer",
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.background = "var(--ink-50)"}
+                      onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                    >
+                      <div style={{
+                        width: 18, height: 18, flexShrink: 0, marginTop: 1,
+                        borderRadius: 4, border: "1.5px solid var(--ink-300)",
+                        background: on ? "var(--s-approved)" : "transparent",
+                        borderColor: on ? "var(--s-approved)" : "var(--ink-300)",
+                        display: "grid", placeItems: "center", color: "#fff",
+                        transition: "all 120ms",
+                      }}>
+                        {on && <Icon name="check" size={12} stroke={2.4} />}
+                      </div>
+                      <div style={{
+                        fontSize: 13.5, lineHeight: 1.5, flex: 1,
+                        color: on ? "var(--ink-400)" : "var(--ink-700)",
+                        textDecoration: on ? "line-through" : "none",
+                      }}>
+                        {step}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
 
-          <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <div style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "7px 10px",
-              borderRadius: 999,
-              background: "var(--ink-100)",
-              color: "var(--ink-700)",
-              fontSize: 11.5,
-              fontFamily: "var(--font-mono)",
-            }}>
-              Learning focus: {issue.learnLink}
-            </div>
-            <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk && onOpenAsk(`Help me understand ${issue.conceptTitle || issue.learnLink || issue.title} for ${jobTitle}. What should I check before I resubmit?`)} style={{ color: "var(--ai-ink)" }}>
-              Ask about this concept
-            </Button>
-            {issue.severity === "hard" && (
-              <Button
-                size="sm"
-                variant="ghost"
-                icon="mail"
-                onClick={() => window.open(`mailto:${clinicEmail}?subject=${clinicSubject}&body=${clinicBody}`)}
-              >
-                Book a clinic with the technician
-              </Button>
-            )}
-          </div>
+              {(issue.relatedChecks || []).length > 0 && (
+                <div style={{ marginTop: 14 }}>
+                  <div className="small-caps" style={{ marginBottom: 8 }}>How to know you fixed it</div>
+                  <div style={{ display: "grid", gap: 8 }}>
+                    {(issue.relatedChecks || []).map((check, i) => (
+                      <div key={i} style={{
+                        display: "grid",
+                        gridTemplateColumns: "18px 1fr",
+                        gap: 10,
+                        alignItems: "start",
+                        padding: "8px 10px",
+                        borderRadius: 8,
+                        background: "var(--ink-50)",
+                      }}>
+                        <div style={{
+                          width: 18,
+                          height: 18,
+                          borderRadius: "50%",
+                          background: "var(--accent-soft)",
+                          color: "var(--accent-ink)",
+                          display: "grid",
+                          placeItems: "center",
+                          fontSize: 11,
+                          fontWeight: 700,
+                        }}>
+                          ✓
+                        </div>
+                        <div style={{ fontSize: 13, color: "var(--ink-700)", lineHeight: 1.55 }}>{check}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {issuePanel === "help" && (
+            <>
+              <div style={{
+                padding: "12px 14px",
+                borderRadius: "var(--radius)",
+                background: "var(--ink-50)",
+                border: "1px solid var(--ink-150)",
+                marginBottom: 14,
+              }}>
+                <div className="small-caps" style={{ marginBottom: 4 }}>Recommended next study step</div>
+                <div style={{ fontSize: 13.5, color: "var(--ink-700)", lineHeight: 1.6 }}>{issue.nextStudyStep}</div>
+              </div>
+
+              <div style={{
+                padding: "12px 14px",
+                borderRadius: "var(--radius)",
+                background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))",
+                border: "1px solid var(--ink-150)",
+                marginBottom: 14,
+              }}>
+                <div className="small-caps" style={{ marginBottom: 4 }}>Why this matters in DT</div>
+                <div style={{ fontSize: 13.5, color: "var(--ink-700)", lineHeight: 1.6 }}>{issue.whyItMatters}</div>
+              </div>
+
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+                <div style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "7px 10px",
+                  borderRadius: 999,
+                  background: "var(--ink-100)",
+                  color: "var(--ink-700)",
+                  fontSize: 11.5,
+                  fontFamily: "var(--font-mono)",
+                }}>
+                  Learning focus: {issue.learnLink}
+                </div>
+                <div style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "7px 10px",
+                  borderRadius: 999,
+                  background: "var(--accent-soft)",
+                  color: "var(--accent-ink)",
+                  fontSize: 11.5,
+                  fontFamily: "var(--font-mono)",
+                }}>
+                  {issue.machineContext?.label || "Workshop practice"}
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk && onOpenAsk(`Help me understand ${issue.conceptTitle || issue.learnLink || issue.title} for ${jobTitle}. What should I check before I resubmit?`)} style={{ color: "var(--ai-ink)" }}>
+                  Ask about this concept
+                </Button>
+                {issue.severity === "hard" && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon="mail"
+                    onClick={() => window.open(`mailto:${clinicEmail}?subject=${clinicSubject}&body=${clinicBody}`)}
+                  >
+                    Book a clinic with the technician
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
+  );
+};
+
+const RevisionStepCard = ({ step }) => {
+  const tone = {
+    accent: { bg: "var(--accent-soft)", fg: "var(--accent-ink)" },
+    warn: { bg: "var(--s-needs-fix-bg)", fg: "var(--s-needs-fix)" },
+    soft: { bg: "var(--ink-100)", fg: "var(--ink-700)" },
+    ink: { bg: "var(--ink-100)", fg: "var(--ink-700)" },
+  }[step.tone] || { bg: "var(--ink-100)", fg: "var(--ink-700)" };
+
+  return (
+    <Card padding={16}>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, marginBottom: 8 }}>
+        <div className="small-caps" style={{ color: tone.fg }}>{step.label}</div>
+        <span style={{
+          width: 22,
+          height: 22,
+          borderRadius: "50%",
+          display: "grid",
+          placeItems: "center",
+          background: step.done ? "var(--s-approved)" : tone.bg,
+          color: step.done ? "#fff" : tone.fg,
+        }}>
+          <Icon name={step.done ? "check" : "arrow-right"} size={12} />
+        </span>
+      </div>
+      <div style={{ fontSize: 13.5, color: "var(--ink-700)", lineHeight: 1.6 }}>
+        {step.status}
+      </div>
+    </Card>
   );
 };
 

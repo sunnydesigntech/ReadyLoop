@@ -12,6 +12,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
   const [submitting, setSubmitting] = React.useState(false);
   const [submitError, setSubmitError] = React.useState(null);
   const [sharingWarning, setSharingWarning] = React.useState(false);
+  const [coachPanel, setCoachPanel] = React.useState("why");
 
   const rules = YEAR_RULES[year] || YEAR_RULES.Y9;
   const selectedMachine = machine ? MACHINES[machine] : null;
@@ -255,12 +256,15 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
               display: "flex", alignItems: "center", justifyContent: "space-between",
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <Icon name="ruler" size={15} style={{ color: "var(--ink-700)" }} />
-                <span style={{ fontSize: 13, fontWeight: 600 }}>Rules and learning cues</span>
+                <Icon name="book" size={15} style={{ color: "var(--accent-ink)" }} />
+                <span style={{ fontSize: 13, fontWeight: 600 }}>Pre-submit coach</span>
               </div>
               <span className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>{year}</span>
             </div>
             <div style={{ padding: 18 }}>
+              <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 12 }}>
+                Pick one view: understand the rule, run a calm self-check, or look for the mistake most students miss.
+              </div>
               <RuleRow
                 label="Size limit"
                 value={isLaser ? rules.laser_max : isPrinter ? rules.print_max : "—"}
@@ -279,64 +283,82 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                 label="Est. turnaround"
                 value={pathway === "special" ? "5–7 school days" : "2–3 school days"}
               />
-              {selectedMachine && (
-                <div style={{ marginTop: 14 }}>
-                  <AIExplainer label={`why this ${selectedMachine.kind.toLowerCase()} has that limit`}>
-                    {isLaser
-                      ? <>The <strong>{selectedMachine.name}</strong> actually has a {selectedMachine.bed} bed — but your year group is capped at <strong>{rules.laser_max}</strong>. That's a teaching choice, not a hardware one. Smaller designs cut faster, waste less material, and finish in a lesson.</>
-                      : <>The <strong>{selectedMachine.name}</strong> prints up to {selectedMachine.bed}. Your year is capped at <strong>{rules.print_max}</strong> so prints finish overnight rather than blocking the machine for days.</>
-                    }
-                  </AIExplainer>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div style={{ marginTop: 16, padding: "12px 14px", border: "1px dashed var(--ink-200)", borderRadius: "var(--radius)", background: "var(--ink-0)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-              <Icon name="sparkles" size={14} style={{ color: "var(--ai-ink)" }} />
-              <span style={{ fontSize: 12, fontWeight: 500 }}>Need a concept check?</span>
-            </div>
-            <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.5, marginBottom: 8 }}>
-              Ask the learning guide. It can explain vector vs raster, STL vs 3MF, or why a workshop rule exists before you submit.
-            </div>
-            <Button size="sm" variant="default" icon="message" onClick={onOpenAsk}>Open learning guide</Button>
-          </div>
-
-          <div style={{ marginTop: 16, border: "var(--border)", borderRadius: "var(--radius-lg)", background: "var(--ink-0)", overflow: "hidden" }}>
-            <div style={{
-              padding: "14px 18px",
-              borderBottom: "var(--border)",
-              background: "var(--ink-50)",
-              display: "flex", alignItems: "center", gap: 8,
-            }}>
-              <Icon name="book" size={15} style={{ color: "var(--accent-ink)" }} />
-              <span style={{ fontSize: 13, fontWeight: 600 }}>{coach.headline}</span>
-            </div>
-            <div style={{ padding: 18 }}>
-              <div className="small-caps" style={{ marginBottom: 8 }}>Check before submit</div>
-              <div style={{ display: "grid", gap: 10, marginBottom: 16 }}>
-                {(coach.checks || []).map(check => (
-                  <div key={check.title} style={{
-                    padding: "10px 12px",
-                    borderRadius: 10,
-                    background: "var(--ink-50)",
-                    border: "1px solid var(--ink-150)",
-                  }}>
-                    <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 4 }}>{check.title}</div>
-                    <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 8 }}>{check.body}</div>
-                    <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk(check.prompt)} style={{ color: "var(--ai-ink)" }}>
-                      Learn this check
-                    </Button>
-                  </div>
-                ))}
+              <div style={{ marginTop: 16, marginBottom: 14 }}>
+                <Segmented
+                  value={coachPanel}
+                  onChange={setCoachPanel}
+                  size="sm"
+                  options={[
+                    { value: "why", label: "Why it matters", icon: "book" },
+                    { value: "check", label: "Check now", icon: "check" },
+                    { value: "avoid", label: "Avoid this", icon: "warn" },
+                  ]}
+                />
               </div>
 
-              {(coach.commonMistakes || []).length > 0 && (
+              {coachPanel === "why" && (
+                <>
+                  {selectedMachine ? (
+                    <AIExplainer label={`why this ${selectedMachine.kind.toLowerCase()} has that limit`} style={{ marginBottom: 14 }}>
+                      {isLaser
+                        ? <>The <strong>{selectedMachine.name}</strong> actually has a {selectedMachine.bed} bed, but your year group is capped at <strong>{rules.laser_max}</strong>. That is a teaching choice, not a hardware problem. Smaller pieces cut faster, waste less material, and let you practise the right workshop habits first.</>
+                        : <>The <strong>{selectedMachine.name}</strong> prints up to {selectedMachine.bed}, but your year is capped at <strong>{rules.print_max}</strong>. That keeps prints realistic for a school workflow instead of turning one model into a multi-day machine block.</>
+                      }
+                    </AIExplainer>
+                  ) : (
+                    <div style={{
+                      padding: "12px 14px",
+                      borderRadius: 10,
+                      background: "var(--ink-50)",
+                      border: "1px solid var(--ink-150)",
+                      fontSize: 12.5,
+                      color: "var(--ink-700)",
+                      lineHeight: 1.55,
+                      marginBottom: 14,
+                    }}>
+                      Choose a machine first. The coach will then explain the workshop limit in plain language for that exact process.
+                    </div>
+                  )}
+                  <div style={{ padding: "12px 14px", border: "1px dashed var(--ink-200)", borderRadius: "var(--radius)", background: "var(--ink-0)" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                      <Icon name="sparkles" size={14} style={{ color: "var(--ai-ink)" }} />
+                      <span style={{ fontSize: 12, fontWeight: 500 }}>Need a concept check?</span>
+                    </div>
+                    <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.5, marginBottom: 8 }}>
+                      Ask about vector vs raster, STL vs 3MF, year limits, or why a workshop rule exists before you submit.
+                    </div>
+                    <Button size="sm" variant="default" icon="message" onClick={onOpenAsk}>Open learning guide</Button>
+                  </div>
+                </>
+              )}
+
+              {coachPanel === "check" && (
+                <>
+                  <div className="small-caps" style={{ marginBottom: 8 }}>{coach.headline}</div>
+                  <div style={{ display: "grid", gap: 10 }}>
+                    {(coach.checks || []).map(check => (
+                      <div key={check.title} style={{
+                        padding: "10px 12px",
+                        borderRadius: 10,
+                        background: "var(--ink-50)",
+                        border: "1px solid var(--ink-150)",
+                      }}>
+                        <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 4 }}>{check.title}</div>
+                        <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 8 }}>{check.body}</div>
+                        <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk(check.prompt)} style={{ color: "var(--ai-ink)" }}>
+                          Open walkthrough
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {coachPanel === "avoid" && (
                 <>
                   <div className="small-caps" style={{ marginBottom: 8 }}>Mistakes students often miss</div>
                   <div style={{ display: "grid", gap: 8 }}>
-                    {coach.commonMistakes.map(item => (
+                    {(coach.commonMistakes || []).map(item => (
                       <div key={item.code} style={{
                         padding: "10px 12px",
                         borderRadius: 10,
@@ -351,7 +373,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                           {item.summary}
                         </div>
                         <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk(item.askPrompt)} style={{ color: "var(--ai-ink)" }}>
-                          Why this mistake happens
+                          Why this happens
                         </Button>
                       </div>
                     ))}
