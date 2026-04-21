@@ -60,10 +60,14 @@ const AdminOps = ({ jobs }) => {
     count: activeUsers.filter(u => u.role === role).length,
   }));
   const studentsMissingProfile = activeUsers.filter(u => u.role === "student" && (!u.year || !u.class)).length;
+  const classCount = new Set(jobs.map(j => j.class).filter(Boolean)).size;
+  const specialRequestCount = jobs.filter(j => j.pathway === "special").length;
+  const provisionedStaff = activeUsers.filter(u => ["teacher", "technician", "admin"].includes(u.role)).length;
+  const auditRows = ops?.storage?.auditSheet?.rows || 0;
 
   return (
     <>
-      <div className="dt-admin-stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginBottom: 22 }}>
+      <div className="dt-admin-stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, marginBottom: 22 }}>
         <AdminStatCard label="Total submissions" value={String(jobs.length)} accent="var(--accent)" sub="all jobs visible in this deployment" />
         <AdminStatCard label="Active workflow" value={String(activeJobs)} accent="var(--s-submitted)" sub="submitted, queued, or on machine" />
         <AdminStatCard label="Files in Drive" value={String(filesLinked)} accent="var(--s-approved)" sub="jobs linked to uploaded design files" />
@@ -76,44 +80,50 @@ const AdminOps = ({ jobs }) => {
           <div style={{ display: "grid", gap: 10, marginBottom: 16 }}>
             <AdminLinkRow
               label="Spreadsheet"
-              value={ops?.storage?.spreadsheetUrl ? "Master workbook for jobs, audit, and users." : "Live spreadsheet link appears here in staff mode."}
-              meta={ops?.storage?.spreadsheetUrl || "Demo mode"}
+              value={ops?.storage?.spreadsheetUrl ? "Master workbook for jobs, audit, and users." : "Demo snapshot mirrors the live workbook schema, row counts, and sheet structure."}
+              meta={ops?.storage?.spreadsheetUrl || ops?.storage?.spreadsheetId || "Demo workbook id unavailable"}
               action="Open spreadsheet"
               href={ops?.storage?.spreadsheetUrl}
             />
             <AdminLinkRow
               label="Jobs sheet"
               value={ops?.storage?.jobsSheet ? `${ops.storage.jobsSheet.rows} rows · ${ops.storage.jobsSheet.headers} headers` : "No Jobs sheet metadata yet."}
-              meta={ops?.storage?.jobsSheet?.url || "Sheet URL unavailable in demo mode"}
+              meta={ops?.storage?.jobsSheet?.url || [ops?.storage?.jobsSheet?.name || "Jobs", ops?.storage?.spreadsheetId ? `workbook ${ops.storage.spreadsheetId}` : null].filter(Boolean).join(" · ")}
               action="Open Jobs sheet"
               href={ops?.storage?.jobsSheet?.url}
             />
             <AdminLinkRow
               label="Audit sheet"
               value={ops?.storage?.auditSheet ? `${ops.storage.auditSheet.rows} rows · ${ops.storage.auditSheet.headers} headers` : "No Audit sheet metadata yet."}
-              meta={ops?.storage?.auditSheet?.url || "Sheet URL unavailable in demo mode"}
+              meta={ops?.storage?.auditSheet?.url || [ops?.storage?.auditSheet?.name || "Audit", ops?.storage?.spreadsheetId ? `workbook ${ops.storage.spreadsheetId}` : null].filter(Boolean).join(" · ")}
               action="Open Audit sheet"
               href={ops?.storage?.auditSheet?.url}
             />
             <AdminLinkRow
               label="Users sheet"
               value={ops?.storage?.usersSheet ? `${ops.storage.usersSheet.rows} rows · ${ops.storage.usersSheet.headers} headers` : "No Users sheet metadata yet."}
-              meta={ops?.storage?.usersSheet?.url || "Sheet URL unavailable in demo mode"}
+              meta={ops?.storage?.usersSheet?.url || [ops?.storage?.usersSheet?.name || "Users", ops?.storage?.spreadsheetId ? `workbook ${ops.storage.spreadsheetId}` : null].filter(Boolean).join(" · ")}
               action="Open Users sheet"
               href={ops?.storage?.usersSheet?.url}
             />
             <AdminLinkRow
               label="Uploads folder"
-              value={ops?.storage?.driveRootUrl ? "Student files and screenshots are stored in Google Drive." : "Drive root link appears here in live staff mode."}
-              meta={ops?.storage?.driveFolderId || "Drive folder id unavailable in demo mode"}
+              value={ops?.storage?.driveRootUrl ? "Student files and screenshots are stored in Google Drive." : "Demo storage mirrors the live Drive hierarchy even when direct links stay disabled."}
+              meta={[ops?.storage?.driveFolderId || null, ops?.storage?.driveLayout || null].filter(Boolean).join(" · ") || "Drive folder id unavailable in demo mode"}
               action="Open uploads folder"
               href={ops?.storage?.driveRootUrl}
             />
           </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8, marginBottom: 16 }}>
+            <AdminMiniKpi label="Classes live" value={String(classCount)} />
+            <AdminMiniKpi label="Special requests" value={String(specialRequestCount)} />
+            <AdminMiniKpi label="Staff provisioned" value={String(provisionedStaff)} />
+            <AdminMiniKpi label="Audit rows" value={String(auditRows)} />
+          </div>
           <div style={{ fontSize: 12, color: "var(--ink-500)", lineHeight: 1.55 }}>
             {ops?.storage?.jobsSheet?.url
               ? "Live staff mode is active: the buttons above jump directly into the underlying Google Sheets workbook and Drive folder."
-              : "Demo mode is active: the operator layout is populated with seeded records, while direct storage links stay disabled."}
+              : "Demo mode is active: the operator layout uses seeded records, but workbook ids, sheet structure, row counts, and Drive hierarchy still reflect the real deployment story."}
           </div>
         </Card>
 
@@ -349,6 +359,20 @@ const AdminCountRow = ({ label, value }) => (
   <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
     <div style={{ fontSize: 12.5, color: "var(--ink-700)", textTransform: "capitalize" }}>{label}</div>
     <div className="mono" style={{ fontSize: 12, color: "var(--ink-500)" }}>{value}</div>
+  </div>
+);
+
+const AdminMiniKpi = ({ label, value }) => (
+  <div style={{
+    border: "1px solid var(--ink-150)",
+    borderRadius: 8,
+    padding: "10px 12px",
+    background: "var(--ink-50)",
+  }}>
+    <div style={{ fontSize: 10.5, color: "var(--ink-500)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>
+      {label}
+    </div>
+    <div style={{ fontSize: 20, fontFamily: "var(--font-serif)", color: "var(--ink-800)", lineHeight: 1 }}>{value}</div>
   </div>
 );
 

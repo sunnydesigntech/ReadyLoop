@@ -243,7 +243,9 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
         }}>
           <div style={{ fontSize: 14, fontWeight: 600 }}>{filtered.length} jobs</div>
           <div style={{ flex: 1 }} />
-          <Button size="sm" variant="ghost" icon="filter">Filter</Button>
+          <span style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+            sorted newest first
+          </span>
           <Kbd>J</Kbd><Kbd>K</Kbd>
           <span style={{ fontSize: 11, color: "var(--ink-500)" }}>to navigate</span>
         </div>
@@ -484,7 +486,7 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
 
       <div className="dt-tech-detail-grid" style={{ display: "grid", gridTemplateColumns: "1.15fr 0.85fr", gap: 18 }}>
         <div>
-          <PlaceholderImage label={job.file_url ? "design file stored in Drive" : "submission preview"} height={220} />
+          <PlaceholderImage label={job.preview_label || (job.file_url ? "design file stored in Drive" : "submission preview")} height={220} />
 
           {job.brief && (
             <Card padding={18} style={{ marginTop: 16 }}>
@@ -508,21 +510,21 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
               <StorageCard
                 label="Design file"
                 value={job.file_url || "Stored after live upload; no direct link in demo seed."}
-                meta={job.file_drive_id || "No Drive ID attached"}
+                meta={[job.file_drive_id || null, job.storage_path || null].filter(Boolean).join(" · ") || "No Drive ID attached"}
                 action={job.file_url ? "Open file" : null}
                 onAction={() => job.file_url && window.open(job.file_url, "_blank")}
               />
               <StorageCard
                 label="Dimension screenshot"
                 value={job.thumbnail_url || "Only required for 3D print jobs; shown here when attached."}
-                meta={job.thumbnail_drive_id || "No screenshot attached"}
+                meta={[job.thumbnail_drive_id || null, job.thumbnail_name || null].filter(Boolean).join(" · ") || "No screenshot attached"}
                 action={job.thumbnail_url ? "Open screenshot" : null}
                 onAction={() => job.thumbnail_url && window.open(job.thumbnail_url, "_blank")}
               />
               <StorageCard
                 label="Jobs sheet row"
                 value={sheetLink ? "Linked to the underlying Google Sheet row for this submission." : "Raw sheet link is only available in live staff mode."}
-                meta={job.row_number ? `Row ${job.row_number}` : (ops?.storage?.jobsSheet?.name || "Jobs")}
+                meta={job.row_number ? `Row ${job.row_number}` : [ops?.storage?.jobsSheet?.name || "Jobs", ops?.storage?.spreadsheetId ? `workbook ${ops.storage.spreadsheetId}` : null].filter(Boolean).join(" · ")}
                 action={sheetLink ? "Open sheet row" : null}
                 onAction={() => sheetLink && window.open(sheetLink, "_blank")}
               />
@@ -884,6 +886,12 @@ const TeacherOverview = ({ jobs }) => {
   const nudgeCount = topEntry
     ? classJobs.filter(j => j.state === "needs_fix" && j.issues?.some(iss => (iss.code || iss) === topEntry[0])).length
     : 0;
+  const issueLeaders = Object.entries(issueCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([code, count]) => ({ code, count, meta: ISSUE_CODES[code] || { title: code.replace(/_/g, " ") } }));
+  const specialRequestCount = classJobs.filter(j => j.pathway === "special").length;
+  const onMachineCount = classJobs.filter(j => j.state === "in_production").length;
 
   return (
     <div style={{ maxWidth: 1180, margin: "0 auto", padding: "32px 32px 80px" }}>
@@ -896,7 +904,7 @@ const TeacherOverview = ({ jobs }) => {
             Your class, at a glance
           </h1>
           <div style={{ fontSize: 14, color: "var(--ink-500)" }}>
-            Who's stuck, who's making progress, who needs a nudge.
+            Who needs follow-up, where the queue is bunching, and which fabrication concepts need reteaching.
           </div>
         </div>
         {allClasses.length > 1 && (
@@ -951,6 +959,18 @@ const TeacherOverview = ({ jobs }) => {
             ))}
           </div>
 
+          <div className="small-caps" style={{ marginBottom: 8 }}>Revision pressure points</div>
+          <div style={{ display: "grid", gap: 8, marginBottom: 16 }}>
+            {issueLeaders.length > 0 ? issueLeaders.map(entry => (
+              <TeacherSignalRow key={entry.code}
+                label={entry.meta.title}
+                meta={`${entry.count} student${entry.count === 1 ? "" : "s"} hit ${entry.code}`}
+              />
+            )) : (
+              <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>No repeated blockers are showing up for this class right now.</div>
+            )}
+          </div>
+
           <div className="small-caps" style={{ marginBottom: 8 }}>Machine mix</div>
           <div style={{ display: "grid", gap: 8 }}>
             {machineMix.length > 0 ? machineMix.map(({ machine, count }) => (
@@ -958,6 +978,12 @@ const TeacherOverview = ({ jobs }) => {
             )) : (
               <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>No machine demand recorded yet for this class.</div>
             )}
+          </div>
+
+          <div style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid var(--ink-100)", fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55 }}>
+            {specialRequestCount > 0
+              ? `${specialRequestCount} Special Request job${specialRequestCount === 1 ? " is" : "s are"} active for this class, and ${onMachineCount} job${onMachineCount === 1 ? " is" : "s are"} currently on a machine.`
+              : `${onMachineCount} job${onMachineCount === 1 ? " is" : "s are"} currently on a machine for this class, with the rest following the standard DT pathway.`}
           </div>
         </Card>
       </div>
@@ -1074,6 +1100,18 @@ const MeterRow = ({ label, value, max }) => (
     <div style={{ height: 8, background: "var(--ink-100)", borderRadius: 999, overflow: "hidden" }}>
       <div style={{ width: `${Math.max(8, Math.round((value / Math.max(max, 1)) * 100))}%`, height: "100%", background: "var(--accent)" }} />
     </div>
+  </div>
+);
+
+const TeacherSignalRow = ({ label, meta }) => (
+  <div style={{
+    border: "1px solid var(--ink-150)",
+    borderRadius: 8,
+    padding: "10px 12px",
+    background: "var(--ink-50)",
+  }}>
+    <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--ink-800)", marginBottom: 3 }}>{label}</div>
+    <div style={{ fontSize: 11.5, color: "var(--ink-500)", lineHeight: 1.45 }}>{meta}</div>
   </div>
 );
 

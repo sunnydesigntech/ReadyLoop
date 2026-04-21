@@ -22,37 +22,72 @@
   }, 2051);
 
   const DEMO_AUDIT = [
-    { ts: "2026-04-18T08:42:00.000Z", actor_email: "ms.tan@vsa.edu", job_id: "J-2052", action: "job_created", meta_json: { title: "Robotics competition mount" } },
-    { ts: "2026-04-18T09:10:00.000Z", actor_email: "mr.okafor@vsa.edu", job_id: "J-2055", action: "issues_set", meta_json: { issues: ["LC_PIXEL_LAYER_FOUND", "LC_OPEN_PATHS"] } },
-    { ts: "2026-04-18T09:14:00.000Z", actor_email: "mr.okafor@vsa.edu", job_id: "J-2055", action: "state_change", before_json: { state: "submitted" }, after_json: { state: "needs_fix" }, meta_json: { reason: "Raster layer and open outer path." } },
-    { ts: "2026-04-18T10:06:00.000Z", actor_email: "maya.iqbal@vsa.edu", job_id: "J-2054", action: "job_created", meta_json: { title: "Desk organiser front panel" } },
-    { ts: "2026-04-18T10:11:00.000Z", actor_email: "system", job_id: "J-2054", action: "file_upload", meta_json: { name: "desk-organiser-panel.af", driveId: "demo-drive-2054" } },
-    { ts: "2026-04-18T10:38:00.000Z", actor_email: "ms.tan@vsa.edu", job_id: "J-2048", action: "state_change", before_json: { state: "in_queue" }, after_json: { state: "in_production" }, meta_json: { reason: "Loaded onto Spirit LS Pro." } },
-    { ts: "2026-04-18T11:02:00.000Z", actor_email: "system", job_id: "J-2043", action: "ai_call", meta_json: { promptId: "paraphrase_issues", promptVersion: "2.0", model: "pre-authored-v2", refused: false } },
+    { ts: "2026-04-11T01:18:00.000Z", actor_email: "eva.wong@vsa.edu", job_id: "J-2060", action: "job_created", meta_json: { title: "Pattern divider insert" } },
+    { ts: "2026-04-11T01:22:00.000Z", actor_email: "system", job_id: "J-2060", action: "file_upload", meta_json: { name: "wong_pattern-divider_insert.afdesign", driveId: "demo-j2060-file" } },
+    { ts: "2026-04-14T03:22:00.000Z", actor_email: "mr.okafor@vsa.edu", job_id: "J-2043", action: "issues_set", meta_json: { issues: ["LC_PIXEL_LAYER_FOUND", "LC_SIZE_OVER_YEAR_LIMIT", "LC_KERF_NOT_ACCOUNTED", "LC_FILENAME_UNCLEAR"] } },
+    { ts: "2026-04-14T03:24:00.000Z", actor_email: "mr.okafor@vsa.edu", job_id: "J-2043", action: "note_set", meta_json: { chars: 122 } },
+    { ts: "2026-04-14T03:25:00.000Z", actor_email: "mr.okafor@vsa.edu", job_id: "J-2043", action: "state_change", before_json: { state: "submitted" }, after_json: { state: "needs_fix" }, meta_json: { reason: "Raster layer, oversize artboard, and uncompensated joints." } },
+    { ts: "2026-04-14T03:27:00.000Z", actor_email: "system", job_id: "J-2043", action: "ai_call", meta_json: { promptId: "paraphrase_issues", promptVersion: "2.0", model: "pre-authored-v2", refused: false } },
+    { ts: "2026-04-15T06:40:00.000Z", actor_email: "mr.okafor@vsa.edu", job_id: "J-2066", action: "state_change", before_json: { state: "submitted" }, after_json: { state: "completed" }, meta_json: { reason: "First Y7 laser badge batch collected." } },
+    { ts: "2026-04-16T07:10:00.000Z", actor_email: "mr.okafor@vsa.edu", job_id: "J-2053", action: "state_change", before_json: { state: "submitted" }, after_json: { state: "rejected" }, meta_json: { reason: "JPEG exported as SVG; no usable vector geometry." } },
+    { ts: "2026-04-17T04:20:00.000Z", actor_email: "ms.tan@vsa.edu", job_id: "J-2058", action: "state_change", before_json: { state: "submitted" }, after_json: { state: "approved" }, meta_json: { reason: "Scale verified against screenshot; ready for the Guider queue." } },
+    { ts: "2026-04-17T06:28:00.000Z", actor_email: "ms.tan@vsa.edu", job_id: "J-2052", action: "state_change", before_json: { state: "submitted" }, after_json: { state: "approved" }, meta_json: { reason: "Special Request endorsed by teacher and technically ready." } },
+    { ts: "2026-04-18T01:54:00.000Z", actor_email: "mr.okafor@vsa.edu", job_id: "J-2055", action: "issues_set", meta_json: { issues: ["LC_PIXEL_LAYER_FOUND", "LC_OPEN_PATHS"] } },
+    { ts: "2026-04-18T01:55:00.000Z", actor_email: "mr.okafor@vsa.edu", job_id: "J-2055", action: "state_change", before_json: { state: "submitted" }, after_json: { state: "needs_fix" }, meta_json: { reason: "Raster crest and open outline path." } },
+    { ts: "2026-04-18T02:02:00.000Z", actor_email: "ms.tan@vsa.edu", job_id: "J-2056", action: "state_change", before_json: { state: "approved" }, after_json: { state: "in_queue" }, meta_json: { reason: "Acrylic batch queued behind black speaker grilles." } },
+    { ts: "2026-04-18T02:06:00.000Z", actor_email: "maya.iqbal@vsa.edu", job_id: "J-2054", action: "job_created", meta_json: { title: "Desk organiser front panel" } },
+    { ts: "2026-04-18T02:08:00.000Z", actor_email: "system", job_id: "J-2054", action: "file_upload", meta_json: { name: "iqbal_desk-organiser_front.afdesign", driveId: "demo-j2054-file" } },
+    { ts: "2026-04-18T02:25:00.000Z", actor_email: "ms.tan@vsa.edu", job_id: "J-2047", action: "state_change", before_json: { state: "approved" }, after_json: { state: "in_queue" }, meta_json: { reason: "Fit-test part moved into the overnight printer batch." } },
+    { ts: "2026-04-18T02:38:00.000Z", actor_email: "ms.tan@vsa.edu", job_id: "J-2048", action: "state_change", before_json: { state: "in_queue" }, after_json: { state: "in_production" }, meta_json: { reason: "Loaded onto Spirit LS Pro for the exhibition sheet." } },
+    { ts: "2026-04-18T05:05:00.000Z", actor_email: "mr.okafor@vsa.edu", job_id: "J-2068", action: "state_change", before_json: { state: "submitted" }, after_json: { state: "approved" }, meta_json: { reason: "Engrave layer separated cleanly from cut geometry." } },
+    { ts: "2026-04-18T05:40:00.000Z", actor_email: "ms.tan@vsa.edu", job_id: "J-2057", action: "state_change", before_json: { state: "approved" }, after_json: { state: "in_queue" }, meta_json: { reason: "Competition robotics bracket placed first in tonight's K2 run." } },
+    { ts: "2026-04-18T06:05:00.000Z", actor_email: "ms.tan@vsa.edu", job_id: "J-2063", action: "state_change", before_json: { state: "submitted" }, after_json: { state: "needs_fix" }, meta_json: { reason: "Walls too thin and screenshot must be refreshed after resizing." } },
+    { ts: "2026-04-18T07:42:00.000Z", actor_email: "ms.tan@vsa.edu", job_id: "J-2067", action: "state_change", before_json: { state: "in_queue" }, after_json: { state: "in_production" }, meta_json: { reason: "Calibration tower started on K2 with the white PLA profile." } },
   ];
 
   const DEMO_USERS = [
-    { email: "maya.iqbal@vsa.edu", display_name: "Maya Iqbal", role: "student", year: "Y9", class: "9D-DT" },
-    { email: "ethan.lau@vsa.edu", display_name: "Ethan Lau", role: "student", year: "Y9", class: "9D-DT" },
-    { email: "grace.liu@vsa.edu", display_name: "Grace Liu", role: "student", year: "Y9", class: "9D-DT" },
-    { email: "alia.chen@vsa.edu", display_name: "Alia Chen", role: "student", year: "Y9", class: "9D-DT" },
-    { email: "noah.park@vsa.edu", display_name: "Noah Park", role: "student", year: "Y9", class: "9D-DT" },
-    { email: "jordan.mwangi@vsa.edu", display_name: "Jordan Mwangi", role: "student", year: "Y10", class: "10A-DT" },
-    { email: "zoe.nakamura@vsa.edu", display_name: "Zoe Nakamura", role: "student", year: "Y10", class: "10A-DT" },
-    { email: "priya.shah@vsa.edu", display_name: "Priya Shah", role: "student", year: "Y11", class: "11B-DT" },
-    { email: "soren.andersen@vsa.edu", display_name: "Soren Andersen", role: "student", year: "Y11", class: "11B-DT" },
-    { email: "omar.aziz@vsa.edu", display_name: "Omar Aziz", role: "student", year: "Y11", class: "11B-DT" },
-    { email: "theo.lind@vsa.edu", display_name: "Theo Lind", role: "student", year: "Y12", class: "12-DT" },
-    { email: "hannah.kovacs@vsa.edu", display_name: "Hannah Kovacs", role: "student", year: "Y8", class: "8C-DT" },
-    { email: "mila.costa@vsa.edu", display_name: "Mila Costa", role: "student", year: "Y8", class: "8C-DT" },
-    { email: "luca.ferreira@vsa.edu", display_name: "Luca Ferreira", role: "student", year: "Y6", class: "6A-DT" },
-    { email: "mr.okafor@vsa.edu", display_name: "Mr Okafor", role: "technician" },
-    { email: "ms.tan@vsa.edu", display_name: "Ms Tan", role: "technician" },
-    { email: "ms.ng@vsa.edu", display_name: "Ms Ng", role: "teacher", class: "9D-DT" },
-    { email: "mr.chan@vsa.edu", display_name: "Mr Chan", role: "teacher", class: "10A-DT" },
-    { email: "ms.ellis@vsa.edu", display_name: "Ms Ellis", role: "teacher", class: "11B-DT" },
-    { email: "wcchun@vsa.edu", display_name: "WC Chun", role: "admin" },
+    { email: "maya.iqbal@vsa.edu", display_name: "Maya Iqbal", role: "student", year: "Y9", class: "9D-DT", active: true },
+    { email: "ethan.lau@vsa.edu", display_name: "Ethan Lau", role: "student", year: "Y9", class: "9D-DT", active: true },
+    { email: "grace.liu@vsa.edu", display_name: "Grace Liu", role: "student", year: "Y9", class: "9D-DT", active: true },
+    { email: "alia.chen@vsa.edu", display_name: "Alia Chen", role: "student", year: "Y9", class: "9D-DT", active: true },
+    { email: "noah.park@vsa.edu", display_name: "Noah Park", role: "student", year: "Y9", class: "9D-DT", active: true },
+    { email: "eva.wong@vsa.edu", display_name: "Eva Wong", role: "student", year: "Y9", class: "9D-DT", active: true },
+    { email: "jordan.mwangi@vsa.edu", display_name: "Jordan Mwangi", role: "student", year: "Y10", class: "10A-DT", active: true },
+    { email: "zoe.nakamura@vsa.edu", display_name: "Zoe Nakamura", role: "student", year: "Y10", class: "10A-DT", active: true },
+    { email: "arjun.nair@vsa.edu", display_name: "Arjun Nair", role: "student", year: "Y10", class: "10A-DT", active: true },
+    { email: "kiko.alvarez@vsa.edu", display_name: "Kiko Alvarez", role: "student", year: "Y10", class: "10A-DT", active: true },
+    { email: "leo.batista@vsa.edu", display_name: "Leo Batista", role: "student", year: "Y10", class: "10A-DT", active: true },
+    { email: "priya.shah@vsa.edu", display_name: "Priya Shah", role: "student", year: "Y11", class: "11B-DT", active: true },
+    { email: "soren.andersen@vsa.edu", display_name: "Soren Andersen", role: "student", year: "Y11", class: "11B-DT", active: true },
+    { email: "omar.aziz@vsa.edu", display_name: "Omar Aziz", role: "student", year: "Y11", class: "11B-DT", active: true },
+    { email: "theo.lind@vsa.edu", display_name: "Theo Lind", role: "student", year: "Y12", class: "12-DT", active: true },
+    { email: "chloe.martins@vsa.edu", display_name: "Chloe Martins", role: "student", year: "Y12", class: "12-DT", active: true },
+    { email: "sara.cheung@vsa.edu", display_name: "Sara Cheung", role: "student", year: "Y12", class: "12-DT", active: true },
+    { email: "hannah.kovacs@vsa.edu", display_name: "Hannah Kovacs", role: "student", year: "Y8", class: "8C-DT", active: true },
+    { email: "mila.costa@vsa.edu", display_name: "Mila Costa", role: "student", year: "Y8", class: "8C-DT", active: true },
+    { email: "ben.yamada@vsa.edu", display_name: "Ben Yamada", role: "student", year: "Y8", class: "8C-DT", active: true },
+    { email: "ruby.patel@vsa.edu", display_name: "Ruby Patel", role: "student", year: "Y7", class: "7B-DT", active: true },
+    { email: "daniel.kim@vsa.edu", display_name: "Daniel Kim", role: "student", year: "Y7", class: "7B-DT", active: true },
+    { email: "luca.ferreira@vsa.edu", display_name: "Luca Ferreira", role: "student", year: "Y6", class: "6A-DT", active: true },
+    { email: "ava.leung@vsa.edu", display_name: "Ava Leung", role: "student", year: "Y6", class: "6A-DT", active: true },
+    { email: "mr.okafor@vsa.edu", display_name: "Mr Okafor", role: "technician", year: "", class: "", active: true },
+    { email: "ms.tan@vsa.edu", display_name: "Ms Tan", role: "technician", year: "", class: "", active: true },
+    { email: "ms.ng@vsa.edu", display_name: "Ms Ng", role: "teacher", year: "", class: "9D-DT", active: true },
+    { email: "mr.chan@vsa.edu", display_name: "Mr Chan", role: "teacher", year: "", class: "10A-DT", active: true },
+    { email: "ms.ellis@vsa.edu", display_name: "Ms Ellis", role: "teacher", year: "", class: "11B-DT", active: true },
+    { email: "mr.ho@vsa.edu", display_name: "Mr Ho", role: "teacher", year: "", class: "12-DT", active: true },
+    { email: "ms.reyes@vsa.edu", display_name: "Ms Reyes", role: "teacher", year: "", class: "8C-DT", active: true },
+    { email: "ms.patel@vsa.edu", display_name: "Ms Patel", role: "teacher", year: "", class: "7B-DT", active: true },
+    { email: "ms.wong@vsa.edu", display_name: "Ms Wong", role: "teacher", year: "", class: "6A-DT", active: true },
+    { email: "wcchun@vsa.edu", display_name: "WC Chun", role: "admin", year: "", class: "", active: true },
+    { email: "ops.coordinator@vsa.edu", display_name: "Ops Coordinator", role: "admin", year: "", class: "", active: true },
   ];
+
+  const DEMO_STORAGE = {
+    spreadsheetId: "1VSAFabricationDemoWorkbook2026Q2",
+    driveFolderId: "1VSAFabricationUploadsDemo2026Q2",
+    driveLayout: "/DT Fabrication Dashboard/2026-04/{student_email}/{job_id}/",
+  };
 
   // Runtime flags
   let DEMO_MODE = IN_BROWSER && window.__DT_DEMO_MODE === true;
@@ -73,7 +108,14 @@
   // "Open file" links work for all historical rows without a sheet migration.
   function driveViewUrl_(id) {
     if (!id) return null;
+    if (/^demo[-_]/i.test(String(id))) return null;
     return "https://drive.google.com/file/d/" + id + "/view";
+  }
+
+  function mergeAuditEntries_(localEntries, seededEntries) {
+    return [...(localEntries || []), ...(seededEntries || [])]
+      .slice()
+      .sort((a, b) => Date.parse(b.ts || 0) - Date.parse(a.ts || 0));
   }
 
   function normalizeJob(j) {
@@ -97,6 +139,7 @@
       dueBack:    j.dueBack    != null ? j.dueBack     : (j.due_back        || null),
       // Queue position shown in StudentHome pipeline
       queuePos:   j.queuePos   != null ? j.queuePos    : (j.queue_pos       || null),
+      queueTotal: j.queueTotal != null ? j.queueTotal  : (j.queue_total     || null),
       // issues must always be an array
       issues: Array.isArray(j.issues) ? j.issues : [],
       // File links — always usable even for pre-v44 rows
@@ -112,12 +155,15 @@
     createJob: (payload) => {
       if (DEMO_MODE) return Promise.resolve({ ...payload, id: "J-DEMO", state: "submitted", demo: true });
       const id = `J-${nextIdCounter++}`;
+      const nowIso = new Date().toISOString();
       const job = {
         id,
         state: "submitted",
         issues: [],
         note: "",
         submitted: new Date().toLocaleString("en-GB", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
+        submitted_at: nowIso,
+        updated_at: nowIso,
         ...payload,
       };
       store = [...store, job];
@@ -156,22 +202,28 @@
     },
     listAudit: () => {
       const local = window.Audit?.read() || [];
-      return Promise.resolve(local.length ? local : DEMO_AUDIT);
+      return Promise.resolve(mergeAuditEntries_(local, DEMO_AUDIT));
     },
     listUsers: () => Promise.resolve(DEMO_USERS),
-    opsContext: () => Promise.resolve({
-      actor: window.__DT_ACTOR || "anonymous@public",
-      role: window.__DT_ROLE || "technician",
-      demoMode: true,
-      storage: {
-        spreadsheetUrl: null,
-        jobsSheet: { name: "Jobs", url: null, rows: store.length, headers: 23 },
-        auditSheet: { name: "Audit", url: null, rows: DEMO_AUDIT.length, headers: 7 },
-        usersSheet: { name: "Users", url: null, rows: DEMO_USERS.length, headers: 6 },
-        driveRootUrl: null,
-        driveFolderId: null,
-      },
-    }),
+    opsContext: () => {
+      const local = window.Audit?.read() || [];
+      const mergedAudit = mergeAuditEntries_(local, DEMO_AUDIT);
+      return Promise.resolve({
+        actor: window.__DT_ACTOR || "anonymous@public",
+        role: window.__DT_ROLE || "technician",
+        demoMode: true,
+        storage: {
+          spreadsheetUrl: null,
+          spreadsheetId: DEMO_STORAGE.spreadsheetId,
+          jobsSheet: { name: "Jobs", url: null, rows: store.length, headers: 23 },
+          auditSheet: { name: "Audit", url: null, rows: mergedAudit.length, headers: 7 },
+          usersSheet: { name: "Users", url: null, rows: DEMO_USERS.length, headers: 6 },
+          driveRootUrl: null,
+          driveFolderId: DEMO_STORAGE.driveFolderId,
+          driveLayout: DEMO_STORAGE.driveLayout,
+        },
+      });
+    },
   };
 
   // ── apps-script implementation ──

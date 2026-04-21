@@ -134,6 +134,19 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit }) => {
                 body="Issue codes translated into student-facing explanations. Technician reviewed before sending." last />
             </Card>
           </div>
+
+          {job.teacher_follow_up && (
+            <div style={{ marginTop: 20 }}>
+              <div className="small-caps" style={{ marginBottom: 10 }}>Teacher follow-up</div>
+              <Card padding={16} style={{ background: "linear-gradient(135deg, rgba(241,231,210,.72), rgba(255,255,255,.96))" }}>
+                <div style={{ fontSize: 18, fontFamily: "var(--font-serif)", color: "var(--ink-800)", marginBottom: 4 }}>
+                  {job.teacher_follow_up.teacher}
+                </div>
+                <div style={{ fontSize: 12.5, color: "var(--ink-500)", marginBottom: 10 }}>{job.teacher_follow_up.when}</div>
+                <div style={{ fontSize: 14, lineHeight: 1.65, color: "var(--ink-700)" }}>{job.teacher_follow_up.note}</div>
+              </Card>
+            </div>
+          )}
         </div>
 
         {/* Coaching side */}
@@ -344,8 +357,10 @@ const FilePreviewCanvas = ({ issues, openIssue, onPickIssue, job }) => {
     LC_KERF_NOT_ACCOUNTED:   { x: 0.78, y: 0.40 },
     LC_FILENAME_UNCLEAR:     { x: 0.50, y: 0.92 },
     LC_NOT_VECTOR_ONLY:      { x: 0.38, y: 0.52 },
+    LC_OPEN_PATHS:           { x: 0.74, y: 0.28 },
     P3_NON_MANIFOLD:         { x: 0.45, y: 0.50 },
     P3_MISSING_DIMENSIONS:   { x: 0.85, y: 0.12 },
+    P3_THIN_WALLS:           { x: 0.58, y: 0.66 },
   };
   const LABELS = "ABCDEFGHIJKLMNOP";
   const pins = {};
@@ -395,7 +410,9 @@ const FilePreviewCanvas = ({ issues, openIssue, onPickIssue, job }) => {
             </defs>
           </g>
           <rect x="40" y="40" width="320" height="220" stroke="var(--s-needs-fix)" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
-          <text x="44" y="36" fontSize="10" fill="var(--s-needs-fix)" fontFamily="var(--font-mono)">Preview not available — see issue cards below</text>
+          <text x="44" y="36" fontSize="10" fill="var(--s-needs-fix)" fontFamily="var(--font-mono)">
+            {job.preview_label || "Preview not available — see issue cards below"}
+          </text>
         </svg>
       )}
 

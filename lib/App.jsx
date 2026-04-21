@@ -213,7 +213,16 @@ const App = () => {
 };
 
 // ---- Judge / demo landing — AIREA Stream 1 narrative ----
-const JudgeLanding = ({ jobs, onJumpTo, onOpenAsk }) => (
+const JudgeLanding = ({ jobs, onJumpTo, onOpenAsk }) => {
+  const specialRequestJobs = jobs.filter(j => j.pathway === "special").length;
+  const showcaseStats = [
+    { label: "demo jobs", value: String(jobs.length) },
+    { label: "classes represented", value: String(new Set(jobs.map(j => j.class).filter(Boolean)).size) },
+    { label: "special requests", value: String(specialRequestJobs) },
+    { label: "on machine now", value: String(jobs.filter(j => j.state === "in_production").length) },
+  ];
+
+  return (
   <div style={{ maxWidth: 1200, margin: "0 auto", padding: "32px 32px 80px" }}>
     {/* Hero */}
     <div style={{ marginBottom: 36 }}>
@@ -231,10 +240,13 @@ const JudgeLanding = ({ jobs, onJumpTo, onOpenAsk }) => (
         structured issue codes, AI-paraphrased explanations, named learning outcomes by year group, and a human
         always on the decision.
       </p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10, maxWidth: 760, marginTop: 18 }}>
+        {showcaseStats.map(stat => <ShowcaseStat key={stat.label} {...stat} />)}
+      </div>
     </div>
 
     {/* Three pillars */}
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, marginBottom: 36 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16, marginBottom: 36 }}>
       <Pillar kicker="Pedagogy" title="Every rejection names a learning outcome"
         body="Issue codes map to Y6–Y12 curriculum goals: design-for-manufacture, file hygiene, iteration literacy, self-advocacy. A 'LC_KERF_NOT_ACCOUNTED' isn't a failure — it's Y9 learning design constraints, on schedule." />
       <Pillar kicker="Equity" title="The quiet student gets the same answer as the confident one"
@@ -245,8 +257,8 @@ const JudgeLanding = ({ jobs, onJumpTo, onOpenAsk }) => (
 
     {/* Demo paths */}
     <div style={{ background: "var(--ink-0)", border: "var(--border)", borderRadius: "var(--radius-lg)", padding: 24, marginBottom: 36 }}>
-      <div className="small-caps" style={{ marginBottom: 14 }}>Three ways to judge this</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+      <div className="small-caps" style={{ marginBottom: 14 }}>Three ways to experience it</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
         <DemoPath num="01" title="The coaching moment"
           body="Maya (Y9) gets four structured issues back. Watch how the technician's dry diagnosis becomes a Y9-readable explanation, with a templated fix checklist."
           action="Open 'Needs Fix'"
@@ -263,7 +275,7 @@ const JudgeLanding = ({ jobs, onJumpTo, onOpenAsk }) => (
     </div>
 
     {/* Stream 1 rubric map + AI map */}
-    <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr", gap: 28 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 28 }}>
       <div>
         <div className="small-caps" style={{ marginBottom: 10 }}>How v2 answers the Stream 1 brief</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 0, border: "var(--border)", borderRadius: "var(--radius)" }}>
@@ -302,13 +314,24 @@ const JudgeLanding = ({ jobs, onJumpTo, onOpenAsk }) => (
       </div>
     </div>
   </div>
-);
+  </div>
+  );
+};
 
 const Pillar = ({ kicker, title, body }) => (
   <div style={{ background: "var(--ink-0)", border: "var(--border)", borderRadius: "var(--radius-lg)", padding: 22 }}>
     <div className="small-caps" style={{ marginBottom: 8, color: "var(--ai-ink)" }}>{kicker}</div>
     <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: -0.3, lineHeight: 1.25, marginBottom: 10, fontFamily: "var(--font-serif)" }}>{title}</div>
     <div style={{ fontSize: 13, lineHeight: 1.55, color: "var(--ink-600)" }}>{body}</div>
+  </div>
+);
+
+const ShowcaseStat = ({ label, value }) => (
+  <div style={{ background: "var(--ink-0)", border: "var(--border)", borderRadius: 12, padding: "12px 14px" }}>
+    <div style={{ fontSize: 10.5, letterSpacing: ".11em", textTransform: "uppercase", color: "var(--ink-500)", marginBottom: 4 }}>
+      {label}
+    </div>
+    <div style={{ fontSize: 26, lineHeight: 1, fontFamily: "var(--font-serif)", color: "var(--ink-800)" }}>{value}</div>
   </div>
 );
 
@@ -385,7 +408,7 @@ const TweaksPanel = ({ tweaks, setTweak, onClose }) => (
     </div>
     <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 14 }}>
       <TweakSelect label="Role" value={tweaks.role} onChange={v => setTweak("role", v)}
-        options={[["student","Student"],["teacher","Teacher"],["technician","Technician"],["demo","Judge view"]]} />
+        options={[["student","Student"],["teacher","Teacher"],["technician","Technician"],["admin","Admin"],["demo","Overview"]]} />
       <TweakSelect label="Student year group" value={tweaks.year} onChange={v => setTweak("year", v)}
         options={Object.keys(YEAR_RULES).map(y => [y, y])} />
       <TweakSelect label="Demo job state" value={tweaks.demoJobState} onChange={v => setTweak("demoJobState", v)}
