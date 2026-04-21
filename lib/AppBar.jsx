@@ -2,11 +2,11 @@
 
 const AppBar = ({ role, setRole, onOpenAsk, demoState, setDemoState, genaiLevel, setGenaiLevel, year, setYear, actor, demoMode, isAdmin }) => {
   const roleOpts = [
-    { value: "student",    label: "Student",    icon: "user" },
-    { value: "teacher",    label: "Teacher",    icon: "book" },
-    { value: "technician", label: "Technician", icon: "settings" },
-    { value: "admin",      label: "Admin",      icon: "settings" },
-    { value: "demo",       label: "Judge view", icon: "eye" },
+    { value: "student",    label: "Student",     icon: "user" },
+    { value: "teacher",    label: "Teacher",     icon: "book" },
+    { value: "technician", label: "Technician",  icon: "settings" },
+    { value: "admin",      label: "Admin",       icon: "settings" },
+    { value: "demo",       label: "Overview",    icon: "eye" },
   ];
   // Show role switcher only for demo mode or admin users
   const showRoleSwitcher = demoMode || isAdmin;

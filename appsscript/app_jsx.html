@@ -15,15 +15,18 @@ const App = () => {
     // In production (Apps Script), __DT_ROLE is server-injected; honour it.
     const serverRole = (window.__DT_ROLE && !window.__DT_DEMO_MODE) ? window.__DT_ROLE : null;
     if (serverRole) return { ...TWEAKS, role: serverRole };
-    // In demo mode (competition / anonymous visitor) start at the Judge overview
-    // so all role views are reachable from the role switcher without extra navigation.
-    if (window.__DT_DEMO_MODE) return { ...TWEAKS, role: 'demo' };
+    // In demo mode (competition / anonymous visitor) start as a student so the
+    // landing feels like the real product. Presenters can switch POV via the top bar.
+    if (window.__DT_DEMO_MODE) return { ...TWEAKS, role: 'student' };
     return TWEAKS;
   });
   const [tweaksVisible, setTweaksVisible] = React.useState(false);
 
   // Persistence for current screen (so refresh doesn't lose place)
   const [screen, setScreen] = React.useState(() => {
+    // In demo mode always start fresh on home — presenters shouldn't inherit
+    // a stale detail screen from a previous session on the same browser.
+    if (window.__DT_DEMO_MODE) { localStorage.removeItem("vsa_dt_screen"); return { name: "home", jobId: null }; }
     try {
       const v = JSON.parse(localStorage.getItem("vsa_dt_screen"));
       // Guard against stale jobIds from earlier iterations.
