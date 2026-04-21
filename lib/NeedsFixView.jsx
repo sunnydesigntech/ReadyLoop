@@ -113,8 +113,6 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
 
   // Filter out codes not present in ISSUE_CODES to prevent crashes
   const issues = safeIssues.map(c => ISSUE_CODES[c]).filter(Boolean);
-  // Machine may be missing from MACHINES catalogue — use a safe fallback
-  const m = MACHINES[job.machine] || { name: job.machine || "Unknown machine", kind: "", bed: "—", files: [] };
 
   const totalSteps = issues.reduce((n, iss) => n + (Array.isArray(iss.fix) ? iss.fix.length : 0), 0);
   const doneSteps = Object.values(checked).filter(Boolean).length;
@@ -223,31 +221,29 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
         </div>
       </div>
 
-      {conceptLinks.length > 0 && (
-        <Card padding={18} style={{ marginBottom: 22, background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
-          <div className="small-caps" style={{ marginBottom: 8 }}>What this revision can teach you</div>
-          <div style={{ fontSize: 14, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 12, maxWidth: 780 }}>
-            This is not just a return slip. It is a guided practice round in the workshop knowledge behind your file.
-          </div>
-          {familyLinks.length > 0 && (
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-              {familyLinks.map(family => (
-                <span key={family} style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  padding: "6px 10px",
-                  borderRadius: 999,
-                  background: "var(--accent-soft)",
-                  color: "var(--accent-ink)",
-                  fontSize: 11.5,
-                  fontFamily: "var(--font-mono)",
-                }}>
-                  {family}
-                </span>
-              ))}
-            </div>
-          )}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <Card padding={18} style={{ marginBottom: 22, background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
+        <div className="small-caps" style={{ marginBottom: 8 }}>What happened on this page</div>
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5, color: "var(--ink-700)", lineHeight: 1.6, display: "grid", gap: 6 }}>
+          <li>This file came back as a coaching loop, not a grade.</li>
+          <li>Fix the first issue card before worrying about the whole page.</li>
+          <li>Save one short reflection after the fixes make sense, then re-upload.</li>
+        </ul>
+        {(familyLinks.length > 0 || conceptLinks.length > 0) && (
+          <div style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {familyLinks.map(family => (
+              <span key={family} style={{
+                display: "inline-flex",
+                alignItems: "center",
+                padding: "6px 10px",
+                borderRadius: 999,
+                background: "var(--accent-soft)",
+                color: "var(--accent-ink)",
+                fontSize: 11.5,
+                fontFamily: "var(--font-mono)",
+              }}>
+                {family}
+              </span>
+            ))}
             {conceptLinks.map(concept => (
               <span key={concept} style={{
                 display: "inline-flex",
@@ -263,8 +259,8 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
               </span>
             ))}
           </div>
-        </Card>
-      )}
+        )}
+      </Card>
 
       <div style={{ marginBottom: 22 }}>
         <div className="small-caps" style={{ marginBottom: 10 }}>Move through it in order</div>
@@ -279,14 +275,77 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
         </div>
       </div>
 
-      {/* Main two-column: left = file preview w/ annotations, right = coaching cards */}
-      <div className="dt-needsfix-grid" style={{ display: "grid", gridTemplateColumns: "1.05fr 1.2fr", gap: 22 }}>
-        {/* File preview with pins */}
-        <div>
+      <div style={{ marginBottom: 22 }}>
+        <div className="small-caps" style={{ marginBottom: 10 }}>What to fix first</div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {issues.map((issue, idx) => (
+            <button
+              key={issue.code}
+              onClick={() => setOpenIssue(issue.code)}
+              style={{
+                padding: "8px 10px",
+                borderRadius: 999,
+                border: openIssue === issue.code ? "1px solid var(--s-needs-fix)" : "1px solid var(--ink-150)",
+                background: openIssue === issue.code ? "var(--s-needs-fix-bg)" : "var(--ink-0)",
+                color: openIssue === issue.code ? "var(--s-needs-fix)" : "var(--ink-700)",
+                fontSize: 11.5,
+                fontFamily: "var(--font-mono)",
+                cursor: "pointer",
+              }}
+            >
+              {idx + 1}. {issue.title}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ marginBottom: 24 }}>
+        <div className="small-caps" style={{ marginBottom: 10 }}>How to fix it</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {issues.length === 0 && (
+            <div style={{ fontSize: 13.5, color: "var(--ink-500)", padding: "10px 0" }}>
+              No issue details recorded — check with your reviewer.
+            </div>
+          )}
+          {issues.map((iss, idx) => (
+            <IssueCard key={iss.code} issue={iss} idx={idx + 1}
+              open={openIssue === iss.code}
+              onToggle={() => setOpenIssue(openIssue === iss.code ? null : iss.code)}
+              checked={checked} setChecked={setChecked}
+              reviewerNote={idx === 0 ? job.note : null}
+              reviewerName={job.reviewer}
+              jobTitle={job.title}
+              clinicEmail={clinicEmail}
+              clinicSubject={clinicSubject}
+              clinicBody={clinicBody}
+              onOpenAsk={onOpenAsk}
+            />
+          ))}
+        </div>
+      </div>
+
+      <details style={{
+        marginBottom: 24,
+        border: "1px solid var(--ink-150)",
+        borderRadius: "var(--radius-lg)",
+        background: "var(--ink-0)",
+        overflow: "hidden",
+      }}>
+        <summary style={{
+          cursor: "pointer",
+          padding: "14px 18px",
+          fontSize: 13.5,
+          fontWeight: 600,
+          color: "var(--ink-800)",
+          background: "var(--ink-50)",
+        }}>
+          See your submitted file and revision timeline
+        </summary>
+        <div style={{ padding: 18 }}>
           <div className="small-caps" style={{ marginBottom: 10 }}>Your submitted file</div>
           <Card padding={0} style={{ overflow: "hidden" }}>
             <FilePreviewCanvas issues={issues} issuePins={job.issuePins} openIssue={openIssue} onPickIssue={setOpenIssue} job={job} />
-            <div style={{ padding: "10px 14px", borderTop: "var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ padding: "10px 14px", borderTop: "var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
               <div className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>
                 {job.file_name || job.title || "Submitted file"}
                 {job.file_size_kb ? ` · ${job.file_size_kb} KB` : ""}
@@ -307,8 +366,7 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
             </div>
           </Card>
 
-          {/* Revision timeline — built from real job fields */}
-          <div style={{ marginTop: 20 }}>
+          <div style={{ marginTop: 18 }}>
             <div className="small-caps" style={{ marginBottom: 10, display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <span>Revision timeline</span>
               <span style={{ textTransform: "none", letterSpacing: 0, color: "var(--ink-400)", fontSize: 10 }}>
@@ -340,134 +398,124 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
               )}
             </Card>
           </div>
-
-          <div style={{ marginTop: 20 }}>
-            <div className="small-caps" style={{ marginBottom: 10 }}>Reflect before you resubmit</div>
-            <Card padding={18} style={{ background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
-              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
-                <div style={{ flex: 1, minWidth: 220 }}>
-                  <div style={{ fontSize: 14, color: "var(--ink-600)", lineHeight: 1.6 }}>
-                    Save a short note about what changed and what you learned. This keeps the revision loop educational, not just corrective.
-                  </div>
-                  {!showReflection && (
-                    <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--ink-500)", lineHeight: 1.55 }}>
-                      {reflectionHasContent
-                        ? `Saved focus: ${reflection.conceptLearned || reflection.whatChanged || "Reflection recorded for this job."}`
-                        : "Open the prompts when you are ready to explain the change in your own words."}
-                    </div>
-                  )}
-                </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={showReflection ? "chevron-down" : "chevron-right"}
-                  onClick={() => setShowReflection(!showReflection)}
-                >
-                  {showReflection ? "Hide prompts" : "Open prompts"}
-                </Button>
-              </div>
-              {showReflection && (
-                <div style={{ display: "grid", gap: 12 }}>
-                  {reflectionFields.map(field => (
-                    <ReflectionPromptField
-                      key={field.id}
-                      field={field}
-                      value={reflection?.[field.id] || ""}
-                      onChange={(nextValue) => setReflection(current => ({ ...current, [field.id]: nextValue }))}
-                    />
-                  ))}
-                </div>
-              )}
-              {reflectionMessage && (
-                <div style={{ fontSize: 12.5, color: reflectionMessage.includes("saved") ? "var(--accent-ink)" : "var(--s-needs-fix)", marginTop: 12 }}>
-                  {reflectionMessage}
-                </div>
-              )}
-              <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <Button
-                  size="sm"
-                  variant="default"
-                  icon="check"
-                  onClick={handleSaveReflection}
-                  disabled={!reflectionHasContent || (!reflectionDirty && !!reflection.updated_at) || reflectionSaving}
-                >
-                  {reflectionSaving ? "Saving reflection..." : "Save reflection"}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon="sparkles"
-                  onClick={() => onOpenAsk && onOpenAsk(`Help me explain what I changed in ${job.title}. I changed: ${reflection.whatChanged || ""}. The concept I learned is: ${reflection.conceptLearned || ""}.`)}
-                  style={{ color: "var(--ai-ink)" }}
-                >
-                  Ask for help phrasing it
-                </Button>
-              </div>
-            </Card>
-          </div>
-
-          {job.teacher_follow_up && (
-            <div style={{ marginTop: 20 }}>
-              <div className="small-caps" style={{ marginBottom: 10 }}>Teacher follow-up</div>
-              <Card padding={16} style={{ background: "linear-gradient(135deg, rgba(241,231,210,.72), rgba(255,255,255,.96))" }}>
-                <div style={{ fontSize: 18, fontFamily: "var(--font-serif)", color: "var(--ink-800)", marginBottom: 4 }}>
-                  {job.teacher_follow_up.teacher}
-                </div>
-                <div style={{ fontSize: 12.5, color: "var(--ink-500)", marginBottom: 10 }}>{job.teacher_follow_up.when}</div>
-                <div style={{ fontSize: 14, lineHeight: 1.65, color: "var(--ink-700)" }}>{job.teacher_follow_up.note}</div>
-              </Card>
-            </div>
-          )}
         </div>
+      </details>
 
-        {/* Coaching side */}
-        <div>
-          <div className="small-caps" style={{ marginBottom: 10 }}>Learning cards</div>
-
-          {/* Issue tabs */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {issues.length === 0 && (
-              <div style={{ fontSize: 13.5, color: "var(--ink-500)", padding: "10px 0" }}>
-                No issue details recorded — check with your reviewer.
+      <div style={{ marginBottom: 24 }}>
+        <div className="small-caps" style={{ marginBottom: 10 }}>What you learned</div>
+        <Card padding={18} style={{ background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
+            <div style={{ flex: 1, minWidth: 220 }}>
+              <div style={{ fontSize: 14, color: "var(--ink-600)", lineHeight: 1.6 }}>
+                Save a short note about what changed and what you learned. Reflection comes after the fix, not before it.
               </div>
-            )}
-            {issues.map((iss, idx) => (
-              <IssueCard key={iss.code} issue={iss} idx={idx + 1}
-                open={openIssue === iss.code}
-                onToggle={() => setOpenIssue(openIssue === iss.code ? null : iss.code)}
-                checked={checked} setChecked={setChecked}
-                reviewerNote={idx === 0 ? job.note : null}
-                reviewerName={job.reviewer}
-                jobTitle={job.title}
-                clinicEmail={clinicEmail}
-                clinicSubject={clinicSubject}
-                clinicBody={clinicBody}
-                onOpenAsk={onOpenAsk}
-              />
-            ))}
-          </div>
-
-          {/* Resubmit CTA */}
-          <div style={{
-            marginTop: 24, padding: 18,
-            border: "2px dashed var(--ink-200)", borderRadius: "var(--radius-lg)",
-            background: "var(--ink-0)",
-            display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16,
-          }}>
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 2 }}>
-                {pct === 100 ? "All done — ready to resubmit" : `${totalSteps - doneSteps} steps to go`}
-              </div>
-              <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>
-                Upload the next version once you can explain each concept in your own words.
-              </div>
+              {!showReflection && (
+                <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--ink-500)", lineHeight: 1.55 }}>
+                  {reflectionHasContent
+                    ? `Saved focus: ${reflection.conceptLearned || reflection.whatChanged || "Reflection recorded for this job."}`
+                    : "Open the prompts when you are ready to explain the change in your own words."}
+                </div>
+              )}
             </div>
-            <Button variant="primary" icon="upload" disabled={pct < 100}
-              onClick={pct >= 100 && onResubmit ? onResubmit : undefined}>
-              Upload revised version
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={showReflection ? "chevron-down" : "chevron-right"}
+              onClick={() => setShowReflection(!showReflection)}
+            >
+              {showReflection ? "Hide prompts" : "Open prompts"}
             </Button>
           </div>
+          {showReflection && (
+            <div style={{ display: "grid", gap: 12 }}>
+              {reflectionFields.map(field => (
+                <ReflectionPromptField
+                  key={field.id}
+                  field={field}
+                  value={reflection?.[field.id] || ""}
+                  onChange={(nextValue) => setReflection(current => ({ ...current, [field.id]: nextValue }))}
+                />
+              ))}
+            </div>
+          )}
+          {reflectionMessage && (
+            <div style={{ fontSize: 12.5, color: reflectionMessage.includes("saved") ? "var(--accent-ink)" : "var(--s-needs-fix)", marginTop: 12 }}>
+              {reflectionMessage}
+            </div>
+          )}
+          <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <Button
+              size="sm"
+              variant="default"
+              icon="check"
+              onClick={handleSaveReflection}
+              disabled={!reflectionHasContent || (!reflectionDirty && !!reflection.updated_at) || reflectionSaving}
+            >
+              {reflectionSaving ? "Saving reflection..." : "Save reflection"}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon="sparkles"
+              onClick={() => onOpenAsk && onOpenAsk(`Help me explain what I changed in ${job.title}. I changed: ${reflection.whatChanged || ""}. The concept I learned is: ${reflection.conceptLearned || ""}.`)}
+              style={{ color: "var(--ai-ink)" }}
+            >
+              Ask for help phrasing it
+            </Button>
+          </div>
+        </Card>
+      </div>
+
+      {job.teacher_follow_up && (
+        <details style={{
+          marginBottom: 24,
+          border: "1px solid var(--ink-150)",
+          borderRadius: "var(--radius-lg)",
+          background: "var(--ink-0)",
+          overflow: "hidden",
+        }}>
+          <summary style={{
+            cursor: "pointer",
+            padding: "14px 18px",
+            fontSize: 13.5,
+            fontWeight: 600,
+            color: "var(--ink-800)",
+            background: "var(--ink-50)",
+          }}>
+            See teacher follow-up
+          </summary>
+          <div style={{ padding: 18 }}>
+            <Card padding={16} style={{ background: "linear-gradient(135deg, rgba(241,231,210,.72), rgba(255,255,255,.96))" }}>
+              <div style={{ fontSize: 18, fontFamily: "var(--font-serif)", color: "var(--ink-800)", marginBottom: 4 }}>
+                {job.teacher_follow_up.teacher}
+              </div>
+              <div style={{ fontSize: 12.5, color: "var(--ink-500)", marginBottom: 10 }}>{job.teacher_follow_up.when}</div>
+              <div style={{ fontSize: 14, lineHeight: 1.65, color: "var(--ink-700)" }}>{job.teacher_follow_up.note}</div>
+            </Card>
+          </div>
+        </details>
+      )}
+
+      <div style={{
+        padding: 18,
+        border: "2px dashed var(--ink-200)",
+        borderRadius: "var(--radius-lg)",
+        background: "var(--ink-0)",
+        display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16,
+        flexWrap: "wrap",
+      }}>
+        <div>
+          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 2 }}>
+            {pct === 100 ? "All done — ready to resubmit" : `${totalSteps - doneSteps} steps to go`}
+          </div>
+          <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>
+            Re-upload only after the checklist makes sense in your own words.
+          </div>
         </div>
+        <Button variant="primary" icon="upload" disabled={pct < 100}
+          onClick={pct >= 100 && onResubmit ? onResubmit : undefined}>
+          Upload revised version
+        </Button>
       </div>
     </div>
   );

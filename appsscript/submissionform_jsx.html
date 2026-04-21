@@ -14,6 +14,9 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
   const [submitError, setSubmitError] = React.useState(null);
   const [sharingWarning, setSharingWarning] = React.useState(false);
   const [coachPanel, setCoachPanel] = React.useState("why");
+  const [showWhyDetails, setShowWhyDetails] = React.useState(false);
+  const [showAllCoachChecks, setShowAllCoachChecks] = React.useState(false);
+  const [showMoreMistakes, setShowMoreMistakes] = React.useState(false);
 
   const rules = YEAR_RULES[year] || YEAR_RULES.Y9;
   const selectedMachine = machine ? MACHINES[machine] : null;
@@ -22,6 +25,24 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
   const coach = window.derivePreSubmissionCoach_
     ? window.derivePreSubmissionCoach_(year, machine, pathway)
     : { headline: "Learn before you submit", checks: [], commonMistakes: [] };
+  const visibleChecks = showAllCoachChecks ? (coach.checks || []) : (coach.checks || []).slice(0, 3);
+  const visibleMistakes = showMoreMistakes ? (coach.commonMistakes || []) : (coach.commonMistakes || []).slice(0, 2);
+  const whyBullets = selectedMachine
+    ? isLaser
+      ? [
+          `Stay within the ${rules.laser_max} curriculum cap for ${year}.`,
+          "Vector paths matter more than how the preview looks on screen.",
+          "Smaller, cleaner files cut faster and are easier to review safely.",
+        ]
+      : [
+          `Stay within the ${rules.print_max} curriculum cap for ${year}.`,
+          "Printability matters more than surface appearance alone.",
+          "Long prints and fragile geometry become workshop problems, not only slicer problems.",
+        ]
+    : [
+        "Pick the machine first so the coach can show the right checks.",
+        "The page will then narrow the file rules and common mistakes for that workflow.",
+      ];
 
   // Allowed machines by pathway
   const allowedMachines = pathway === "dt"
@@ -104,6 +125,18 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
       <div style={{ fontSize: 14, color: "var(--ink-500)", marginBottom: 24 }}>
         This starts a feedback loop. Rules appear live so you can understand the constraint before a human review happens.
       </div>
+
+      <Card padding={16} style={{ marginBottom: 22, background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
+        <div className="small-caps" style={{ marginBottom: 8, color: "var(--accent-ink)" }}>Learn before you submit</div>
+        <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 10 }}>
+          Use this page in three short passes, not all at once.
+        </div>
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.6, display: "grid", gap: 6 }}>
+          <li>Pick the right machine and material.</li>
+          <li>Run the pre-submit coach checks for that workflow.</li>
+          <li>Upload only when you understand what you checked.</li>
+        </ul>
+      </Card>
 
       {/* Pathway */}
       <div style={{ marginBottom: 20 }}>
@@ -263,8 +296,8 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
               <span className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>{year}</span>
             </div>
             <div style={{ padding: 18 }}>
-              <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 12 }}>
-                Pick one view: understand the rule, run a calm self-check, or look for the mistake most students miss.
+              <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 12 }}>
+                Read this in order: see the rule, run the short checks, then open deeper explanation only if you need it.
               </div>
               <RuleRow
                 label="Size limit"
@@ -299,35 +332,46 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
 
               {coachPanel === "why" && (
                 <>
-                  {selectedMachine ? (
+                  <div style={{
+                    padding: "12px 14px",
+                    borderRadius: 10,
+                    background: "var(--ink-50)",
+                    border: "1px solid var(--ink-150)",
+                    marginBottom: 14,
+                  }}>
+                    <div className="small-caps" style={{ marginBottom: 6 }}>Why this rule exists</div>
+                    <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55, display: "grid", gap: 6 }}>
+                      {whyBullets.map(point => <li key={point}>{point}</li>)}
+                    </ul>
+                  </div>
+                  <div style={{ marginBottom: 14 }}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={showWhyDetails ? "chevron-down" : "chevron-right"}
+                      onClick={() => setShowWhyDetails(!showWhyDetails)}
+                    >
+                      {showWhyDetails ? "Hide deeper explanation" : "Show deeper explanation"}
+                    </Button>
+                  </div>
+                  {showWhyDetails && selectedMachine && (
                     <AIExplainer label={`why this ${selectedMachine.kind.toLowerCase()} has that limit`} style={{ marginBottom: 14 }}>
                       {isLaser
                         ? <>The <strong>{selectedMachine.name}</strong> actually has a {selectedMachine.bed} bed, but your year group is capped at <strong>{rules.laser_max}</strong>. That is a teaching choice, not a hardware problem. Smaller pieces cut faster, waste less material, and let you practise the right workshop habits first.</>
                         : <>The <strong>{selectedMachine.name}</strong> prints up to {selectedMachine.bed}, but your year is capped at <strong>{rules.print_max}</strong>. That keeps prints realistic for a school workflow instead of turning one model into a multi-day machine block.</>
                       }
                     </AIExplainer>
-                  ) : (
-                    <div style={{
-                      padding: "12px 14px",
-                      borderRadius: 10,
-                      background: "var(--ink-50)",
-                      border: "1px solid var(--ink-150)",
-                      fontSize: 12.5,
-                      color: "var(--ink-700)",
-                      lineHeight: 1.55,
-                      marginBottom: 14,
-                    }}>
-                      Choose a machine first. The coach will then explain the workshop limit in plain language for that exact process.
-                    </div>
                   )}
                   <div style={{ padding: "12px 14px", border: "1px dashed var(--ink-200)", borderRadius: "var(--radius)", background: "var(--ink-0)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
                       <Icon name="sparkles" size={14} style={{ color: "var(--ai-ink)" }} />
                       <span style={{ fontSize: 12, fontWeight: 500 }}>Need a concept check?</span>
                     </div>
-                    <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.5, marginBottom: 8 }}>
-                      Ask about vector vs raster, STL vs 3MF, year limits, or why a workshop rule exists before you submit.
-                    </div>
+                    <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.5, display: "grid", gap: 5, marginBottom: 8 }}>
+                      <li>vector vs raster</li>
+                      <li>STL vs 3MF</li>
+                      <li>why the workshop limit exists</li>
+                    </ul>
                     <Button size="sm" variant="default" icon="message" onClick={onOpenAsk}>Open learning guide</Button>
                   </div>
                 </>
@@ -337,7 +381,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                 <>
                   <div className="small-caps" style={{ marginBottom: 8 }}>{coach.headline}</div>
                   <div style={{ display: "grid", gap: 10 }}>
-                    {(coach.checks || []).map(check => (
+                    {visibleChecks.map(check => (
                       <div key={check.title} style={{
                         padding: "10px 12px",
                         borderRadius: 10,
@@ -345,13 +389,22 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                         border: "1px solid var(--ink-150)",
                       }}>
                         <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 4 }}>{check.title}</div>
-                        <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 8 }}>{check.body}</div>
+                        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, display: "grid", gap: 5, marginBottom: 8 }}>
+                          <li>{check.body}</li>
+                        </ul>
                         <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk(check.prompt)} style={{ color: "var(--ai-ink)" }}>
                           Open walkthrough
                         </Button>
                       </div>
                     ))}
                   </div>
+                  {(coach.checks || []).length > visibleChecks.length && (
+                    <div style={{ marginTop: 12 }}>
+                      <Button size="sm" variant="ghost" onClick={() => setShowAllCoachChecks(!showAllCoachChecks)}>
+                        {showAllCoachChecks ? "Show fewer checks" : `Show all ${(coach.checks || []).length} checks`}
+                      </Button>
+                    </div>
+                  )}
                 </>
               )}
 
@@ -359,7 +412,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                 <>
                   <div className="small-caps" style={{ marginBottom: 8 }}>Mistakes students often miss</div>
                   <div style={{ display: "grid", gap: 8 }}>
-                    {(coach.commonMistakes || []).map(item => (
+                    {visibleMistakes.map(item => (
                       <div key={item.code} style={{
                         padding: "10px 12px",
                         borderRadius: 10,
@@ -370,15 +423,23 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                           <div style={{ fontSize: 13.5, fontWeight: 600 }}>{item.title}</div>
                           <span className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)" }}>{item.code}</span>
                         </div>
-                        <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 8 }}>
-                          {item.summary}
-                        </div>
+                        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, display: "grid", gap: 5, marginBottom: 8 }}>
+                          <li>{item.summary}</li>
+                          {item.relatedChecks?.[0] && <li>{item.relatedChecks[0]}</li>}
+                        </ul>
                         <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk(item.askPrompt)} style={{ color: "var(--ai-ink)" }}>
                           Why this happens
                         </Button>
                       </div>
                     ))}
                   </div>
+                  {(coach.commonMistakes || []).length > visibleMistakes.length && (
+                    <div style={{ marginTop: 12 }}>
+                      <Button size="sm" variant="ghost" onClick={() => setShowMoreMistakes(!showMoreMistakes)}>
+                        {showMoreMistakes ? "Show fewer mistakes" : "Show more mistakes"}
+                      </Button>
+                    </div>
+                  )}
                 </>
               )}
             </div>
