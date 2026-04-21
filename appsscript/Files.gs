@@ -5,6 +5,9 @@
  */
 
 function Files_upload(base64, name, actor) {
+  if (!actor || actor === 'anonymous@public') {
+    throw new Error('You must be signed in to upload files.');
+  }
   var folderId = getConfig_('DRIVE_FOLDER_ID', '');
   if (!folderId) throw new Error('DRIVE_FOLDER_ID script property is not set.');
   var root = DriveApp.getFolderById(folderId);

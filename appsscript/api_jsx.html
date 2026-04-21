@@ -15,7 +15,7 @@
   const HAS_GSR = IN_BROWSER && typeof google !== "undefined" && google.script && google.script.run;
 
   // Local store (only used by the in-memory backend)
-  let store = IN_BROWSER && window.DEMO_JOBS ? window.DEMO_JOBS.slice() : [];
+  let store = IN_BROWSER && window.DEMO_JOBS ? window.DEMO_JOBS.slice().map(normalizeJob) : [];
   let nextIdCounter = 2051;
 
   // Runtime flags
@@ -25,6 +25,29 @@
   function setBackend(name) { BACKEND = name; }
   function setDemoMode(on) { DEMO_MODE = !!on; }
   function getMode() { return { backend: BACKEND, demo: DEMO_MODE }; }
+
+  // ── Job field normalizer ────────────────────────────────────────────────
+  // The Apps Script backend uses snake_case column names (submitted_at,
+  // reviewer_email, student_name, due_back, queue_pos).  The UI was originally
+  // written against demo fixtures that used camelCase/short names.
+  // This adaptor adds stable aliases so both demo and live data work everywhere.
+  function normalizeJob(j) {
+    if (!j) return null;
+    return Object.assign({}, j, {
+      // Date shown in queue rows / NeedsFixView — prefer the AS field, fall back to demo field
+      submitted:  j.submitted  != null ? j.submitted  : (j.submitted_at  || null),
+      // Reviewer display name in student-facing views
+      reviewer:   j.reviewer   != null ? j.reviewer   : (j.reviewer_email || null),
+      // Student display name in technician queue
+      student:    j.student    != null ? j.student     : (j.student_name   || null),
+      // Due-back date shown in NeedsFixView
+      dueBack:    j.dueBack    != null ? j.dueBack     : (j.due_back        || null),
+      // Queue position shown in StudentHome pipeline
+      queuePos:   j.queuePos   != null ? j.queuePos    : (j.queue_pos       || null),
+      // issues must always be an array
+      issues: Array.isArray(j.issues) ? j.issues : [],
+    });
+  }
 
   // ── in-memory implementation ──
   const mem = {
@@ -95,12 +118,12 @@
     });
   }
   const as = {
-    listJobs: () => gsr("listJobs"),
-    getJob: (id) => gsr("getJob", id),
-    createJob: (payload) => DEMO_MODE ? mem.createJob(payload) : gsr("createJob", payload),
+    listJobs: () => gsr("listJobs").then(jobs => (jobs || []).map(normalizeJob)),
+    getJob: (id) => gsr("getJob", id).then(normalizeJob),
+    createJob: (payload) => DEMO_MODE ? mem.createJob(payload) : gsr("createJob", payload).then(normalizeJob),
     updateJobState: (id, to, reason, actor) => DEMO_MODE
       ? mem.updateJobState(id, to, reason, actor)
-      : gsr("updateJobState", id, to, reason, actor),
+      : gsr("updateJobState", id, to, reason).then(normalizeJob),
     setIssues: (id, issues, actor) => DEMO_MODE ? mem.setIssues(id, issues, actor) : gsr("setIssues", id, issues, actor),
     setNote: (id, note, actor) => DEMO_MODE ? mem.setNote(id, note, actor) : gsr("setNote", id, note, actor),
     uploadFile: (base64, name) => DEMO_MODE ? mem.uploadFile(base64, name) : gsr("uploadFile", base64, name),

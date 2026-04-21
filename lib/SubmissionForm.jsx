@@ -6,7 +6,8 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
   const [material, setMaterial] = React.useState("");
   const [title, setTitle] = React.useState("");
   const [brief, setBrief] = React.useState("");
-  const [file, setFile] = React.useState(null);
+  const [file, setFile] = React.useState(null);           // { name, size, _base64 }
+  const [screenshotFile, setScreenshotFile] = React.useState(null); // 3D printer dimensions
   const [teacher, setTeacher] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [submitError, setSubmitError] = React.useState(null);
@@ -23,12 +24,21 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
     : Object.values(MACHINES);
 
   // Client-side submission guard — all required fields must be filled
-  const canSubmit = title.trim().length > 0 && machine && material && file;
+  const canSubmit = (
+    title.trim().length > 0 &&
+    machine &&
+    material &&
+    file &&
+    (pathway !== "special" || teacher.trim().length > 0) &&
+    (!isPrinter || screenshotFile)
+  );
   const missingFields = [
     !title.trim() && "project title",
     !machine && "machine",
     !material && "material",
     !file && "design file",
+    pathway === "special" && !teacher.trim() && "teacher / sponsor email",
+    isPrinter && !screenshotFile && "dimension screenshot",
   ].filter(Boolean);
 
   const handleSubmit = () => {
@@ -37,7 +47,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
     setSubmitError(null);
     setSharingWarning(false);
 
-    const doUploadAndCreate = (driveId, driveUrl, sharingFailed) => {
+    const doCreate = (driveId, driveUrl, sharingFailed, thumbDriveId) => {
       if (sharingFailed) setSharingWarning(true);
       const payload = {
         title: title.trim(),
@@ -45,9 +55,10 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
         machine,
         material,
         brief: brief.trim(),
-        teacher_email: teacher || null,
+        teacher_email: teacher.trim() || null,
         file_drive_id: driveId || null,
         file_url: driveUrl || null,
+        thumbnail_drive_id: thumbDriveId || null,
         year,
         student_name: window.__DT_ACTOR_NAME || null,
         student_email: window.__DT_ACTOR || null,
@@ -57,12 +68,22 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
         .catch(err => { setSubmitting(false); setSubmitError(String(err)); });
     };
 
+    const uploadScreenshot = (driveId, driveUrl, sharingFailed) => {
+      if (screenshotFile && screenshotFile._base64) {
+        API.uploadFile(screenshotFile._base64, screenshotFile.name)
+          .then(r => doCreate(driveId, driveUrl, sharingFailed || r.sharingFailed, r.driveId))
+          .catch(() => doCreate(driveId, driveUrl, sharingFailed, null));
+      } else {
+        doCreate(driveId, driveUrl, sharingFailed, null);
+      }
+    };
+
     if (file && file._base64) {
       API.uploadFile(file._base64, file.name)
-        .then(result => doUploadAndCreate(result.driveId, result.url, result.sharingFailed))
+        .then(result => uploadScreenshot(result.driveId, result.url, result.sharingFailed))
         .catch(err => { setSubmitting(false); setSubmitError("File upload failed: " + String(err)); });
     } else {
-      doUploadAndCreate(null, null, false);
+      uploadScreenshot(null, null, false);
     }
   };
 
@@ -191,7 +212,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
               <FieldLabel required hint="Show the X / Y / Z measurements from your modelling app">
                 Dimension screenshot
               </FieldLabel>
-              <FileDrop small label="Drop screenshot" />
+              <FileDrop small label="Drop screenshot (PNG/JPG)" onPick={setScreenshotFile} file={screenshotFile} accept="image/*" />
             </div>
           )}
 
@@ -311,26 +332,91 @@ const RuleRow = ({ label, value, dim }) => (
   </div>
 );
 
-const FileDrop = ({ onPick, file, machine, small, label }) => (
-  <div style={{
-    padding: small ? 14 : 24,
-    border: "1.5px dashed var(--ink-200)", borderRadius: "var(--radius)",
-    background: "var(--ink-50)",
-    display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
-    textAlign: "center",
-  }}>
-    <Icon name="upload" size={small ? 20 : 28} style={{ color: "var(--ink-400)" }} />
-    <div style={{ fontSize: 13, color: "var(--ink-700)" }}>
-      {file ? file : <>
-        <strong>{label || "Drop your file here"}</strong> or <span style={{ color: "var(--accent-ink)", textDecoration: "underline" }}>browse</span>
-      </>}
+const FileDrop = ({ onPick, file, machine, small, label, accept }) => {
+  const inputRef = React.useRef(null);
+  const [dragging, setDragging] = React.useState(false);
+  const [readError, setReadError] = React.useState(null);
+
+  const acceptTypes = accept || (machine ? machine.files.map(f => f.startsWith(".") ? f : `.${f}`).join(",") : "*");
+
+  const readFile = (f) => {
+    if (!f) return;
+    setReadError(null);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      // Strip the data-URL prefix to get raw base64
+      const dataUrl = e.target.result;
+      const base64 = dataUrl.split(",")[1] || dataUrl;
+      if (onPick) onPick({ name: f.name, size: f.size, type: f.type, _base64: base64 });
+    };
+    reader.onerror = () => setReadError("Could not read the file — try again.");
+    reader.readAsDataURL(f);
+  };
+
+  const onInputChange = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) readFile(f);
+    e.target.value = "";
+  };
+
+  const onDrop = (e) => {
+    e.preventDefault();
+    setDragging(false);
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) readFile(f);
+  };
+
+  const fmtSize = (bytes) => bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${(bytes/1024).toFixed(0)} KB` : `${(bytes/1048576).toFixed(1)} MB`;
+
+  return (
+    <div
+      onClick={() => inputRef.current?.click()}
+      onDragEnter={e => { e.preventDefault(); setDragging(true); }}
+      onDragOver={e => { e.preventDefault(); setDragging(true); }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={onDrop}
+      style={{
+        padding: small ? 14 : 24,
+        border: `1.5px ${dragging ? "solid var(--accent)" : "dashed var(--ink-200)"}`,
+        borderRadius: "var(--radius)",
+        background: dragging ? "var(--accent-soft)" : file ? "oklch(97% 0.02 160)" : "var(--ink-50)",
+        display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
+        textAlign: "center", cursor: "pointer", transition: "background 120ms, border-color 120ms",
+        userSelect: "none",
+      }}
+    >
+      <input
+        ref={inputRef}
+        type="file"
+        accept={acceptTypes}
+        style={{ display: "none" }}
+        onChange={onInputChange}
+      />
+      {file ? (
+        <>
+          <Icon name="check" size={small ? 16 : 22} style={{ color: "var(--s-approved)", flexShrink: 0 }} />
+          <div style={{ fontSize: 13, color: "var(--ink-800)", fontWeight: 500, wordBreak: "break-all" }}>{file.name}</div>
+          <div className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>{fmtSize(file.size)} · tap to replace</div>
+        </>
+      ) : (
+        <>
+          <Icon name="upload" size={small ? 20 : 28} style={{ color: dragging ? "var(--accent)" : "var(--ink-400)" }} />
+          <div style={{ fontSize: 13, color: "var(--ink-700)" }}>
+            <strong>{label || "Drop your file here"}</strong> or{" "}
+            <span style={{ color: "var(--accent-ink)", textDecoration: "underline" }}>browse</span>
+          </div>
+          {machine && !small && (
+            <div className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>
+              Accepted: {machine.files.join(" · ")}
+            </div>
+          )}
+        </>
+      )}
+      {readError && (
+        <div style={{ fontSize: 12, color: "var(--s-needs-fix)", marginTop: 4 }}>{readError}</div>
+      )}
     </div>
-    {machine && !small && (
-      <div className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>
-        Accepted: {machine.files.join(" · ")}
-      </div>
-    )}
-  </div>
-);
+  );
+};
 
 window.SubmissionForm = SubmissionForm;

@@ -76,7 +76,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
             <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 3 }}>
               <span className="mono" style={{ fontSize: 11, color: "var(--s-needs-fix)", fontWeight: 500 }}>{j.id}</span>
               <StateChip state="needs_fix" size="sm" />
-              <span style={{ fontSize: 12, color: "var(--ink-500)" }}>reviewed by {j.reviewer} · due back {j.dueBack}</span>
+              <span style={{ fontSize: 12, color: "var(--ink-500)" }}>reviewed by {j.reviewer || j.reviewer_email || "technician"} · due back {j.dueBack || j.due_back || "TBC"}</span>
             </div>
             <div style={{ fontSize: 18, fontWeight: 600, color: "var(--ink-900)", marginBottom: 2, letterSpacing: -0.2 }}>
               {j.title}
@@ -92,7 +92,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
       {/* Active pipeline visualisation */}
       <div style={{ marginBottom: 28 }}>
         <div className="small-caps" style={{ marginBottom: 12 }}>My pipeline</div>
-        <div style={{
+        <div className="dt-pipeline-grid" style={{
           display: "grid", gridTemplateColumns: `repeat(${STATE_ORDER.length}, 1fr)`,
           gap: 0, border: "var(--border)", borderRadius: "var(--radius-lg)",
           overflow: "hidden", background: "var(--ink-0)",

@@ -89,6 +89,8 @@ const App = () => {
   const role = tweaks.role;
   // In production, __DT_ACTOR is the logged-in user's email; null in local demo.
   const actorEmail = (window.__DT_ACTOR && window.__DT_ACTOR !== "anonymous@local") ? window.__DT_ACTOR : null;
+  const demoMode = window.__DT_DEMO_MODE === true;
+  const isAdmin = role === "admin";
   const demoJob = jobs.find(j => j.id === "J-2043");
 
   const openJob = (id) => {
@@ -163,6 +165,8 @@ const App = () => {
         genaiLevel={tweaks.genaiLevel} setGenaiLevel={(v) => setTweak("genaiLevel", v)}
         year={tweaks.year} setYear={(v) => setTweak("year", v)}
         actor={actorEmail}
+        demoMode={demoMode}
+        isAdmin={isAdmin}
       />
       {/* Live activity flash — shown when job state changes detected on poll */}
       {newActivity && (

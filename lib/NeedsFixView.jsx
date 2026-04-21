@@ -67,10 +67,12 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit }) => {
             {headline}
           </h1>
           <div style={{ fontSize: 14, color: "var(--ink-600)", lineHeight: 1.5, maxWidth: 680 }}>
-            {job.reviewer ? <><strong>{job.reviewer}</strong> reviewed your </> : <>Your </>}
-            <em>{job.title}</em>{job.submitted ? ` on ${job.submitted}` : ""}.
-            {hardCount > 0 ? " These aren't grades — they're a coaching loop. Work through each card and resubmit." : " Quick fixes — no rebuild needed."}
-            {job.dueBack ? <>{" "}Due back {job.dueBack}.</> : null}
+          {job.reviewer || job.reviewer_email
+            ? <><strong>{job.reviewer || job.reviewer_email}</strong> reviewed your </>
+            : <>Your </>}
+          <em>{job.title}</em>{(job.submitted || job.submitted_at) ? ` on ${job.submitted || job.submitted_at}` : ""}.
+          {hardCount > 0 ? " These aren't grades — they're a coaching loop. Work through each card and resubmit." : " Quick fixes — no rebuild needed."}
+          {(job.dueBack || job.due_back) ? <>{" "}Due back {job.dueBack || job.due_back}.</> : null}
           </div>
           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
             {hardCount > 0 && <SevChip kind="hard" n={hardCount} />}
@@ -90,7 +92,7 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit }) => {
       </div>
 
       {/* Main two-column: left = file preview w/ annotations, right = coaching cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "1.05fr 1.2fr", gap: 22 }}>
+      <div className="dt-needsfix-grid" style={{ display: "grid", gridTemplateColumns: "1.05fr 1.2fr", gap: 22 }}>
         {/* File preview with pins */}
         <div>
           <div className="small-caps" style={{ marginBottom: 10 }}>Your submitted file</div>

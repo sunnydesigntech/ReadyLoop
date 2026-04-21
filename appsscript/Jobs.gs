@@ -78,6 +78,9 @@ function Jobs_get(id, actor) {
 }
 
 function Jobs_create(payload, actor) {
+  if (!actor || actor === 'anonymous@public') {
+    throw new Error('You must be signed in to submit a job.');
+  }
   var sh = getSheet_(SHEET_NAMES.JOBS);
   var id = 'J-' + (sh.getLastRow() + 1000);
   var now = new Date().toISOString();

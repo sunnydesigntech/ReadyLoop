@@ -80,7 +80,7 @@ const AdminUsers = () => {
           {users.map(u => (
             <tr key={u.email} style={{ borderBottom: "1px solid var(--ink-100)" }}>
               <td style={{ padding: "10px 12px", fontFamily: "var(--font-mono)", fontSize: 12 }}>{u.email}</td>
-              <td style={{ padding: "10px 12px" }}>{u.name}</td>
+              <td style={{ padding: "10px 12px" }}>{u.display_name || u.name || "—"}</td>
               <td style={{ padding: "10px 12px" }}><span className={`chip`} style={{ background: "var(--ink-100)", color: "var(--ink-700)" }}>{u.role}</span></td>
               <td style={{ padding: "10px 12px", color: "var(--ink-600)" }}>{[u.year, u.class].filter(Boolean).join(" · ") || "—"}</td>
             </tr>
@@ -92,7 +92,7 @@ const AdminUsers = () => {
 };
 
 const AdminMachines = () => (
-  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 14 }}>
+  <div className="dt-admin-grid">
     {Object.values(MACHINES).map(m => (
       <Card key={m.id}>
         <div className="small-caps" style={{ marginBottom: 6 }}>{m.kind}</div>

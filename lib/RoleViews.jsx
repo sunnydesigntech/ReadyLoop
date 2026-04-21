@@ -69,7 +69,7 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
   }, [onJobUpdate]);
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "320px 1fr 1fr", height: "calc(100vh - 56px)" }}>
+    <div className="dt-queue-grid" style={{ display: "grid", gridTemplateColumns: "280px 1fr 1.2fr", height: "calc(100vh - 56px)" }}>
       {/* Column 1 — filters */}
       <div style={{ borderRight: "var(--border)", background: "var(--ink-0)", padding: "18px 14px" }}>
         <div className="small-caps" style={{ marginBottom: 10, padding: "0 6px" }}>Queue</div>
@@ -172,11 +172,11 @@ const TechQueueRow = ({ job, selected, onClick }) => {
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
         <span className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>{job.id}</span>
         <StateChip state={job.state} size="sm" />
-        <span style={{ fontSize: 11, color: "var(--ink-500)" }}>{job.submitted.split(",")[0]}</span>
+        <span style={{ fontSize: 11, color: "var(--ink-500)" }}>{(job.submitted || job.submitted_at || "").split(",")[0]}</span>
       </div>
       <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 2 }}>{job.title}</div>
       <div style={{ fontSize: 12, color: "var(--ink-500)" }}>
-        {job.student} · {job.year} · {(m.kind || "").toLowerCase() || "machine"}, {job.material}
+        {(job.student || job.student_name || "—")} · {job.year} · {(m.kind || "").toLowerCase() || "machine"}, {job.material}
       </div>
     </div>
   );
