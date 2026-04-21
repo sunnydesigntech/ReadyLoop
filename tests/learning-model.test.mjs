@@ -17,6 +17,7 @@ const {
   LEARNING_DIMENSIONS,
   deriveStudentLearningProfile,
   deriveClassLearningSignals,
+  derivePreSubmissionCoach_,
 } = window;
 
 const tests = {};
@@ -48,6 +49,12 @@ test("deriveStudentLearningProfile: real student history surfaces current focus 
   assert.ok(profile.recommendedFocus, "expected a recommended focus");
   assert.ok(Array.isArray(profile.conceptExplorer) && profile.conceptExplorer.length > 0,
     "expected concept explorer groups for the student learning view");
+  assert.ok(Array.isArray(profile.studyPathways) && profile.studyPathways.length > 0,
+    "expected study pathways for the student study mode");
+  assert.ok(Array.isArray(profile.commonMistakes) && profile.commonMistakes.length > 0,
+    "expected a common-mistake gallery for the student study mode");
+  assert.ok(Array.isArray(profile.onboardingMissions) && profile.onboardingMissions.length > 0,
+    "expected low-pressure onboarding missions for the student study mode");
   assert.ok(Array.isArray(profile.evidenceLedger) && profile.evidenceLedger.length > 0,
     "expected evidence ledger entries for the student learning view");
   assert.ok(profile.masteryMap.some(concept => concept.evidenceStageLabel),
@@ -78,6 +85,24 @@ test("deriveClassLearningSignals: class-level concept patterns are derived from 
   assert.ok(signals.instructionalPriorities.some(priority => priority.evidenceStageLabel),
     "expected instructional priorities to expose whether they are exposure-led or reflection-backed");
   assert.ok(typeof signals.progressNote === "string" && signals.progressNote.length > 0);
+});
+
+test("derivePreSubmissionCoach_: laser submissions get vector and kerf checks", () => {
+  const coach = derivePreSubmissionCoach_("Y9", "laser_gcc_spirit", "dt");
+  assert.ok(/Learn before you submit/.test(coach.headline), "expected a study-first headline");
+  assert.ok(coach.checks.some(check => /vector/i.test(check.title) || /vector/i.test(check.body)),
+    "expected laser coaching to include vector logic");
+  assert.ok(coach.checks.some(check => /kerf|artboard|stroke/i.test(`${check.title} ${check.body}`)),
+    "expected laser coaching to include file setup or kerf checking");
+  assert.ok(Array.isArray(coach.commonMistakes), "expected common mistakes list");
+});
+
+test("derivePreSubmissionCoach_: print submissions get printability and scale checks", () => {
+  const coach = derivePreSubmissionCoach_("Y10", "printer_k2", "dt");
+  assert.ok(coach.checks.some(check => /printability|manifold|thin walls/i.test(`${check.title} ${check.body}`)),
+    "expected print coaching to include printability checks");
+  assert.ok(coach.checks.some(check => /scale|dimension|X, Y, and Z|X\/Y\/Z/i.test(`${check.title} ${check.body}`)),
+    "expected print coaching to include scale proof checks");
 });
 
 export default tests;

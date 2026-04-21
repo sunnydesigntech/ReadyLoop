@@ -17,6 +17,9 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
   const selectedMachine = machine ? MACHINES[machine] : null;
   const isLaser = selectedMachine?.kind === "Laser cutter";
   const isPrinter = selectedMachine?.kind === "3D printer";
+  const coach = window.derivePreSubmissionCoach_
+    ? window.derivePreSubmissionCoach_(year, machine, pathway)
+    : { headline: "Learn before you submit", checks: [], commonMistakes: [] };
 
   // Allowed machines by pathway
   const allowedMachines = pathway === "dt"
@@ -298,6 +301,64 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
               Ask the learning guide. It can explain vector vs raster, STL vs 3MF, or why a workshop rule exists before you submit.
             </div>
             <Button size="sm" variant="default" icon="message" onClick={onOpenAsk}>Open learning guide</Button>
+          </div>
+
+          <div style={{ marginTop: 16, border: "var(--border)", borderRadius: "var(--radius-lg)", background: "var(--ink-0)", overflow: "hidden" }}>
+            <div style={{
+              padding: "14px 18px",
+              borderBottom: "var(--border)",
+              background: "var(--ink-50)",
+              display: "flex", alignItems: "center", gap: 8,
+            }}>
+              <Icon name="book" size={15} style={{ color: "var(--accent-ink)" }} />
+              <span style={{ fontSize: 13, fontWeight: 600 }}>{coach.headline}</span>
+            </div>
+            <div style={{ padding: 18 }}>
+              <div className="small-caps" style={{ marginBottom: 8 }}>Check before submit</div>
+              <div style={{ display: "grid", gap: 10, marginBottom: 16 }}>
+                {(coach.checks || []).map(check => (
+                  <div key={check.title} style={{
+                    padding: "10px 12px",
+                    borderRadius: 10,
+                    background: "var(--ink-50)",
+                    border: "1px solid var(--ink-150)",
+                  }}>
+                    <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 4 }}>{check.title}</div>
+                    <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 8 }}>{check.body}</div>
+                    <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk(check.prompt)} style={{ color: "var(--ai-ink)" }}>
+                      Learn this check
+                    </Button>
+                  </div>
+                ))}
+              </div>
+
+              {(coach.commonMistakes || []).length > 0 && (
+                <>
+                  <div className="small-caps" style={{ marginBottom: 8 }}>Mistakes students often miss</div>
+                  <div style={{ display: "grid", gap: 8 }}>
+                    {coach.commonMistakes.map(item => (
+                      <div key={item.code} style={{
+                        padding: "10px 12px",
+                        borderRadius: 10,
+                        background: "var(--ink-0)",
+                        border: "1px solid var(--ink-150)",
+                      }}>
+                        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
+                          <div style={{ fontSize: 13.5, fontWeight: 600 }}>{item.title}</div>
+                          <span className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)" }}>{item.code}</span>
+                        </div>
+                        <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 8 }}>
+                          {item.summary}
+                        </div>
+                        <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk(item.askPrompt)} style={{ color: "var(--ai-ink)" }}>
+                          Why this mistake happens
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </aside>
       </div>

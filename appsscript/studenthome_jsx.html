@@ -120,6 +120,9 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
     masteryMap: [],
     featuredConcepts: [],
     conceptExplorer: [],
+    studyPathways: [],
+    commonMistakes: [],
+    onboardingMissions: [],
     evidenceLedger: [],
     currentFocus: null,
     recommendedFocus: null,
@@ -131,6 +134,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
     progressNote: "These signals appear once you have submission and revision history.",
   };
   const [explorerGroup, setExplorerGroup] = React.useState("all");
+  const [studentMode, setStudentMode] = React.useState(myJobs.length === 0 ? "study" : "dashboard");
   const currentLearningFocus = learningProfile.currentFocus;
   const recommendedFocus = learningProfile.recommendedFocus;
   const featuredConcepts = (learningProfile.featuredConcepts || []).map(concept => ({
@@ -144,6 +148,17 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
   }));
   const latestReflection = learningProfile.latestReflection;
   const latestReflectionEvidence = learningProfile.latestReflectionEvidence;
+  const studyPathways = learningProfile.studyPathways || [];
+  const commonMistakes = (learningProfile.commonMistakes || learningFocuses).map(item => ({
+    ...item,
+    exampleJob: myJobs.find(job =>
+      (Array.isArray(job.issues) ? job.issues : []).some(issue => {
+        const code = typeof issue === "string" ? issue : issue?.code;
+        return code === item.code;
+      })
+    ) || null,
+  }));
+  const onboardingMissions = learningProfile.onboardingMissions || [];
   const conceptExplorer = (learningProfile.conceptExplorer || []).map(group => ({
     ...group,
     concepts: (group.concepts || []).map(concept => ({
@@ -223,6 +238,9 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
                 Open sample learning walkthrough
               </Button>
             )}
+            <Button variant="ghost" icon="book" size="lg" onClick={() => setStudentMode("study")}>
+              Open study mode
+            </Button>
             {needsFix[0] && (
               <Button variant="ghost" icon="sparkles" size="lg" onClick={() => onOpenAsk(`Help me understand the feedback on ${needsFix[0].title}.`)}>
                 Ask about this feedback
@@ -261,6 +279,21 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
         {" "}It does <strong>not</strong> approve, reject, queue, or grade work. Teachers and technicians still make every real decision.
       </AIExplainer>
 
+      <div style={{ marginBottom: 24 }}>
+        <div className="small-caps" style={{ marginBottom: 10 }}>Choose your mode</div>
+        <Segmented
+          value={studentMode}
+          onChange={setStudentMode}
+          options={[
+            { value: "dashboard", label: "My progress", icon: "eye" },
+            { value: "study", label: "Study mode", icon: "book" },
+            { value: "mistakes", label: "Common mistakes", icon: "warn" },
+          ]}
+          size="sm"
+        />
+      </div>
+
+      {studentMode === "dashboard" && (
       <div style={{ marginBottom: 28 }}>
         <div className="small-caps" style={{ marginBottom: 10 }}>Learning progress from real evidence</div>
         <div style={{ fontSize: 14.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14, maxWidth: 860 }}>
@@ -280,7 +313,9 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
           ))}
         </div>
       </div>
+      )}
 
+      {studentMode === "dashboard" && (
       <div style={{ marginBottom: 28 }}>
         <div className="small-caps" style={{ marginBottom: 10 }}>Mastery map from real evidence</div>
         <div style={{ fontSize: 14.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14, maxWidth: 860 }}>
@@ -301,8 +336,9 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
           ))}
         </div>
       </div>
+      )}
 
-      {evidenceLedger.length > 0 && (
+      {studentMode === "dashboard" && evidenceLedger.length > 0 && (
         <div style={{ marginBottom: 28 }}>
           <div className="small-caps" style={{ marginBottom: 10 }}>Learning evidence ledger</div>
         <div style={{ fontSize: 14.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14, maxWidth: 860 }}>
@@ -320,6 +356,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
         </div>
       )}
 
+      {studentMode === "dashboard" && (
       <div className="dt-student-guide-grid" style={{
         display: "grid",
         gridTemplateColumns: "1.05fr 0.95fr",
@@ -415,8 +452,9 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
           )}
         </Card>
       </div>
+      )}
 
-      {latestReflection && (
+      {studentMode === "dashboard" && latestReflection && (
         <div style={{ marginBottom: 28 }}>
           <div className="small-caps" style={{ marginBottom: 10 }}>Latest saved reflection</div>
           <ReflectionSummaryCard
@@ -428,6 +466,74 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
         </div>
       )}
 
+      {studentMode !== "dashboard" && onboardingMissions.length > 0 && (
+        <div style={{ marginBottom: 28 }}>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Start learning with one small mission</div>
+          <div style={{ fontSize: 14.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14, maxWidth: 860 }}>
+            These missions are low-pressure entry points. You can use them even when you are not ready to submit anything yet.
+          </div>
+          <div className="dt-learning-progress-grid" style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+            gap: 14,
+          }}>
+            {onboardingMissions.map(mission => (
+              <OnboardingMissionCard
+                key={mission.id}
+                mission={mission}
+                onAsk={() => onOpenAsk(mission.prompt)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {studentMode !== "dashboard" && studyPathways.length > 0 && (
+        <div style={{ marginBottom: 28 }}>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Study pathways</div>
+          <div style={{ fontSize: 14.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14, maxWidth: 860 }}>
+            Use these pathways when you want to learn before a mistake costs you a submission round. Each one groups concepts into a study journey instead of a checklist.
+          </div>
+          <div className="dt-learning-progress-grid" style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+            gap: 14,
+          }}>
+            {studyPathways.map(pathway => (
+              <StudyPathwayCard
+                key={pathway.id}
+                pathway={pathway}
+                onAsk={() => onOpenAsk(pathway.askPrompt)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {studentMode !== "dashboard" && commonMistakes.length > 0 && (
+        <div style={{ marginBottom: 28 }}>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Common mistakes gallery</div>
+          <div style={{ fontSize: 14.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14, maxWidth: 860 }}>
+            Treat these like a prediction gallery. The goal is to recognise the mistake before it becomes your next returned job.
+          </div>
+          <div className="dt-learning-focus-grid" style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+            gap: 14,
+          }}>
+            {commonMistakes.map(item => (
+              <MistakeGalleryCard
+                key={item.code}
+                item={item}
+                onAsk={() => onOpenAsk(item.askPrompt)}
+                onOpenJob={item.exampleJob ? () => onOpenJob(item.exampleJob.id) : null}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {studentMode !== "mistakes" && (
       <div style={{ marginBottom: 28 }}>
         <div className="small-caps" style={{ marginBottom: 10 }}>DT concept library</div>
         <div style={{ fontSize: 14.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14, maxWidth: 780 }}>
@@ -448,8 +554,9 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
           ))}
         </div>
       </div>
+      )}
 
-      {conceptExplorer.length > 0 && (
+      {studentMode !== "dashboard" && conceptExplorer.length > 0 && (
         <div style={{ marginBottom: 28 }}>
           <div className="small-caps" style={{ marginBottom: 10 }}>Concept explorer</div>
           <div style={{ fontSize: 14.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14, maxWidth: 860 }}>
@@ -505,6 +612,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
         </div>
       )}
 
+      {studentMode !== "mistakes" && (
       <div className="dt-student-guide-grid" style={{
         display: "grid",
         gridTemplateColumns: "1.05fr 0.95fr",
@@ -552,6 +660,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
           </div>
         </Card>
       </div>
+      )}
 
       {needsFix.map(j => (
         <div key={j.id} onClick={() => onOpenJob(j.id)}
@@ -962,6 +1071,123 @@ const EvidenceLedgerCard = ({ entry }) => (
     <div className="small-caps" style={{ marginBottom: 8 }}>{entry.label}</div>
     <div style={{ fontSize: 30, fontFamily: "var(--font-serif)", letterSpacing: -0.6, marginBottom: 6 }}>{entry.value}</div>
     <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6 }}>{entry.detail}</div>
+  </Card>
+);
+
+const OnboardingMissionCard = ({ mission, onAsk }) => (
+  <Card padding={18}>
+    <div className="small-caps" style={{ marginBottom: 8, color: "var(--accent-ink)" }}>Low-pressure mission</div>
+    <div style={{ fontSize: 17, fontWeight: 600, marginBottom: 6, lineHeight: 1.35 }}>{mission.title}</div>
+    <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 12 }}>{mission.body}</div>
+    <Button size="sm" variant="ghost" icon="sparkles" onClick={onAsk} style={{ color: "var(--ai-ink)" }}>
+      Start with the guide
+    </Button>
+  </Card>
+);
+
+const StudyPathwayCard = ({ pathway, onAsk }) => (
+  <Card padding={18}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
+      <span className="mono" style={{ fontSize: 10.5, color: "var(--accent-ink)" }}>{pathway.stageLabel}</span>
+      <span style={{
+        fontSize: 10.5,
+        padding: "3px 8px",
+        borderRadius: 999,
+        background: "var(--ink-100)",
+        color: "var(--ink-700)",
+        fontFamily: "var(--font-mono)",
+      }}>
+        {pathway.entryLabel}
+      </span>
+    </div>
+    <div style={{ fontSize: 17, fontWeight: 600, marginBottom: 6, lineHeight: 1.35 }}>{pathway.title}</div>
+    <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 10 }}>{pathway.body}</div>
+    <div className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)", marginBottom: 10 }}>
+      {pathway.conceptCount} concept{pathway.conceptCount === 1 ? "" : "s"} · {pathway.demonstratedCount} demonstrated signal{pathway.demonstratedCount === 1 ? "" : "s"} · {pathway.activeCount} active
+    </div>
+    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+      {(pathway.concepts || []).slice(0, 4).map(concept => (
+        <span key={concept.id} style={{
+          fontSize: 10.5,
+          padding: "3px 8px",
+          borderRadius: 999,
+          background: "var(--ink-100)",
+          color: "var(--ink-700)",
+          fontFamily: "var(--font-mono)",
+        }}>
+          {concept.title}
+        </span>
+      ))}
+    </div>
+    <Button size="sm" variant="ghost" icon="sparkles" onClick={onAsk} style={{ color: "var(--ai-ink)" }}>
+      Study this pathway
+    </Button>
+  </Card>
+);
+
+const MistakeGalleryCard = ({ item, onAsk, onOpenJob }) => (
+  <Card padding={18}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
+      <span className="mono" style={{ fontSize: 10.5, color: "var(--s-needs-fix)" }}>{item.code}</span>
+      <span style={{
+        fontSize: 10.5,
+        padding: "3px 8px",
+        borderRadius: 999,
+        background: item.seenCount > 0 ? "var(--accent-soft)" : "var(--ink-100)",
+        color: item.seenCount > 0 ? "var(--accent-ink)" : "var(--ink-600)",
+        fontFamily: "var(--font-mono)",
+      }}>
+        {item.seenCount > 0 ? `Seen ${item.seenCount}x` : "Starter check"}
+      </span>
+    </div>
+    <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6, lineHeight: 1.35 }}>{item.title}</div>
+    <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 10 }}>{item.summary}</div>
+    <div style={{
+      padding: "10px 12px",
+      borderRadius: 10,
+      background: "var(--ink-50)",
+      border: "1px solid var(--ink-150)",
+      fontSize: 12.5,
+      color: "var(--ink-700)",
+      lineHeight: 1.55,
+      marginBottom: 10,
+    }}>
+      {item.whyItMatters}
+    </div>
+    {(item.relatedChecks || []).length > 0 && (
+      <div style={{ marginBottom: 10 }}>
+        <div className="small-caps" style={{ marginBottom: 6 }}>Check before submit</div>
+        <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55 }}>
+          {(item.relatedChecks || []).join(" · ")}
+        </div>
+      </div>
+    )}
+    {(item.dtTerms || []).length > 0 && (
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+        {(item.dtTerms || []).slice(0, 4).map(term => (
+          <span key={term} style={{
+            fontSize: 10.5,
+            padding: "3px 8px",
+            borderRadius: 999,
+            background: "var(--ink-100)",
+            color: "var(--ink-700)",
+            fontFamily: "var(--font-mono)",
+          }}>
+            {term}
+          </span>
+        ))}
+      </div>
+    )}
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <Button size="sm" variant="ghost" icon="sparkles" onClick={onAsk} style={{ color: "var(--ai-ink)" }}>
+        Learn this mistake
+      </Button>
+      {onOpenJob && (
+        <Button size="sm" variant="default" icon="eye" onClick={onOpenJob}>
+          Open example
+        </Button>
+      )}
+    </div>
   </Card>
 );
 

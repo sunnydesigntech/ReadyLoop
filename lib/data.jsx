@@ -908,6 +908,44 @@ const DT_CONCEPTS = {
     suggestedNextConcepts: ["workflow_and_queue_planning", "revision_and_self_check"],
     ibAlignmentTag: "constraints_and_specification",
   },
+  technical_representation: {
+    id: "technical_representation",
+    group: "foundations",
+    title: "Technical representation",
+    definition: "Design communication in DT means showing enough views, dimensions, and structure that another person can understand your intent without guessing.",
+    whyItMatters: "A strong workshop file is not only visually appealing. It is also legible as technical communication.",
+    relatedTerms: ["technical drawing", "views", "dimensions", "annotation", "design communication"],
+    relatedMachines: ["workflow", "laser", "print"],
+    relatedIssueCodes: ["GENERAL_INCOMPLETE", "P3_MISSING_DIMENSIONS", "LC_FILENAME_UNCLEAR"],
+    relatedFamilies: ["submission_pack", "print_scale_proof", "workflow_hygiene"],
+    commonMisconceptions: [
+      "If I know what I meant, the file is already clear enough.",
+      "A screenshot is only decoration, not part of communication quality.",
+    ],
+    selfCheck: "Could another student explain what this design is and how big it should be from my file and evidence alone?",
+    whatGoodLooksLike: "The design intent, scale, and structure are all visible enough for a reviewer or technician to follow.",
+    suggestedNextConcepts: ["isometric_and_visualisation", "workflow_and_queue_planning"],
+    ibAlignmentTag: "design_communication",
+  },
+  isometric_and_visualisation: {
+    id: "isometric_and_visualisation",
+    group: "foundations",
+    title: "Isometric and visual communication",
+    definition: "DT learners often need to move between sketch ideas, isometric views, and fabrication-ready files without losing the underlying design intent.",
+    whyItMatters: "Students make stronger CAD and CAM decisions when they can visualise form clearly and communicate that form across different representations.",
+    relatedTerms: ["isometric", "perspective", "orthographic", "visualisation", "form"],
+    relatedMachines: ["workflow", "laser", "print"],
+    relatedIssueCodes: ["GENERAL_INCOMPLETE", "P3_MISSING_DIMENSIONS"],
+    relatedFamilies: ["submission_pack", "print_scale_proof"],
+    commonMisconceptions: [
+      "A model and a communicated drawing are the same thing.",
+      "If the final file exists, earlier representation choices no longer matter.",
+    ],
+    selfCheck: "Can I explain this design in sketch language and in fabrication language without changing the intended form?",
+    whatGoodLooksLike: "The student can move from design visualisation to technical communication without confusion about size, shape, or orientation.",
+    suggestedNextConcepts: ["technical_representation", "cad_foundations"],
+    ibAlignmentTag: "design_communication",
+  },
   revision_and_self_check: {
     id: "revision_and_self_check",
     group: "workflow",
@@ -949,13 +987,77 @@ const DT_CONCEPTS = {
 };
 
 const STARTER_CONCEPTS_BY_YEAR = {
-  Y6: ["cad_foundations", "vector_vs_raster", "file_formats_and_exports", "machine_constraints", "revision_and_self_check"],
-  Y7: ["cad_foundations", "cam_foundations", "vector_vs_raster", "file_formats_and_exports", "revision_and_self_check"],
-  Y8: ["cad_foundations", "cam_foundations", "layer_logic", "scale_and_dimension_proof", "machine_constraints"],
-  Y9: ["cam_foundations", "kerf_and_tolerance", "cut_vs_engrave", "scale_and_dimension_proof", "revision_and_self_check"],
-  Y10: ["kerf_and_tolerance", "layer_logic", "print_geometry", "wall_thickness", "workflow_and_queue_planning"],
-  Y11: ["cam_foundations", "kerf_and_tolerance", "print_geometry", "supports_and_overhangs", "workflow_and_queue_planning"],
-  Y12: ["cam_foundations", "kerf_and_tolerance", "print_geometry", "machine_constraints", "workflow_and_queue_planning"],
+  Y6: ["cad_foundations", "vector_vs_raster", "file_formats_and_exports", "machine_constraints", "technical_representation", "revision_and_self_check"],
+  Y7: ["cad_foundations", "cam_foundations", "vector_vs_raster", "file_formats_and_exports", "technical_representation", "revision_and_self_check"],
+  Y8: ["cad_foundations", "cam_foundations", "layer_logic", "scale_and_dimension_proof", "technical_representation", "machine_constraints"],
+  Y9: ["cam_foundations", "kerf_and_tolerance", "cut_vs_engrave", "scale_and_dimension_proof", "isometric_and_visualisation", "revision_and_self_check"],
+  Y10: ["kerf_and_tolerance", "layer_logic", "print_geometry", "wall_thickness", "technical_representation", "workflow_and_queue_planning"],
+  Y11: ["cam_foundations", "kerf_and_tolerance", "print_geometry", "supports_and_overhangs", "technical_representation", "workflow_and_queue_planning"],
+  Y12: ["cam_foundations", "kerf_and_tolerance", "print_geometry", "machine_constraints", "isometric_and_visualisation", "workflow_and_queue_planning"],
+};
+
+const YEAR_SEQUENCE = ["Y6", "Y7", "Y8", "Y9", "Y10", "Y11", "Y12"];
+
+const STUDY_PATHWAYS = [
+  {
+    id: "cad_cam_basics",
+    title: "CAD to CAM basics",
+    body: "Start with the journey from editable design intent to machine output. This is the best low-pressure entry point before any submission is on the line.",
+    recommendedYears: YEAR_SEQUENCE,
+    conceptIds: ["cad_foundations", "cam_foundations", "file_formats_and_exports", "machine_constraints"],
+    stageLabel: "Best before first submission",
+    askPrompt: "Teach me the journey from CAD to CAM in simple DT language.",
+  },
+  {
+    id: "laser_file_setup",
+    title: "Laser file setup",
+    body: "Study vector logic, cut vs engrave choices, artboard setup, and kerf before you upload a laser job.",
+    recommendedYears: YEAR_SEQUENCE,
+    conceptIds: ["vector_vs_raster", "layer_logic", "cut_vs_engrave", "kerf_and_tolerance"],
+    machineFamily: "laser",
+    stageLabel: "Best before a laser submission",
+    askPrompt: "Walk me through a laser-ready file checklist.",
+  },
+  {
+    id: "printability_basics",
+    title: "3D printability basics",
+    body: "Learn what makes a model printable before you ask the machine to prove you wrong.",
+    recommendedYears: ["Y7", "Y8", "Y9", "Y10", "Y11", "Y12"],
+    conceptIds: ["print_geometry", "wall_thickness", "supports_and_overhangs", "scale_and_dimension_proof"],
+    machineFamily: "print",
+    stageLabel: "Best before a print submission",
+    askPrompt: "Walk me through a 3D printability self-check.",
+  },
+  {
+    id: "drawing_and_representation",
+    title: "Drawing and representation",
+    body: "Use DT drawing language to communicate form, scale, and intent before the fabrication file does the final technical work.",
+    recommendedYears: YEAR_SEQUENCE,
+    conceptIds: ["technical_representation", "isometric_and_visualisation", "cad_foundations"],
+    machineFamily: "workflow",
+    stageLabel: "Best for design communication practice",
+    askPrompt: "Teach me how DT drawing and technical representation support fabrication.",
+  },
+  {
+    id: "revision_habits",
+    title: "Revision and self-check habits",
+    body: "Turn feedback into a repeatable checking routine so each returned job teaches the next one.",
+    recommendedYears: YEAR_SEQUENCE,
+    conceptIds: ["revision_and_self_check", "workflow_and_queue_planning", "machine_constraints"],
+    machineFamily: "workflow",
+    stageLabel: "Best after the first review loop",
+    askPrompt: "Help me turn workshop feedback into a repeatable self-check habit.",
+  },
+];
+
+const STARTER_ISSUES_BY_YEAR = {
+  Y6: ["GENERAL_INCOMPLETE", "LC_PIXEL_LAYER_FOUND", "LC_OPEN_PATHS"],
+  Y7: ["GENERAL_INCOMPLETE", "LC_PIXEL_LAYER_FOUND", "P3_MISSING_DIMENSIONS"],
+  Y8: ["LC_PIXEL_LAYER_FOUND", "LC_TEXT_NOT_CURVES", "P3_MISSING_DIMENSIONS"],
+  Y9: ["LC_PIXEL_LAYER_FOUND", "LC_KERF_NOT_ACCOUNTED", "LC_SIZE_OVER_YEAR_LIMIT", "P3_MISSING_DIMENSIONS"],
+  Y10: ["LC_KERF_NOT_ACCOUNTED", "LC_TEXT_NOT_CURVES", "P3_NON_MANIFOLD", "P3_THIN_WALLS"],
+  Y11: ["LC_KERF_NOT_ACCOUNTED", "LC_TEXT_NOT_CURVES", "P3_NON_MANIFOLD", "P3_EXCEEDS_SIZE"],
+  Y12: ["LC_KERF_NOT_ACCOUNTED", "LC_TEXT_NOT_CURVES", "P3_THIN_WALLS", "P3_EXCEEDS_SIZE"],
 };
 
 const CONCEPT_IDS_BY_ISSUE_CODE = {};
@@ -972,6 +1074,153 @@ Object.keys(ISSUE_CODES).forEach((code) => {
     .map((conceptId) => (DT_CONCEPTS[conceptId] || {}).title)
     .filter(Boolean);
 });
+
+function buildStudyPathways_(conceptSignals, yearLevel) {
+  const signalById = (conceptSignals || []).reduce((acc, concept) => {
+    acc[concept.id] = concept;
+    return acc;
+  }, {});
+  return STUDY_PATHWAYS
+    .filter((pathway) => (pathway.recommendedYears || []).includes(yearLevel))
+    .map((pathway) => {
+      const concepts = (pathway.conceptIds || [])
+        .map((id) => signalById[id] || DT_CONCEPTS[id] || null)
+        .filter(Boolean);
+      const activeCount = concepts.reduce((sum, concept) => sum + (concept.activeCount || 0), 0);
+      const demonstratedCount = concepts.reduce((sum, concept) => sum + (concept.demonstratedCount || 0), 0);
+      const starterCount = concepts.filter((concept) => concept.starter).length;
+      const entryLabel = activeCount > 0
+        ? "Live revision relevance"
+        : demonstratedCount > 0
+        ? "Already evidenced"
+        : starterCount > 0
+        ? "Low-pressure starter"
+        : "Worth browsing next";
+      return {
+        ...pathway,
+        concepts,
+        activeCount,
+        demonstratedCount,
+        starterCount,
+        conceptCount: concepts.length,
+        entryLabel,
+      };
+    });
+}
+
+function buildCommonMistakeGallery_(jobs, yearLevel) {
+  const safeJobs = Array.isArray(jobs) ? jobs.filter(Boolean) : [];
+  const issueCounts = {};
+  safeJobs.forEach((job) => {
+    getIssueCodesForJob(job).forEach((code) => {
+      issueCounts[code] = (issueCounts[code] || 0) + 1;
+    });
+  });
+  const seeded = STARTER_ISSUES_BY_YEAR[yearLevel] || STARTER_ISSUES_BY_YEAR.Y9 || [];
+  const issueCodes = uniqList_([
+    ...Object.entries(issueCounts).sort((a, b) => b[1] - a[1]).map(([code]) => code),
+    ...seeded,
+  ]).slice(0, 6);
+
+  return issueCodes.map((code) => {
+    const issue = ISSUE_CODES[code];
+    if (!issue) return null;
+    return {
+      code,
+      title: issue.learnLink || issue.title,
+      summary: issue.short,
+      whyItMatters: issue.whyItMatters || issue.aiContext || issue.body,
+      machineLabel: issue.machineContext?.label || "Workshop workflow",
+      seenCount: issueCounts[code] || 0,
+      relatedChecks: (issue.relatedChecks || []).slice(0, 3),
+      dtTerms: (issue.dtTerms || []).slice(0, 5),
+      askPrompt: issue.recommendedAsk || `Help me understand ${issue.learnLink || issue.title}.`,
+    };
+  }).filter(Boolean);
+}
+
+function derivePreSubmissionCoach_(yearLevel, machineId, pathway) {
+  const rules = YEAR_RULES[yearLevel] || YEAR_RULES.Y9;
+  const machine = machineId ? MACHINES[machineId] : null;
+  const machineFamily = machine ? machineFamilyForJob_({ machine: machineId }) : "workflow";
+  const commonChecks = [
+    {
+      title: "Name the process before you upload",
+      body: "Say out loud what the machine is supposed to do: cut, engrave, or print. If you cannot name the process, you probably have not checked the file in the right way yet.",
+      prompt: "Help me name the process and what the machine will actually do.",
+    },
+    {
+      title: "Match the file to the pathway",
+      body: `For ${yearLevel}, the accepted file types are ${rules.files_ok.join(", ")}. A correct-looking file in the wrong format is still not fabrication-ready.`,
+      prompt: `Explain which file formats are acceptable for ${yearLevel} and why.`,
+    },
+  ];
+
+  const machineChecks = machineFamily === "laser"
+    ? [
+        {
+          title: "Prove that every cut element is vector geometry",
+          body: "The laser follows paths, not pixels. Check vector vs raster before a technician has to catch it for you.",
+          prompt: "How do I prove that a laser file is really vector, not raster?",
+        },
+        {
+          title: "Check stroke, fill, and path hygiene",
+          body: "Wrong stroke settings, open paths, duplicate lines, or live text can all break a laser submission even when the screen preview looks fine.",
+          prompt: "Give me a laser file self-check for stroke settings, open paths, and text.",
+        },
+        {
+          title: "Check artboard size and kerf logic",
+          body: `Keep the file within the ${rules.laser_max} curriculum cap and decide whether fit or kerf compensation matters for your design.`,
+          prompt: `Help me check artboard size and kerf before I submit a ${yearLevel} laser job.`,
+        },
+      ]
+    : machineFamily === "print"
+    ? [
+        {
+          title: "Check printability, not just appearance",
+          body: "A model can look complete and still fail because of manifold errors, thin walls, or support-heavy geometry.",
+          prompt: "Give me a 3D printability self-check before I upload.",
+        },
+        {
+          title: "Show scale proof clearly",
+          body: `Your print evidence should make the X, Y, and Z size unambiguous. For ${yearLevel}, the print cap is ${rules.print_max}.`,
+          prompt: `Explain how to prove the scale of a 3D print clearly for ${yearLevel}.`,
+        },
+        {
+          title: "Check machine time and material realism",
+          body: "Long prints, heavy supports, and fragile walls are design decisions, not only slicer problems.",
+          prompt: "Help me judge whether this 3D print is realistic for a school workshop workflow.",
+        },
+      ]
+    : [
+        {
+          title: "Check whether someone else could review this without guessing",
+          body: "A strong submission pack makes the design intent, pathway, and evidence legible to another person.",
+          prompt: "How do I make a DT submission pack easier to review?",
+        },
+      ];
+
+  const specialCheck = pathway === "special"
+    ? [{
+        title: "Justify why this needs the special pathway",
+        body: "Extended work still needs a learning reason, a sponsoring teacher, and evidence that the workshop can review it responsibly.",
+        prompt: "Help me explain why my job should use the special pathway.",
+      }]
+    : [];
+
+  const commonMistakes = buildCommonMistakeGallery_([], yearLevel)
+    .filter((entry) => machineFamily === "workflow" || entry.machineLabel.toLowerCase().includes(machineFamily))
+    .slice(0, 3);
+
+  return {
+    machineFamily,
+    headline: machine
+      ? `Learn before you submit to ${machine.name}`
+      : "Learn before you submit",
+    checks: [...commonChecks, ...machineChecks, ...specialCheck],
+    commonMistakes,
+  };
+}
 
 function machineFamilyForJob_(job) {
   const machine = MACHINES[job?.machine] || {};
@@ -1480,11 +1729,37 @@ function deriveStudentLearningProfile(jobs, yearLevel) {
   });
 
   const conceptExplorer = buildConceptExplorer_(conceptSignals.all, yearLevel);
+  const studyPathways = buildStudyPathways_(conceptSignals.all, yearLevel);
+  const commonMistakes = buildCommonMistakeGallery_(safeJobs, yearLevel);
   const demonstratedConceptCount = conceptSignals.all.filter((concept) => concept.demonstratedCount > 0).length;
   const activeConceptCount = conceptSignals.all.filter((concept) => concept.activeCount > 0).length;
   const reflectionQuality = reflectionJobs.map((job) => reflectionEvidenceStats_(job.studentReflection));
   const meaningfulReflectionCount = reflectionQuality.filter((entry) => entry.qualityKey === "meaningful").length;
   const genericReflectionCount = reflectionQuality.filter((entry) => entry.qualityKey === "generic").length;
+  const onboardingMissions = [
+    {
+      id: "study-cad-cam",
+      title: "Understand the path from CAD to CAM",
+      body: "Learn how editable geometry becomes a machine-readable process before you worry about queue states.",
+      prompt: "Teach me the journey from CAD to CAM using DT examples.",
+    },
+    {
+      id: "predict-one-mistake",
+      title: "Predict one likely mistake before you upload",
+      body: commonMistakes[0]
+        ? `Start with ${commonMistakes[0].title} and learn how to catch it earlier.`
+        : "Open a common-mistake card and practise one pre-submit check before your next upload.",
+      prompt: commonMistakes[0]?.askPrompt || "Show me one common DT submission mistake and how to catch it earlier.",
+    },
+    {
+      id: "build-self-check",
+      title: "Build a reusable self-check habit",
+      body: latestReflectionEvidence?.qualityKey === "meaningful"
+        ? "You already have reflection evidence. Turn that into a repeatable pre-submit routine."
+        : "Use one revision lesson to build a next-time check, even if you are not submitting today.",
+      prompt: "Help me turn workshop feedback into a reusable self-check habit.",
+    },
+  ];
   const evidenceLedger = [
     {
       label: "Concepts with live evidence",
@@ -1543,6 +1818,9 @@ function deriveStudentLearningProfile(jobs, yearLevel) {
     latestReflection,
     latestReflectionEvidence,
     conceptExplorer,
+    studyPathways,
+    commonMistakes,
+    onboardingMissions,
     evidenceLedger,
     reflectionNote: reflectionJobs.length > 0
       ? `${reflectionJobs.length} job${reflectionJobs.length === 1 ? " has" : "s have"} saved student reflection notes.`
@@ -2573,6 +2851,8 @@ Object.assign(window, {
   REFLECTION_FIELDS,
   CONCEPT_GROUP_META,
   DT_CONCEPTS,
+  STUDY_PATHWAYS,
+  STARTER_ISSUES_BY_YEAR,
   DEMO_JOBS,
   STATE_META,
   STATE_ORDER,
@@ -2584,4 +2864,5 @@ Object.assign(window, {
   deriveStudentLearningProfile,
   deriveClassLearningSignals,
   reflectionEvidenceStats_,
+  derivePreSubmissionCoach_,
 });
