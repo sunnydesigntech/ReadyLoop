@@ -8,6 +8,8 @@
  *   1. npx clasp login          (stores credentials in ~/.clasprc.json)
  *   2. Enable Google Apps Script API:
  *      https://script.google.com/home/usersettings  → turn on "Google Apps Script API"
+ *   3. Create an API executable deployment:
+ *      Apps Script editor → Deploy → New deployment → type: API executable → Deploy
  *
  * Usage:
  *   node scripts/live-preflight.mjs           # print report to stdout

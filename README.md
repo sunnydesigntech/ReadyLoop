@@ -286,6 +286,11 @@ In the Apps Script editor:
 
 Copy the deployment URL — that is your live dashboard.
 
+> **Note:** A web app deployment and an API executable deployment are two separate things.  
+> Step 6a requires creating an **API executable** deployment (for terminal live-ops).  
+> Step 8 creates a **web app** deployment (for the browser dashboard URL).  
+> You need both if you want terminal access — they can coexist in the same script project.
+
 ### 9 — Verify
 
 1. Open the deployment URL.

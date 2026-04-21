@@ -14,7 +14,11 @@ const App = () => {
   const [tweaks, setTweaks] = React.useState(() => {
     // In production (Apps Script), __DT_ROLE is server-injected; honour it.
     const serverRole = (window.__DT_ROLE && !window.__DT_DEMO_MODE) ? window.__DT_ROLE : null;
-    return serverRole ? { ...TWEAKS, role: serverRole } : TWEAKS;
+    if (serverRole) return { ...TWEAKS, role: serverRole };
+    // In demo mode (competition / anonymous visitor) start at the Judge overview
+    // so all role views are reachable from the role switcher without extra navigation.
+    if (window.__DT_DEMO_MODE) return { ...TWEAKS, role: 'demo' };
+    return TWEAKS;
   });
   const [tweaksVisible, setTweaksVisible] = React.useState(false);
 

@@ -2,8 +2,11 @@
   "timeZone": "Asia/Hong_Kong",
   "dependencies": {},
   "webapp": {
-    "access": "DOMAIN",
+    "access": "ANYONE_ANONYMOUS",
     "executeAs": "USER_DEPLOYING"
+  },
+  "executionApi": {
+    "access": "MYSELF"
   },
   "exceptionLogging": "STACKDRIVER",
   "runtimeVersion": "V8",

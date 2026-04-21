@@ -12,7 +12,10 @@
 function doGet(e) {
   var tpl = HtmlService.createTemplateFromFile('Index');
   tpl.actor = actorEmail_();
-  tpl.demoMode = String(getConfig_('DEMO_MODE', 'false')).toLowerCase() === 'true';
+  var propDemoMode = String(getConfig_('DEMO_MODE', 'false')).toLowerCase() === 'true';
+  // Anonymous visitors (no Google login) are automatically treated as competition demo viewers
+  // so the role switcher is always visible and no provisioning is required.
+  tpl.demoMode = propDemoMode || tpl.actor === 'anonymous@public';
   // In demo mode skip the sheet entirely — use technician so all UI panels are visible.
   tpl.role = tpl.demoMode ? 'technician' : Auth_resolveRole(tpl.actor);
   return tpl.evaluate()
@@ -122,11 +125,12 @@ function setup() {
  * Diagnostic helper — run from the Apps Script editor to verify the full configuration.
  * Reports: script properties, sheet presence/headers, provisioning counts, environment.
  *
- * Machine-readable: the full JSON is printed to Logger so it can also be read
- * via `clasp run preflight`.
+ * Machine-readable: the return value is consumed by `npm run live:preflight`
+ * (requires an API executable deployment — see scripts/live-preflight.mjs).
  *
  * How to run: Apps Script editor → select "preflight" in the function picker → ▶ Run
  *             Then open the Execution log (View → Logs or Ctrl+Enter).
+ *             Or from the terminal: npm run live:preflight
  *
  * @return {Object}  Structured diagnostic report.
  */

@@ -5,12 +5,12 @@
  * no extra npm packages are required.  Credentials come from the file that
  * `clasp login` writes (~/.clasprc.json or ./.clasprc.json).
  *
- * The Execution API requires the Google Apps Script API to be enabled in the
- * Google Cloud project associated with the script.  Enabling it takes ~30 s:
- *   https://script.google.com/home/usersettings   → turn on "Google Apps Script API"
- *
- * After enabling, no additional Apps Script deployment is needed; the API
- * runs against the most recently saved code (devMode: true).
+ * Prerequisites (one-time):
+ *   1. npx clasp login
+ *   2. https://script.google.com/home/usersettings → turn on "Google Apps Script API"
+ *   3. In the Apps Script editor: Deploy → New deployment → type: API executable → Deploy
+ *      (devMode: true runs the current saved code, but the project must have at least
+ *       one API executable deployment before the Execution API will accept requests.)
  */
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
