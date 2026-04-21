@@ -1278,6 +1278,14 @@ const TeacherOverview = ({ jobs }) => {
     .map(([code, count]) => ({ code, count, meta: ISSUE_CODES[code] || { title: code.replace(/_/g, " ") } }));
   const specialRequestCount = classJobs.filter(j => j.pathway === "special").length;
   const onMachineCount = classJobs.filter(j => j.state === "in_production").length;
+  const learningSignals = window.deriveClassLearningSignals
+    ? window.deriveClassLearningSignals(classJobs)
+    : { topFamilies: [], topConcepts: [], repeatedStudents: [], improvingStudents: [], machineGapSignals: [], reflectionCoverage: null, reteachFocus: null, progressNote: "" };
+  const topConceptFamilies = (learningSignals.topConcepts || learningSignals.topFamilies || []).slice(0, 3);
+  const repeatedStudents = (learningSignals.repeatedStudents || []).slice(0, 3);
+  const improvingStudents = (learningSignals.improvingStudents || []).slice(0, 3);
+  const machineGapSignals = (learningSignals.machineGapSignals || []).slice(0, 2);
+  const instructionalPriorities = (learningSignals.instructionalPriorities || []).slice(0, 3);
 
   return (
     <div style={{ maxWidth: 1180, margin: "0 auto", padding: compact ? "24px 20px 72px" : "32px 32px 80px" }}>
@@ -1287,7 +1295,7 @@ const TeacherOverview = ({ jobs }) => {
             {myClass ? `${myClass} · ` : ""}Design & Tech
           </div>
           <h1 style={{ fontSize: compact ? 26 : 30, margin: "0 0 6px", letterSpacing: -0.5, fontFamily: "var(--font-serif)", fontWeight: 500 }}>
-            Your class, at a glance
+            Class learning pulse
           </h1>
           <div style={{ fontSize: 14, color: "var(--ink-500)" }}>
             Who needs follow-up, where the queue is bunching, and which fabrication concepts need reteaching.
@@ -1345,7 +1353,32 @@ const TeacherOverview = ({ jobs }) => {
             ))}
           </div>
 
-          <div className="small-caps" style={{ marginBottom: 8 }}>Revision pressure points</div>
+          <div className="small-caps" style={{ marginBottom: 8 }}>Concept struggle areas</div>
+          <div style={{ display: "grid", gap: 8, marginBottom: 16 }}>
+            {topConceptFamilies.length > 0 ? topConceptFamilies.map(entry => (
+              <TeacherSignalRow key={entry.key}
+                label={entry.title}
+                meta={`${entry.studentsAffected} student${entry.studentsAffected === 1 ? "" : "s"} · ${entry.openCount} open revision${entry.openCount === 1 ? "" : "s"} · ${entry.count} issue-linked signal${entry.count === 1 ? "" : "s"}`}
+              />
+            )) : (
+              <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>No concept hotspots are showing up for this class right now.</div>
+            )}
+          </div>
+
+          <div className="small-caps" style={{ marginBottom: 8 }}>Machine literacy gaps</div>
+          <div style={{ display: "grid", gap: 8, marginBottom: 16 }}>
+            {machineGapSignals.length > 0 ? machineGapSignals.map(entry => (
+              <TeacherSignalRow
+                key={entry.key}
+                label={entry.title}
+                meta={`${entry.studentsAffected} student${entry.studentsAffected === 1 ? "" : "s"} · ${entry.openJobs} open job${entry.openJobs === 1 ? "" : "s"} · ${entry.issueCount} active issue${entry.issueCount === 1 ? "" : "s"}`}
+              />
+            )) : (
+              <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>No machine-specific gap dominates the current revision set.</div>
+            )}
+          </div>
+
+          <div className="small-caps" style={{ marginBottom: 8 }}>Repeated issue codes</div>
           <div style={{ display: "grid", gap: 8, marginBottom: 16 }}>
             {issueLeaders.length > 0 ? issueLeaders.map(entry => (
               <TeacherSignalRow key={entry.code}
@@ -1370,6 +1403,135 @@ const TeacherOverview = ({ jobs }) => {
             {specialRequestCount > 0
               ? `${specialRequestCount} Special Request job${specialRequestCount === 1 ? " is" : "s are"} active for this class, and ${onMachineCount} job${onMachineCount === 1 ? " is" : "s are"} currently on a machine.`
               : `${onMachineCount} job${onMachineCount === 1 ? " is" : "s are"} currently on a machine for this class, with the rest following the standard DT pathway.`}
+          </div>
+        </Card>
+      </div>
+
+      <div className="dt-teacher-overview-grid" style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : "1.1fr 0.9fr", gap: 14, marginBottom: 24 }}>
+        <Card padding={18}>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Instructional priority ladder</div>
+          <div style={{ display: "grid", gap: 10, marginBottom: 16 }}>
+            {instructionalPriorities.length > 0 ? instructionalPriorities.map((priority, index) => (
+              <div key={priority.key} style={{
+                padding: "12px 14px",
+                borderRadius: 10,
+                background: "var(--ink-50)",
+                border: "1px solid var(--ink-150)",
+              }}>
+                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
+                  <div style={{ fontSize: 15, fontWeight: 600 }}>{index + 1}. {priority.title}</div>
+                  <span className="mono" style={{ fontSize: 10.5, color: priority.urgency === "High" ? "var(--s-needs-fix)" : "var(--ink-500)" }}>
+                    {priority.urgency} priority
+                  </span>
+                </div>
+                <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 6 }}>
+                  {priority.studentsAffected} student{priority.studentsAffected === 1 ? "" : "s"} · {priority.openCount} open revision{priority.openCount === 1 ? "" : "s"}
+                </div>
+                <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55 }}>
+                  Suggested reteach move: {priority.nextStudyStep}
+                </div>
+              </div>
+            )) : (
+              <div style={{ fontSize: 13, color: "var(--ink-500)", lineHeight: 1.55, marginBottom: 16 }}>
+                No instructional priority is standing out strongly enough right now.
+              </div>
+            )}
+          </div>
+
+          <div className="small-caps" style={{ marginBottom: 10 }}>Reteach and misconception signals</div>
+          {learningSignals.reteachFocus ? (
+            <div style={{
+              padding: "12px 14px",
+              borderRadius: 10,
+              background: "var(--ink-50)",
+              border: "1px solid var(--ink-150)",
+              marginBottom: 14,
+            }}>
+              <div style={{ fontSize: 15.5, fontWeight: 600, marginBottom: 4 }}>{learningSignals.reteachFocus.title}</div>
+              <div style={{ fontSize: 13, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 8 }}>
+                {learningSignals.reteachFocus.whyItMatters}
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+                {(learningSignals.reteachFocus.dtTerms || []).slice(0, 4).map(term => (
+                  <span key={term} style={{
+                    fontSize: 10.5,
+                    padding: "3px 8px",
+                    borderRadius: 999,
+                    background: "var(--accent-soft)",
+                    color: "var(--accent-ink)",
+                    fontFamily: "var(--font-mono)",
+                  }}>
+                    {term}
+                  </span>
+                ))}
+              </div>
+              <div style={{ fontSize: 12.5, color: "var(--ink-500)", lineHeight: 1.55 }}>
+                Suggested emphasis: {learningSignals.reteachFocus.nextStudyStep}
+              </div>
+            </div>
+          ) : (
+            <div style={{ fontSize: 13, color: "var(--ink-500)", lineHeight: 1.55, marginBottom: 14 }}>
+              No class-wide reteach concept is dominant right now.
+            </div>
+          )}
+
+          <div className="small-caps" style={{ marginBottom: 8 }}>Students repeating the same misconception</div>
+          <div style={{ display: "grid", gap: 8 }}>
+            {repeatedStudents.length > 0 ? repeatedStudents.map(student => (
+              <TeacherPatternRow
+                key={`${student.name}-${student.familyKey}`}
+                title={student.name}
+                meta={`${student.familyTitle} · ${student.count} signals${student.openJobs ? ` · ${student.openJobs} open revision${student.openJobs === 1 ? "" : "s"}` : ""}`}
+              />
+            )) : (
+              <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>No single student is repeating the same issue family often enough to flag right now.</div>
+            )}
+          </div>
+        </Card>
+
+        <Card padding={18}>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Evidence of applying feedback</div>
+          <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
+            {improvingStudents.length > 0 ? improvingStudents.map(student => (
+              <TeacherPatternRow
+                key={`${student.name}-${student.latestJobTitle}`}
+                title={student.name}
+                meta={`${student.successCount} later ready job${student.successCount === 1 ? "" : "s"} after feedback · latest: ${student.latestJobTitle}`}
+              />
+            )) : (
+              <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>No improvement trend is visible yet from the current data window.</div>
+            )}
+          </div>
+            <div style={{
+              padding: "10px 12px",
+              borderRadius: 10,
+              background: "var(--ink-50)",
+              border: "1px solid var(--ink-150)",
+              marginBottom: 12,
+            }}>
+              <div className="small-caps" style={{ marginBottom: 6 }}>Reflection coverage</div>
+              <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55 }}>
+                {learningSignals.reflectionCoverage
+                  ? `${learningSignals.reflectionCoverage.openJobsWithReflection} open revision${learningSignals.reflectionCoverage.openJobsWithReflection === 1 ? " has" : "s have"} saved student reflection, and ${learningSignals.reflectionCoverage.openJobsWithoutReflection} ${learningSignals.reflectionCoverage.openJobsWithoutReflection === 1 ? "still needs" : "still need"} one.`
+                  : "Reflection coverage appears once students start saving revision reflections."}
+              </div>
+            </div>
+          <div style={{
+            padding: "10px 12px",
+            borderRadius: 10,
+            background: "var(--ink-50)",
+            border: "1px solid var(--ink-150)",
+            marginBottom: 12,
+          }}>
+            <div className="small-caps" style={{ marginBottom: 6 }}>Reflection engagement</div>
+            <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55 }}>
+              {learningSignals.reflectionSignals
+                ? `${learningSignals.reflectionSignals.developed} developed, ${learningSignals.reflectionSignals.growing} growing, and ${learningSignals.reflectionSignals.started} starter reflection record${learningSignals.reflectionSignals.started === 1 ? "" : "s"} are visible in this class window.`
+                : "Reflection engagement will appear once students save revision reflections."}
+            </div>
+          </div>
+          <div style={{ fontSize: 12.5, color: "var(--ink-500)", lineHeight: 1.55 }}>
+            {learningSignals.progressNote}
           </div>
         </Card>
       </div>
@@ -1507,6 +1669,18 @@ const TeacherSignalRow = ({ label, meta }) => (
   </div>
 );
 
+const TeacherPatternRow = ({ title, meta }) => (
+  <div style={{
+    border: "1px solid var(--ink-150)",
+    borderRadius: 8,
+    padding: "10px 12px",
+    background: "var(--ink-50)",
+  }}>
+    <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--ink-800)", marginBottom: 3 }}>{title}</div>
+    <div style={{ fontSize: 11.5, color: "var(--ink-500)", lineHeight: 1.45 }}>{meta}</div>
+  </div>
+);
+
 const StudentRow = ({ s, jobs, first, last, compact }) => {
   const states = STATE_ORDER
     .map(st => ({ st, count: jobs.filter(j => j.state === st).length }))
@@ -1563,6 +1737,13 @@ const StudentRow = ({ s, jobs, first, last, compact }) => {
 const StatusView = ({ job, onBack }) => {
   const m = MACHINES[job.machine] || { name: job.machine || "Unknown", kind: "", bed: "—", files: [] };
   const stateMeta = STATE_META[job.state];
+  const learningCue = {
+    submitted: "Use this pause to check whether your file is clearly named, scaled, and easy to explain. If it came back tomorrow, could you describe the workshop constraints without looking at the form?",
+    approved: "Approval means the file is manufacture-ready. Before the machine run, make sure you can explain which constraints your design already satisfies and why.",
+    in_queue: "Queue time is a good moment to rehearse the design decisions behind the file: material choice, scale, tolerance, and assembly logic.",
+    in_production: "While the machine runs, think about what the workshop is proving: not just that the file exists, but that the geometry, material, and process choices were sound.",
+    completed: "Collection is not the end of the learning loop. Use the finished piece to evaluate fit, finish, scale, and what you would change next time.",
+  }[job.state] || "Use this screen to connect the workflow state back to the DT decisions behind your file.";
   return (
     <div style={{ maxWidth: 920, margin: "0 auto", padding: "24px 32px 80px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
@@ -1597,6 +1778,13 @@ const StatusView = ({ job, onBack }) => {
         <Detail label="Reviewer" value={job.reviewer || "—"} />
       </div>
 
+      <Card padding={18} style={{ marginBottom: 20, background: "var(--ink-50)" }}>
+        <div className="small-caps" style={{ marginBottom: 8 }}>Use the wait time well</div>
+        <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6 }}>
+          {learningCue}
+        </div>
+      </Card>
+
       <Card padding={0} style={{ overflow: "hidden" }}>
         <PlaceholderImage label={`${job.title.toLowerCase()} preview`} height={260} />
       </Card>
@@ -1607,20 +1795,25 @@ const StatusView = ({ job, onBack }) => {
 // ============================================================
 // Ask AI panel
 // ============================================================
-const AskPanel = ({ open, onClose, year, actor }) => {
+const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion }) => {
   const [q, setQ] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [thread, setThread] = React.useState([
-    { from: "ai", text: "I can help with file prep, machine limits, year-group rules, or explain feedback. What's up?" },
+    { from: "ai", text: "I can help you understand DT concepts, workshop rules, file prep, and revision feedback. What are you trying to figure out?" },
   ]);
   const suggestions = [
-    "What file should I upload for laser cutting?",
-    "Why was my file returned for a raster layer?",
-    "What's the difference between STL and 3MF?",
-    "Why do I need a teacher email for Special Request?",
-    "What does In Queue mean?",
-    "How do I convert text to curves?",
+    "Help me understand vector vs raster for laser cutting.",
+    "Which DT terms matter for my current revision?",
+    "What should I review before I resubmit?",
+    "What does kerf mean for a Y9 laser project?",
+    "How do I know if my STL is printable?",
+    "What can I learn while my job is in queue?",
+    "What issue family keeps repeating in my work?",
   ];
+
+  React.useEffect(() => {
+    if (open && seedQuestion) setQ(seedQuestion);
+  }, [open, seedQuestion]);
 
   const send = (text) => {
     if (!text || loading) return;
@@ -1628,7 +1821,7 @@ const AskPanel = ({ open, onClose, year, actor }) => {
     setQ("");
     setLoading(true);
     const locale = window.__DT_LOCALE || "en";
-    window.AI.askSidekick({ question: text, yearLevel: year || "Y9", locale })
+    window.AI.askSidekick({ question: text, yearLevel: year || "Y9", locale, scopedContext })
       .then(result => {
         setThread(t => [...t, { from: "ai", text: result.text || "I couldn't find an answer for that. Try rephrasing, or ask your teacher." }]);
       })
@@ -1664,12 +1857,30 @@ const AskPanel = ({ open, onClose, year, actor }) => {
               <Icon name="sparkles" size={16} />
             </div>
             <div>
-              <div style={{ fontSize: 14, fontWeight: 600 }}>Ask</div>
-              <div style={{ fontSize: 11, color: "var(--ink-500)" }}>Guidance on file prep, machine rules, and revision steps.</div>
+              <div style={{ fontSize: 14, fontWeight: 600 }}>Ask learning guide</div>
+              <div style={{ fontSize: 11, color: "var(--ink-500)" }}>Guidance on DT concepts, machine rules, file prep, and revision steps.</div>
             </div>
           </div>
           <Button variant="ghost" icon="x" size="sm" onClick={onClose} />
         </div>
+
+        {scopedContext?.currentJob && (
+          <div style={{
+            padding: "10px 20px",
+            borderBottom: "var(--border)",
+            background: "var(--ink-50)",
+            fontSize: 11.5,
+            color: "var(--ink-600)",
+          }}>
+            Context: <span className="mono" style={{ color: "var(--ink-800)" }}>{scopedContext.currentJob.id}</span>{" "}
+            · {scopedContext.currentJob.title}
+            {scopedContext?.conceptFocus?.current && (
+              <div style={{ marginTop: 4 }}>
+                Learning focus: <strong style={{ color: "var(--ink-800)" }}>{scopedContext.conceptFocus.current.title}</strong>
+              </div>
+            )}
+          </div>
+        )}
 
         <div style={{ flex: 1, overflow: "auto", padding: "18px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
           {thread.map((m, i) => (
@@ -1725,7 +1936,7 @@ const AskPanel = ({ open, onClose, year, actor }) => {
             <Button variant="primary" icon="send" onClick={() => q && send(q)} disabled={loading || !q} />
           </div>
           <div style={{ fontSize: 11, color: "var(--ink-400)", marginTop: 8, textAlign: "center" }}>
-            GenAI-supported guidance. Teachers and technicians make all review and fabrication decisions.
+            GenAI-supported study guidance. Teachers and technicians make all review and fabrication decisions.
           </div>
         </div>
       </aside>

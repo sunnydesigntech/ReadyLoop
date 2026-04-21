@@ -9,8 +9,10 @@ function rowToJob_(row) {
   for (var i = 0; i < JOB_COLS.length; i++) job[JOB_COLS[i]] = row[i];
   job.issues = job.issues_json ? safeJson_(job.issues_json, []) : [];
   job.issuePins = job.issue_pins_json ? safeJson_(job.issue_pins_json, []) : [];
+  job.studentReflection = job.student_reflection_json ? safeJson_(job.student_reflection_json, null) : null;
   delete job.issues_json;
   delete job.issue_pins_json;
+  delete job.student_reflection_json;
   return job;
 }
 
@@ -46,12 +48,39 @@ function jobToRow_(job) {
   return JOB_COLS.map(function (c) {
     if (c === 'issues_json') return JSON.stringify(job.issues || []);
     if (c === 'issue_pins_json') return JSON.stringify(job.issuePins || []);
+    if (c === 'student_reflection_json') {
+      return (job.studentReflection && typeof job.studentReflection === 'object')
+        ? JSON.stringify(job.studentReflection)
+        : '';
+    }
     return job[c] === undefined ? '' : job[c];
   });
 }
 
 function safeJson_(s, fallback) {
   try { return JSON.parse(s); } catch (e) { return fallback; }
+}
+
+function sanitizeStudentReflection_(reflection) {
+  if (reflection === null || reflection === undefined) return null;
+  if (typeof reflection !== 'object' || Array.isArray(reflection)) {
+    throw new Error('student reflection must be an object');
+  }
+
+  var fields = ['whatChanged', 'conceptLearned', 'whyItMatters', 'nextTimeCheck', 'vocabularyNowUnderstand'];
+  var safe = {};
+  for (var i = 0; i < fields.length; i++) {
+    var key = fields[i];
+    var value = reflection[key];
+    if (value === null || value === undefined) {
+      safe[key] = '';
+      continue;
+    }
+    if (typeof value !== 'string') throw new Error('student reflection field must be text: ' + key);
+    if (value.length > 2000) throw new Error('student reflection field too long: ' + key);
+    safe[key] = value;
+  }
+  return safe;
 }
 
 /**
@@ -285,5 +314,45 @@ function Jobs_setIssuePins(id, issuePins, actor) {
   var col = JOB_COLS.indexOf('issue_pins_json') + 1;
   sh.getRange(rowIdx, col).setValue(JSON.stringify(issuePins || []));
   Audit_append({ action: 'issue_pins_set', jobId: id, meta: { count: issuePins.length } }, actor);
+  return Jobs_get(id, actor);
+}
+
+function Jobs_setStudentReflection(id, reflection, actor) {
+  if (actor === 'anonymous@public' || !actor) {
+    throw new Error('Forbidden: must be signed in to save a reflection.');
+  }
+
+  var role = Auth_resolveRole(actor);
+  if (role === 'teacher') {
+    throw new Error('Forbidden: teachers cannot edit student reflections.');
+  }
+  if (role !== 'student' && role !== 'technician' && role !== 'admin') {
+    throw new Error('Forbidden: role cannot edit student reflections.');
+  }
+
+  var sh = getSheet_(SHEET_NAMES.JOBS);
+  var rowIdx = Jobs_findRow_(sh, id);
+  if (rowIdx < 0) throw new Error('Job not found: ' + id);
+
+  var row = sh.getRange(rowIdx, 1, 1, JOB_COLS.length).getValues()[0];
+  var job = rowToJob_(row);
+  if (role === 'student' && job.student_email !== actor) {
+    throw new Error('Forbidden: job not found or does not belong to you.');
+  }
+
+  var safeReflection = sanitizeStudentReflection_(reflection) || {};
+  safeReflection.updated_at = new Date().toISOString();
+  job.studentReflection = safeReflection;
+
+  sh.getRange(rowIdx, 1, 1, JOB_COLS.length).setValues([jobToRow_(job)]);
+
+  var filledFields = 0;
+  var keys = Object.keys(safeReflection);
+  for (var i = 0; i < keys.length; i++) {
+    if (keys[i] === 'updated_at') continue;
+    if (safeReflection[keys[i]]) filledFields += 1;
+  }
+
+  Audit_append({ action: 'student_reflection_set', jobId: id, meta: { fields: filledFields } }, actor);
   return Jobs_get(id, actor);
 }

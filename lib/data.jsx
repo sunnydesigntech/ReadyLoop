@@ -288,11 +288,1399 @@ const ISSUE_CODES = {
     learnLink: "What a complete submission pack looks like",
   },
 };
+
+const LEARNING_DIMENSIONS = {
+  cad_cam_understanding: {
+    label: "CAD/CAM understanding",
+    body: "How design intent becomes machine-ready geometry.",
+  },
+  machine_literacy: {
+    label: "Machine literacy",
+    body: "How laser and 3D print constraints shape what can be fabricated.",
+  },
+  file_readiness: {
+    label: "File readiness",
+    body: "Whether another person could review and manufacture the file safely.",
+  },
+  revision_skill: {
+    label: "Revision skill",
+    body: "How feedback turns into a stronger next version.",
+  },
+  fabrication_vocabulary: {
+    label: "Fabrication vocabulary",
+    body: "The DT terms you can use to explain process, geometry, and feedback.",
+  },
+  submission_readiness: {
+    label: "Submission readiness",
+    body: "Whether the file, evidence, and workflow pathway are ready for review.",
+  },
+  self_correction_habits: {
+    label: "Self-correction habits",
+    body: "How often you catch issues before the workshop has to return the file.",
+  },
+};
+
+const ISSUE_FAMILY_META = {
+  laser_file_logic: {
+    title: "Laser file logic",
+    whyItMatters: "Laser cutters follow clean vector geometry, not screenshots, broken paths, or font-dependent objects. A file can look right on screen and still fail in production.",
+    dtTerms: ["vector", "raster", "curves", "nodes", "stroke", "artboard"],
+    machineContext: { family: "laser", label: "Laser cutter workflow", process: "CO2 vector cutting" },
+    defaultLearningLevel: "beginner",
+    nextStudyStep: "Walk through one laser file from layers panel to export, checking that every visible cut path is a clean vector object.",
+    ibAlignmentTag: "design_communication",
+    progressDimensions: ["cad_cam_understanding", "machine_literacy", "file_readiness", "fabrication_vocabulary"],
+  },
+  laser_fit_tolerance: {
+    title: "Laser fit and tolerance",
+    whyItMatters: "Laser joints only work when kerf, material thickness, and slot sizing are designed deliberately. Screen-perfect geometry is not enough.",
+    dtTerms: ["kerf", "tolerance", "slot width", "material thickness", "press fit"],
+    machineContext: { family: "laser", label: "Laser cutter workflow", process: "CO2 cutting with material loss" },
+    defaultLearningLevel: "intermediate",
+    nextStudyStep: "Measure one joint and calculate the difference between material thickness and final slot width before the next test cut.",
+    ibAlignmentTag: "iteration_and_testing",
+    progressDimensions: ["cad_cam_understanding", "machine_literacy", "revision_skill", "self_correction_habits"],
+  },
+  workflow_constraints: {
+    title: "Workflow constraints and pathway choices",
+    whyItMatters: "School workflow caps shape how projects get made, even when the machine could physically do more. Students need to understand pathway, scale, and timing constraints honestly.",
+    dtTerms: ["scale", "bed size", "workflow cap", "pathway", "special request"],
+    machineContext: { family: "workflow", label: "Submission pathway", process: "Curriculum, scheduling, and machine-time limits" },
+    defaultLearningLevel: "beginner",
+    nextStudyStep: "Compare the project size with the year-group cap and decide whether to resize, split, or justify a different pathway.",
+    ibAlignmentTag: "constraints_and_specification",
+    progressDimensions: ["machine_literacy", "submission_readiness", "cad_cam_understanding"],
+  },
+  workflow_hygiene: {
+    title: "Workshop file hygiene",
+    whyItMatters: "Clear filenames and traceable submission habits stop jobs getting lost once many files are moving through the workshop.",
+    dtTerms: ["filename", "version", "traceability", "material tag"],
+    machineContext: { family: "workflow", label: "Workshop operations", process: "Queue handling and file traceability" },
+    defaultLearningLevel: "beginner",
+    nextStudyStep: "Use the naming convention and a clear version habit before the next upload so the workshop can trace the file immediately.",
+    ibAlignmentTag: "design_communication",
+    progressDimensions: ["file_readiness", "submission_readiness", "self_correction_habits"],
+  },
+  print_geometry: {
+    title: "Printable 3D geometry",
+    whyItMatters: "A 3D model has to survive slicing, support removal, and real handling. Mesh closure, wall thickness, and geometry quality all matter before printing starts.",
+    dtTerms: ["mesh", "manifold", "normals", "wall thickness", "support", "slicer"],
+    machineContext: { family: "print", label: "3D printing workflow", process: "FDM slicing and layer-based fabrication" },
+    defaultLearningLevel: "intermediate",
+    nextStudyStep: "Inspect the model in the CAD or mesh tool, then verify that the slicer sees a closed, printable volume before resubmitting.",
+    ibAlignmentTag: "technical_modelling",
+    progressDimensions: ["cad_cam_understanding", "machine_literacy", "file_readiness", "fabrication_vocabulary"],
+  },
+  print_scale_proof: {
+    title: "3D print scale proof",
+    whyItMatters: "A print file needs clear dimension evidence so the workshop knows the intended size before committing material and machine time.",
+    dtTerms: ["dimensions", "units", "scale", "X/Y/Z", "screenshot"],
+    machineContext: { family: "print", label: "3D printing workflow", process: "Scale verification before slicing" },
+    defaultLearningLevel: "beginner",
+    nextStudyStep: "Capture one screenshot that clearly shows X, Y, and Z measurements beside the model before uploading again.",
+    ibAlignmentTag: "design_communication",
+    progressDimensions: ["file_readiness", "submission_readiness", "fabrication_vocabulary"],
+  },
+  submission_pack: {
+    title: "Complete submission evidence",
+    whyItMatters: "The workshop can only review what the submission pack actually shows. Missing evidence hides the real design question and slows down everyone.",
+    dtTerms: ["pathway", "evidence", "supporting file", "dimension proof", "sponsor"],
+    machineContext: { family: "workflow", label: "Submission workflow", process: "Review readiness and evidence checking" },
+    defaultLearningLevel: "beginner",
+    nextStudyStep: "Use the form like a pre-flight checklist: machine, file, screenshot, and pathway evidence all need to be visible together.",
+    ibAlignmentTag: "design_communication",
+    progressDimensions: ["submission_readiness", "revision_skill", "self_correction_habits"],
+  },
+};
+
+const ISSUE_LEARNING_OVERRIDES = {
+  LC_PIXEL_LAYER_FOUND: {
+    conceptTitle: "Vector vs raster",
+    dtTerms: ["vector", "raster", "trace"],
+    nextStudyStep: "Trace one imported image into clean curves, then compare the layers panel before and after so you can see the difference clearly.",
+    relatedChecks: [
+      "Every visible element is a curve, not a screenshot or placed image",
+      "The layers panel no longer shows imported pixel artwork",
+      "The laser preview only shows cuttable or engravable geometry",
+    ],
+  },
+  LC_NOT_VECTOR_ONLY: {
+    conceptTitle: "Cut, engrave, or remove",
+    dtTerms: ["vector", "engrave", "bitmap fill"],
+    nextStudyStep: "Decide for each visual element whether it belongs as a cut path, an engrave, or something that should stay out of the fabrication file entirely.",
+    relatedChecks: [
+      "Each mixed-media element has been removed, traced, or moved to the right engrave layer",
+      "No decorative bitmap content remains on cut layers",
+      "The final export reflects only the geometry the machine should interpret",
+    ],
+  },
+  LC_KERF_NOT_ACCOUNTED: {
+    conceptTitle: "Kerf compensation",
+    dtTerms: ["kerf", "tolerance", "slot width", "test cut"],
+    nextStudyStep: "Measure a sample joint, compare it with material thickness, and adjust slot geometry before scaling up to the full assembly.",
+    relatedChecks: [
+      "Slots have been reduced below nominal material thickness",
+      "A test-fit plan exists before the full sheet is cut",
+      "Joint geometry matches the actual material and machine kerf",
+    ],
+    ibAlignmentTag: "iteration_and_testing",
+  },
+  LC_SIZE_OVER_YEAR_LIMIT: {
+    conceptTitle: "Curriculum size caps",
+    dtTerms: ["scale", "workflow cap", "special request"],
+    nextStudyStep: "Explain whether the design should be scaled, tiled, or justified through a different pathway before you try to submit it again.",
+    relatedChecks: [
+      "The design now fits the year-group size cap or has a justified alternate pathway",
+      "The artboard dimensions match the revised plan",
+      "You can explain why the chosen size suits the workflow and the design intent",
+    ],
+    ibAlignmentTag: "constraints_and_specification",
+  },
+  LC_FILENAME_UNCLEAR: {
+    conceptTitle: "Traceable workshop filenames",
+    dtTerms: ["filename", "version", "traceability"],
+    nextStudyStep: "Adopt the workshop naming convention before the next upload so another person can identify the file without opening it.",
+    relatedChecks: [
+      "The filename includes surname, project, and material or size cue",
+      "The file no longer uses 'final', 'untitled', or bracketed duplicates",
+      "The upload name matches the physical part the workshop will return",
+    ],
+  },
+  P3_NON_MANIFOLD: {
+    conceptTitle: "Printable closed geometry",
+    dtTerms: ["manifold", "mesh", "normals", "repair"],
+    nextStudyStep: "Run mesh repair, then confirm in a slicer or checker that the model is a closed printable volume before exporting again.",
+    relatedChecks: [
+      "The mesh checker reports a printable or manifold model",
+      "Holes, flipped faces, and broken edges have been repaired",
+      "The exported STL or 3MF slices cleanly without missing regions",
+    ],
+    ibAlignmentTag: "technical_modelling",
+  },
+  P3_MISSING_DIMENSIONS: {
+    conceptTitle: "Dimension proof and unit clarity",
+    dtTerms: ["dimensions", "units", "scale", "screenshot"],
+    nextStudyStep: "Capture one clean screenshot that shows the model dimensions clearly so the workshop can verify your intended size.",
+    relatedChecks: [
+      "The screenshot shows X, Y, and Z dimensions clearly",
+      "The screenshot and file refer to the same model version",
+      "You can state the intended units without guessing",
+    ],
+  },
+  LC_OPEN_PATHS: {
+    conceptTitle: "Closed cut geometry",
+    dtTerms: ["open path", "closed curve", "nodes"],
+    nextStudyStep: "Zoom into the outline with the node tool and deliberately close every start and end point before exporting.",
+    relatedChecks: [
+      "All outer and inner cut paths are closed curves",
+      "The node tool shows no loose endpoints",
+      "The laser preview recognises complete shapes instead of broken segments",
+    ],
+  },
+  LC_TEXT_NOT_CURVES: {
+    conceptTitle: "Font-independent vector text",
+    dtTerms: ["text", "curves", "font dependency"],
+    nextStudyStep: "Convert live text to curves and compare the result so you understand why the workshop no longer depends on the installed font.",
+    relatedChecks: [
+      "All text objects have been converted to curves",
+      "Letter spacing still looks correct after conversion",
+      "The file no longer depends on fonts installed on another machine",
+    ],
+  },
+  LC_DUPLICATE_LINES: {
+    conceptTitle: "Single-path cut planning",
+    dtTerms: ["duplicate path", "double cut", "burn"],
+    nextStudyStep: "Inspect overlapping geometry at high zoom so you can prove each cut edge is represented only once.",
+    relatedChecks: [
+      "Overlapping duplicate paths have been removed",
+      "Each final cut edge exists only once in the file",
+      "The expected burn and kerf match a single pass, not a double pass",
+    ],
+  },
+  P3_THIN_WALLS: {
+    conceptTitle: "Minimum printable wall thickness",
+    dtTerms: ["wall thickness", "shell", "support", "handling"],
+    nextStudyStep: "Measure the thinnest areas in CAD and thicken them until they are strong enough for the chosen material and handling conditions.",
+    relatedChecks: [
+      "Thin ribs or shells have been thickened to workshop-safe values",
+      "Decorative details still survive at the revised thickness",
+      "The updated model can be handled without snapping after printing",
+    ],
+  },
+  P3_EXCEEDS_SIZE: {
+    conceptTitle: "Print pathway size limits",
+    dtTerms: ["print volume", "workflow cap", "special request"],
+    nextStudyStep: "Check whether the part should be scaled down, split, or moved to a different pathway before the next submission.",
+    relatedChecks: [
+      "The revised part fits the approved print size or has a justified alternate pathway",
+      "Any split parts still preserve the function of the original design",
+      "The model dimensions match the updated submission plan",
+    ],
+    ibAlignmentTag: "constraints_and_specification",
+  },
+  GENERAL_INCOMPLETE: {
+    conceptTitle: "Complete submission pack",
+    dtTerms: ["evidence", "supporting file", "pathway", "sponsor"],
+    nextStudyStep: "Use the form like a checklist and make sure every file and support field needed for review is visible before you submit.",
+    relatedChecks: [
+      "All required form fields are complete",
+      "The working file and any supporting screenshot are attached",
+      "The chosen pathway has the extra information it requires",
+    ],
+  },
+};
+
+const READY_STATES = ["approved", "in_queue", "in_production", "completed"];
+const OPEN_REVISION_STATES = ["needs_fix", "rejected"];
+
+const uniqList_ = (values) => Array.from(new Set((values || []).filter(Boolean)));
+
+function issueFamilyForCode_(code) {
+  switch (code) {
+    case "LC_PIXEL_LAYER_FOUND":
+    case "LC_NOT_VECTOR_ONLY":
+    case "LC_OPEN_PATHS":
+    case "LC_TEXT_NOT_CURVES":
+    case "LC_DUPLICATE_LINES":
+      return "laser_file_logic";
+    case "LC_KERF_NOT_ACCOUNTED":
+      return "laser_fit_tolerance";
+    case "LC_SIZE_OVER_YEAR_LIMIT":
+    case "P3_EXCEEDS_SIZE":
+      return "workflow_constraints";
+    case "LC_FILENAME_UNCLEAR":
+      return "workflow_hygiene";
+    case "P3_NON_MANIFOLD":
+    case "P3_THIN_WALLS":
+      return "print_geometry";
+    case "P3_MISSING_DIMENSIONS":
+      return "print_scale_proof";
+    case "GENERAL_INCOMPLETE":
+    default:
+      return "submission_pack";
+  }
+}
+
+function buildIssueLearningMeta_(code, issue) {
+  const familyKey = issueFamilyForCode_(code);
+  const family = ISSUE_FAMILY_META[familyKey] || ISSUE_FAMILY_META.submission_pack;
+  const override = ISSUE_LEARNING_OVERRIDES[code] || {};
+  const relatedChecks = override.relatedChecks || (Array.isArray(issue.fix) ? issue.fix.slice(0, 3).map(step => step.replace(/\.$/, "")) : []);
+  return {
+    code,
+    conceptFamily: familyKey,
+    familyTitle: family.title,
+    conceptTitle: override.conceptTitle || issue.learnLink || issue.title,
+    whyItMatters: override.whyItMatters || family.whyItMatters,
+    dtTerms: uniqList_([...(family.dtTerms || []), ...(override.dtTerms || [])]),
+    machineContext: override.machineContext || family.machineContext,
+    learningLevel: override.learningLevel || family.defaultLearningLevel || "beginner",
+    nextStudyStep: override.nextStudyStep || family.nextStudyStep,
+    relatedChecks,
+    ibAlignmentTag: override.ibAlignmentTag || family.ibAlignmentTag,
+    progressDimensions: uniqList_([...(family.progressDimensions || []), ...(override.progressDimensions || [])]),
+    blocksSubmission: issue.severity === "hard",
+    submissionImpact: issue.severity === "hard" ? "blocking" : issue.severity === "advisory" ? "advisory" : "needs_revision",
+    submissionImpactLabel: issue.severity === "hard"
+      ? "Blocks submission"
+      : issue.severity === "advisory"
+      ? "Advisory only"
+      : "Needs revision before ready",
+    recommendedAsk: `Help me understand ${override.conceptTitle || issue.learnLink || issue.title}. What should I check before I resubmit?`,
+  };
+}
+
+Object.keys(ISSUE_CODES).forEach((code) => {
+  Object.assign(ISSUE_CODES[code], buildIssueLearningMeta_(code, ISSUE_CODES[code]));
+});
+
+const REFLECTION_FIELDS = [
+  {
+    id: "whatChanged",
+    label: "What did you change in the file?",
+    helper: "Describe the actual edit, not just that you fixed it.",
+  },
+  {
+    id: "conceptLearned",
+    label: "What DT or CAD/CAM idea became clearer?",
+    helper: "Name the concept in your own words.",
+  },
+  {
+    id: "whyItMatters",
+    label: "Why does that idea matter to the machine or workflow?",
+    helper: "Connect the concept to a real fabrication consequence.",
+  },
+  {
+    id: "nextTimeCheck",
+    label: "What will you check earlier next time?",
+    helper: "Turn this round of feedback into a pre-submit habit.",
+  },
+  {
+    id: "vocabularyNowUnderstand",
+    label: "Which DT terms can you now use accurately?",
+    helper: "List a few words you could now explain to someone else.",
+  },
+];
+
+const CONCEPT_GROUP_META = {
+  foundations: {
+    title: "CAD/CAM foundations",
+    body: "The ideas that connect design intent, geometry, and machine-ready output.",
+  },
+  laser: {
+    title: "Laser cutter literacy",
+    body: "How vector geometry, layers, kerf, and artboards affect laser output.",
+  },
+  print: {
+    title: "3D print literacy",
+    body: "How printable geometry, wall thickness, and scale affect the print path.",
+  },
+  workflow: {
+    title: "Workflow and revision habits",
+    body: "How submissions, evidence, and reflection turn feedback into stronger fabrication judgement.",
+  },
+};
+
+const DT_CONCEPTS = {
+  cad_foundations: {
+    id: "cad_foundations",
+    group: "foundations",
+    title: "CAD foundations",
+    definition: "CAD is the editable design space where you define size, geometry, and relationships deliberately.",
+    whyItMatters: "If the geometry is vague or accidental, the machine only reproduces that uncertainty more precisely.",
+    relatedTerms: ["CAD", "geometry", "constraints", "dimensions", "sketch"],
+    relatedMachines: ["laser", "print", "workflow"],
+    relatedIssueCodes: ["LC_PIXEL_LAYER_FOUND", "LC_NOT_VECTOR_ONLY", "LC_OPEN_PATHS", "LC_TEXT_NOT_CURVES", "LC_DUPLICATE_LINES", "P3_NON_MANIFOLD", "P3_MISSING_DIMENSIONS", "P3_THIN_WALLS"],
+    relatedFamilies: ["laser_file_logic", "print_geometry", "submission_pack"],
+    commonMisconceptions: [
+      "If it looks right on screen, it is ready to make.",
+      "Aesthetic appearance matters more than editable geometry.",
+    ],
+    selfCheck: "Can I point to the dimensions, shapes, and constraints that define this part?",
+    whatGoodLooksLike: "The file shows clear, editable geometry that another person could inspect and understand.",
+    suggestedNextConcepts: ["cam_foundations", "file_formats_and_exports", "revision_and_self_check"],
+    ibAlignmentTag: "technical_modelling",
+  },
+  cam_foundations: {
+    id: "cam_foundations",
+    group: "foundations",
+    title: "CAM foundations",
+    definition: "CAM is the step where a machine interprets your file through its own rules, toolpath logic, and material limits.",
+    whyItMatters: "A file that makes sense to a student may still fail if it does not match the machine's interpretation rules.",
+    relatedTerms: ["CAM", "toolpath", "slicer", "output", "machine setup"],
+    relatedMachines: ["laser", "print"],
+    relatedIssueCodes: ["LC_KERF_NOT_ACCOUNTED", "LC_NOT_VECTOR_ONLY", "P3_NON_MANIFOLD", "P3_THIN_WALLS", "P3_MISSING_DIMENSIONS"],
+    relatedFamilies: ["laser_file_logic", "laser_fit_tolerance", "print_geometry", "print_scale_proof"],
+    commonMisconceptions: [
+      "Exporting a file is the same as making it machine-ready.",
+      "The machine will figure out unclear geometry for me.",
+    ],
+    selfCheck: "Can I explain how the laser software or slicer will read this file before production starts?",
+    whatGoodLooksLike: "You can predict what the machine will cut, engrave, or print before it actually runs.",
+    suggestedNextConcepts: ["machine_constraints", "kerf_and_tolerance", "print_geometry"],
+    ibAlignmentTag: "technical_modelling",
+  },
+  vector_vs_raster: {
+    id: "vector_vs_raster",
+    group: "laser",
+    title: "Vector vs raster",
+    definition: "Vector geometry is made of paths and nodes; raster content is made of pixels. Laser cutting depends on that difference.",
+    whyItMatters: "A laser cutter follows vector paths. Pixel artwork may look correct on screen but cannot behave like a clean cut path.",
+    relatedTerms: ["vector", "raster", "curves", "nodes", "trace"],
+    relatedMachines: ["laser"],
+    relatedIssueCodes: ["LC_PIXEL_LAYER_FOUND", "LC_NOT_VECTOR_ONLY"],
+    relatedFamilies: ["laser_file_logic"],
+    commonMisconceptions: [
+      "A screenshot inside the file is close enough.",
+      "Exporting a JPEG as SVG turns it into vector geometry.",
+    ],
+    selfCheck: "Can I prove that every cut element is a path rather than an image?",
+    whatGoodLooksLike: "The layers panel shows curves and groups, not placed screenshots or pixel layers.",
+    suggestedNextConcepts: ["layer_logic", "cut_vs_engrave", "artboard_and_bounds"],
+    ibAlignmentTag: "design_communication",
+  },
+  artboard_and_bounds: {
+    id: "artboard_and_bounds",
+    group: "laser",
+    title: "Artboard size and bounds",
+    definition: "The artboard and design bounds tell the workflow how large the part is and what area the machine should respect.",
+    whyItMatters: "Oversized or badly bounded work can fail year-group limits, workflow caps, or place geometry outside the intended cut area.",
+    relatedTerms: ["artboard", "bounds", "scale", "bed size", "layout"],
+    relatedMachines: ["laser", "workflow"],
+    relatedIssueCodes: ["LC_SIZE_OVER_YEAR_LIMIT", "P3_EXCEEDS_SIZE"],
+    relatedFamilies: ["workflow_constraints"],
+    commonMisconceptions: [
+      "The artboard is just a visual frame.",
+      "If the machine could physically fit it, the workflow should allow it.",
+    ],
+    selfCheck: "Do the artboard and part dimensions match the approved pathway and year-group limit?",
+    whatGoodLooksLike: "The file size, part size, and submission pathway all match the intended machine workflow.",
+    suggestedNextConcepts: ["machine_constraints", "workflow_and_queue_planning"],
+    ibAlignmentTag: "constraints_and_specification",
+  },
+  cut_vs_engrave: {
+    id: "cut_vs_engrave",
+    group: "laser",
+    title: "Cut vs engrave logic",
+    definition: "Laser files need a deliberate decision about what should cut through, what should engrave, and what should stay out of the fabrication file.",
+    whyItMatters: "Mixed signals in the file cause wrong output, wasted material, and confusion between visual appearance and fabrication intent.",
+    relatedTerms: ["cut", "engrave", "stroke", "fill", "output logic"],
+    relatedMachines: ["laser"],
+    relatedIssueCodes: ["LC_NOT_VECTOR_ONLY"],
+    relatedFamilies: ["laser_file_logic"],
+    commonMisconceptions: [
+      "Anything visible in the file should go to the machine.",
+      "Decorative bitmap content belongs on cut layers.",
+    ],
+    selfCheck: "Can I explain what should cut, what should engrave, and why?",
+    whatGoodLooksLike: "The final file only contains geometry the laser should interpret, with a clear intention for each visible element.",
+    suggestedNextConcepts: ["layer_logic", "vector_vs_raster"],
+    ibAlignmentTag: "design_communication",
+  },
+  layer_logic: {
+    id: "layer_logic",
+    group: "laser",
+    title: "Layer logic and clean geometry",
+    definition: "Laser-ready files use layers, nodes, and path hygiene so every edge is present once and behaves predictably.",
+    whyItMatters: "Open paths, duplicate lines, and live text create unreliable cut results even when the drawing looks tidy at first glance.",
+    relatedTerms: ["layers", "open path", "duplicate path", "curves", "font dependency"],
+    relatedMachines: ["laser"],
+    relatedIssueCodes: ["LC_OPEN_PATHS", "LC_TEXT_NOT_CURVES", "LC_DUPLICATE_LINES", "LC_PIXEL_LAYER_FOUND"],
+    relatedFamilies: ["laser_file_logic", "workflow_hygiene"],
+    commonMisconceptions: [
+      "Messy geometry is okay if the outline looks correct.",
+      "Fonts and overlapping lines will sort themselves out during export.",
+    ],
+    selfCheck: "Have I checked nodes, overlaps, and text conversion rather than just looking at the overall shape?",
+    whatGoodLooksLike: "Each cut edge exists once, all paths are closed, and the file no longer depends on installed fonts.",
+    suggestedNextConcepts: ["kerf_and_tolerance", "vector_vs_raster"],
+    ibAlignmentTag: "technical_modelling",
+  },
+  kerf_and_tolerance: {
+    id: "kerf_and_tolerance",
+    group: "laser",
+    title: "Kerf and tolerance",
+    definition: "Kerf is the material removed by the laser. Tolerance is the planned difference between nominal geometry and real fit.",
+    whyItMatters: "A press-fit joint that ignores kerf may look perfect in CAD and fail immediately in material.",
+    relatedTerms: ["kerf", "tolerance", "slot width", "material thickness", "press fit"],
+    relatedMachines: ["laser"],
+    relatedIssueCodes: ["LC_KERF_NOT_ACCOUNTED"],
+    relatedFamilies: ["laser_fit_tolerance"],
+    commonMisconceptions: [
+      "A 3 mm slot should always be drawn as 3 mm.",
+      "Fit problems happen because the machine was inaccurate, not because the design ignored material loss.",
+    ],
+    selfCheck: "Can I explain the difference between nominal material thickness and the final slot size I need?",
+    whatGoodLooksLike: "You measure, test, and deliberately compensate rather than trusting the screen-only dimensions.",
+    suggestedNextConcepts: ["machine_constraints", "revision_and_self_check"],
+    ibAlignmentTag: "iteration_and_testing",
+  },
+  file_formats_and_exports: {
+    id: "file_formats_and_exports",
+    group: "foundations",
+    title: "File formats and exports",
+    definition: "Different file formats keep or discard different kinds of fabrication information.",
+    whyItMatters: "Choosing the wrong file type can strip out vectors, scale meaning, or machine-readable structure before review even begins.",
+    relatedTerms: ["SVG", "DXF", "STL", "3MF", "export"],
+    relatedMachines: ["laser", "print", "workflow"],
+    relatedIssueCodes: ["GENERAL_INCOMPLETE", "LC_FILENAME_UNCLEAR", "P3_MISSING_DIMENSIONS"],
+    relatedFamilies: ["submission_pack", "workflow_hygiene", "print_scale_proof"],
+    commonMisconceptions: [
+      "All exports preserve the same fabrication meaning.",
+      "A file extension proves the content is machine-ready.",
+    ],
+    selfCheck: "Do I know what information this export keeps, and what it leaves out?",
+    whatGoodLooksLike: "You can justify the file type and explain why the reviewer has enough evidence to trust it.",
+    suggestedNextConcepts: ["scale_and_dimension_proof", "workflow_and_queue_planning"],
+    ibAlignmentTag: "design_communication",
+  },
+  print_geometry: {
+    id: "print_geometry",
+    group: "print",
+    title: "Printable 3D geometry",
+    definition: "A printable model must behave as a closed, manufacturable volume that the slicer can interpret safely.",
+    whyItMatters: "Models that look acceptable in CAD can still fail when sliced, supported, or handled physically.",
+    relatedTerms: ["mesh", "volume", "slicer", "support", "geometry"],
+    relatedMachines: ["print"],
+    relatedIssueCodes: ["P3_NON_MANIFOLD", "P3_THIN_WALLS"],
+    relatedFamilies: ["print_geometry"],
+    commonMisconceptions: [
+      "If the model looks solid on screen, the slicer will understand it.",
+      "Tiny decorative features will survive because they are visible in CAD.",
+    ],
+    selfCheck: "Have I checked the printable volume in the slicer, not just in the modelling space?",
+    whatGoodLooksLike: "The slicer sees a clear volume, sensible walls, and a realistic fabrication plan.",
+    suggestedNextConcepts: ["non_manifold_geometry", "wall_thickness", "supports_and_overhangs"],
+    ibAlignmentTag: "technical_modelling",
+  },
+  non_manifold_geometry: {
+    id: "non_manifold_geometry",
+    group: "print",
+    title: "Non-manifold geometry",
+    definition: "Non-manifold geometry means the model does not form a clean inside and outside for printing.",
+    whyItMatters: "The slicer needs a watertight volume. Holes, flipped faces, and broken edges make the print unreliable or impossible.",
+    relatedTerms: ["non-manifold", "watertight", "normals", "repair", "mesh"],
+    relatedMachines: ["print"],
+    relatedIssueCodes: ["P3_NON_MANIFOLD"],
+    relatedFamilies: ["print_geometry"],
+    commonMisconceptions: [
+      "A model can have gaps and still print because the printer will fill them in.",
+      "Mesh repair is optional cleanup rather than part of the fabrication workflow.",
+    ],
+    selfCheck: "Can I prove the model is a closed printable volume before I export again?",
+    whatGoodLooksLike: "A repair or slicer check confirms the model slices cleanly without missing regions or impossible shells.",
+    suggestedNextConcepts: ["print_geometry", "scale_and_dimension_proof"],
+    ibAlignmentTag: "technical_modelling",
+  },
+  supports_and_overhangs: {
+    id: "supports_and_overhangs",
+    group: "print",
+    title: "Supports and overhangs",
+    definition: "Print orientation and support strategy determine whether overhanging geometry can be fabricated cleanly.",
+    whyItMatters: "A shape that exists in CAD may still sag, scar, or fail if it depends on unsupported material during printing.",
+    relatedTerms: ["support", "overhang", "orientation", "bridging", "print path"],
+    relatedMachines: ["print"],
+    relatedIssueCodes: [],
+    relatedFamilies: ["print_geometry"],
+    commonMisconceptions: [
+      "The printer can hold up any shape just because the model is closed.",
+      "Supports are only a slicing detail, not part of the design decision.",
+    ],
+    selfCheck: "Have I checked whether the chosen orientation and support strategy match the real shape?",
+    whatGoodLooksLike: "You can explain how the model will sit on the bed, where supports appear, and what that means for finish quality.",
+    suggestedNextConcepts: ["wall_thickness", "print_geometry"],
+    ibAlignmentTag: "iteration_and_testing",
+  },
+  wall_thickness: {
+    id: "wall_thickness",
+    group: "print",
+    title: "Wall thickness",
+    definition: "Wall thickness is the real physical thickness of shells, ribs, and details in a printed part.",
+    whyItMatters: "Geometry that is too thin may fail during printing or handling even if it looks detailed and elegant on screen.",
+    relatedTerms: ["wall thickness", "shell", "rib", "strength", "handling"],
+    relatedMachines: ["print"],
+    relatedIssueCodes: ["P3_THIN_WALLS"],
+    relatedFamilies: ["print_geometry"],
+    commonMisconceptions: [
+      "Tiny details are acceptable as long as they are visible in the model.",
+      "Wall thickness is only about print success, not about later handling and use.",
+    ],
+    selfCheck: "Can I identify the thinnest structural feature and justify that value for the chosen print process?",
+    whatGoodLooksLike: "Thin areas are thickened intentionally enough to print and survive real use.",
+    suggestedNextConcepts: ["supports_and_overhangs", "scale_and_dimension_proof"],
+    ibAlignmentTag: "iteration_and_testing",
+  },
+  scale_and_dimension_proof: {
+    id: "scale_and_dimension_proof",
+    group: "print",
+    title: "Scale and dimension proof",
+    definition: "Dimension proof shows that the file, the intended units, and the real fabrication scale all agree.",
+    whyItMatters: "Print files can lose unit meaning. Without clear evidence, the workshop cannot trust the intended size.",
+    relatedTerms: ["dimensions", "units", "scale", "X/Y/Z", "proof"],
+    relatedMachines: ["print", "workflow"],
+    relatedIssueCodes: ["P3_MISSING_DIMENSIONS", "P3_EXCEEDS_SIZE", "LC_SIZE_OVER_YEAR_LIMIT"],
+    relatedFamilies: ["print_scale_proof", "workflow_constraints"],
+    commonMisconceptions: [
+      "The STL already tells the reviewer the real size.",
+      "Scale only matters after the job is approved.",
+    ],
+    selfCheck: "Could someone else verify the intended size from my evidence without guessing?",
+    whatGoodLooksLike: "The file and screenshot show matching dimensions and a justified fit for the workflow.",
+    suggestedNextConcepts: ["machine_constraints", "workflow_and_queue_planning"],
+    ibAlignmentTag: "design_communication",
+  },
+  machine_constraints: {
+    id: "machine_constraints",
+    group: "foundations",
+    title: "Machine constraints and workflow caps",
+    definition: "Machine constraints include physical limits, while workflow caps include curriculum and queue decisions layered on top of them.",
+    whyItMatters: "Students make better decisions when they understand both the technical limit and the school workflow limit honestly.",
+    relatedTerms: ["bed size", "print volume", "workflow cap", "pathway", "constraints"],
+    relatedMachines: ["laser", "print", "workflow"],
+    relatedIssueCodes: ["LC_SIZE_OVER_YEAR_LIMIT", "P3_EXCEEDS_SIZE", "LC_KERF_NOT_ACCOUNTED", "P3_THIN_WALLS"],
+    relatedFamilies: ["workflow_constraints", "laser_fit_tolerance", "print_geometry"],
+    commonMisconceptions: [
+      "If the machine might do it, the dashboard should accept it.",
+      "Workflow caps are random rather than teaching and operations decisions.",
+    ],
+    selfCheck: "Can I explain whether this limit comes from the machine, the material, or the school workflow?",
+    whatGoodLooksLike: "You choose scale, pathway, and process with honest awareness of both technical and curriculum limits.",
+    suggestedNextConcepts: ["workflow_and_queue_planning", "revision_and_self_check"],
+    ibAlignmentTag: "constraints_and_specification",
+  },
+  revision_and_self_check: {
+    id: "revision_and_self_check",
+    group: "workflow",
+    title: "Revision and self-check habits",
+    definition: "Revision quality improves when feedback becomes a repeatable self-check rather than a one-off correction.",
+    whyItMatters: "The goal is not only to clear the current blocker, but to build habits that reduce the next blocker.",
+    relatedTerms: ["revision", "self-check", "resubmit", "feedback loop", "habit"],
+    relatedMachines: ["workflow", "laser", "print"],
+    relatedIssueCodes: ["GENERAL_INCOMPLETE", "LC_FILENAME_UNCLEAR", "LC_PIXEL_LAYER_FOUND", "LC_KERF_NOT_ACCOUNTED", "P3_NON_MANIFOLD", "P3_MISSING_DIMENSIONS"],
+    relatedFamilies: ["submission_pack", "workflow_hygiene", "laser_file_logic", "laser_fit_tolerance", "print_geometry", "print_scale_proof"],
+    commonMisconceptions: [
+      "Feedback is only about this one file.",
+      "Once a technician points it out, I do not need my own checking routine.",
+    ],
+    selfCheck: "Can I name the checks I will do earlier next time before the workshop has to catch them?",
+    whatGoodLooksLike: "You can explain what changed, why it mattered, and what you will check before the next submission.",
+    suggestedNextConcepts: ["workflow_and_queue_planning", "file_formats_and_exports"],
+    ibAlignmentTag: "iteration_and_testing",
+  },
+  workflow_and_queue_planning: {
+    id: "workflow_and_queue_planning",
+    group: "workflow",
+    title: "Workflow and queue planning",
+    definition: "Submission quality includes timing, traceability, and giving the workshop enough evidence to review efficiently.",
+    whyItMatters: "A good design can still stall if the submission pack is incomplete or hard to trace in a busy workshop queue.",
+    relatedTerms: ["queue", "traceability", "evidence", "filename", "pathway"],
+    relatedMachines: ["workflow"],
+    relatedIssueCodes: ["GENERAL_INCOMPLETE", "LC_FILENAME_UNCLEAR", "LC_SIZE_OVER_YEAR_LIMIT", "P3_EXCEEDS_SIZE"],
+    relatedFamilies: ["submission_pack", "workflow_hygiene", "workflow_constraints"],
+    commonMisconceptions: [
+      "The workshop can infer missing context from the file name or screenshot.",
+      "Queue rules are separate from design quality.",
+    ],
+    selfCheck: "Could another person trace this file, its purpose, and its evidence quickly from the submission pack?",
+    whatGoodLooksLike: "The file, naming, pathway choice, and evidence work together so review can start without guesswork.",
+    suggestedNextConcepts: ["revision_and_self_check", "machine_constraints"],
+    ibAlignmentTag: "design_communication",
+  },
+};
+
+const STARTER_CONCEPTS_BY_YEAR = {
+  Y6: ["cad_foundations", "vector_vs_raster", "file_formats_and_exports", "machine_constraints", "revision_and_self_check"],
+  Y7: ["cad_foundations", "cam_foundations", "vector_vs_raster", "file_formats_and_exports", "revision_and_self_check"],
+  Y8: ["cad_foundations", "cam_foundations", "layer_logic", "scale_and_dimension_proof", "machine_constraints"],
+  Y9: ["cam_foundations", "kerf_and_tolerance", "cut_vs_engrave", "scale_and_dimension_proof", "revision_and_self_check"],
+  Y10: ["kerf_and_tolerance", "layer_logic", "print_geometry", "wall_thickness", "workflow_and_queue_planning"],
+  Y11: ["cam_foundations", "kerf_and_tolerance", "print_geometry", "supports_and_overhangs", "workflow_and_queue_planning"],
+  Y12: ["cam_foundations", "kerf_and_tolerance", "print_geometry", "machine_constraints", "workflow_and_queue_planning"],
+};
+
+const CONCEPT_IDS_BY_ISSUE_CODE = {};
+Object.values(DT_CONCEPTS).forEach((concept) => {
+  (concept.relatedIssueCodes || []).forEach((code) => {
+    if (!CONCEPT_IDS_BY_ISSUE_CODE[code]) CONCEPT_IDS_BY_ISSUE_CODE[code] = [];
+    CONCEPT_IDS_BY_ISSUE_CODE[code].push(concept.id);
+  });
+});
+
+Object.keys(ISSUE_CODES).forEach((code) => {
+  ISSUE_CODES[code].conceptIds = uniqList_(CONCEPT_IDS_BY_ISSUE_CODE[code] || []);
+  ISSUE_CODES[code].concepts = ISSUE_CODES[code].conceptIds
+    .map((conceptId) => (DT_CONCEPTS[conceptId] || {}).title)
+    .filter(Boolean);
+});
+
+function machineFamilyForJob_(job) {
+  const machine = MACHINES[job?.machine] || {};
+  const kind = String(machine.kind || "").toLowerCase();
+  if (kind.includes("laser")) return "laser";
+  if (kind.includes("3d") || kind.includes("print")) return "print";
+  return "workflow";
+}
+
+function normalizeStudentReflection(reflection) {
+  const source = (reflection && typeof reflection === "object") ? reflection : {};
+  const normalized = REFLECTION_FIELDS.reduce((acc, field) => {
+    acc[field.id] = typeof source[field.id] === "string" ? source[field.id] : "";
+    return acc;
+  }, {});
+  normalized.updated_at = typeof source.updated_at === "string" ? source.updated_at : "";
+  return normalized;
+}
+
+function reflectionHasContent_(reflection) {
+  const normalized = normalizeStudentReflection(reflection);
+  return REFLECTION_FIELDS.some((field) => String(normalized[field.id] || "").trim().length > 0);
+}
+
+function reflectionEvidenceStats_(reflection) {
+  const normalized = normalizeStudentReflection(reflection);
+  const filledFieldIds = REFLECTION_FIELDS
+    .filter((field) => String(normalized[field.id] || "").trim().length > 0)
+    .map((field) => field.id);
+  const vocabularyTerms = String(normalized.vocabularyNowUnderstand || "")
+    .split(/[,;\n]/)
+    .map((term) => term.trim())
+    .filter(Boolean);
+  const filledFieldsCount = filledFieldIds.length;
+  let engagementKey = "empty";
+  let engagementLabel = "Not saved";
+  if (filledFieldsCount >= 4) {
+    engagementKey = "developed";
+    engagementLabel = "Developed";
+  } else if (filledFieldsCount >= 2) {
+    engagementKey = "growing";
+    engagementLabel = "Growing";
+  } else if (filledFieldsCount >= 1) {
+    engagementKey = "started";
+    engagementLabel = "Started";
+  }
+  const summary = filledFieldsCount === 0
+    ? "No reflection saved yet."
+    : filledFieldsCount >= 4
+    ? `This reflection captures what changed, the concept learned, why it matters, and what to check next time.`
+    : filledFieldsCount >= 2
+    ? `This reflection records part of the learning story, but it can still be strengthened into a fuller self-check.`
+    : `This reflection has started, but it still reads more like a quick note than a reusable learning record.`;
+  return {
+    normalized,
+    filledFieldIds,
+    filledFieldsCount,
+    vocabularyTerms,
+    engagementKey,
+    engagementLabel,
+    summary,
+  };
+}
+
+function conceptMatchesIssue_(concept, issue) {
+  if (!concept || !issue) return false;
+  return (concept.relatedIssueCodes || []).includes(issue.code)
+    || (concept.relatedFamilies || []).includes(issue.conceptFamily);
+}
+
+function conceptMatchesJob_(concept, job) {
+  if (!concept || !job) return false;
+  const issueMatch = getIssueRecordsForJob(job).some((issue) => conceptMatchesIssue_(concept, issue));
+  if (issueMatch) return true;
+  return (concept.relatedMachines || []).includes(machineFamilyForJob_(job));
+}
+
+function formatConceptMasteryStatus_(stat) {
+  if (stat.activeCount > 0 && stat.signalCount >= 2) return { key: "revisit", label: "Revisit" };
+  if (stat.activeCount > 0) return { key: "building", label: "Building now" };
+  if (stat.readyEvidenceCount >= 2 && stat.reflectionCount > 0) return { key: "strong", label: "Strong signal" };
+  if (stat.readyEvidenceCount > 0 && stat.signalCount > 0) return { key: "improving", label: "Improving" };
+  if (stat.signalCount > 0 || stat.machineExposureCount > 0) return { key: "emerging", label: "Emerging" };
+  if (stat.starter) return { key: "ready", label: "Ready to study" };
+  return { key: "hidden", label: "Not surfaced yet" };
+}
+
+function formatMasteryBand_(stat) {
+  if (stat.activeCount > 0 && stat.signalCount >= 2) return { key: "revisit", label: "Revisit" };
+  if (stat.activeCount > 0) return { key: "building", label: "Building" };
+  if (stat.readyEvidenceCount >= 2 && stat.reflectionCount > 0) return { key: "secure", label: "Secure" };
+  if (stat.signalCount > 0 || stat.readyEvidenceCount > 0 || stat.machineExposureCount > 0) return { key: "emerging", label: "Emerging" };
+  if (stat.starter) return { key: "starter", label: "Starter" };
+  return { key: "hidden", label: "Hidden" };
+}
+
+function summarizeConceptSignal_(concept, stat) {
+  const group = CONCEPT_GROUP_META[concept.group] || { title: concept.group };
+  if (stat.statusKey === "revisit") {
+    return `${stat.activeCount} open revision signal${stat.activeCount === 1 ? "" : "s"} currently point back to this ${group.title.toLowerCase()} idea.`;
+  }
+  if (stat.statusKey === "building") {
+    return `This concept is active in your current revision loop, so it is the right place to slow down and build understanding.`;
+  }
+  if (stat.statusKey === "strong") {
+    return `You have later ready-work evidence plus at least one reflection on this concept, so there is a strong applied-learning signal here.`;
+  }
+  if (stat.statusKey === "improving") {
+    return `This concept has appeared before and later work suggests you are applying it more reliably.`;
+  }
+  if (stat.statusKey === "emerging") {
+    return stat.signalCount > 0
+      ? `This concept has appeared in your issue history, so it is worth naming and checking deliberately.`
+      : `Your machine choices already make this concept relevant, even if no issue has surfaced it yet.`;
+  }
+  if (stat.statusKey === "ready") {
+    return `This is a useful next study concept for ${stat.yearLevel || "your current pathway"}, even before the workshop has surfaced it through an issue.`;
+  }
+  return concept.definition;
+}
+
+function conceptTimelineForJobs_(jobs, concept) {
+  const matchedJobs = (Array.isArray(jobs) ? jobs : []).filter((job) => conceptMatchesJob_(concept, job));
+  const dated = matchedJobs
+    .map((job) => ({
+      job,
+      ts: Date.parse(job?.updated_at || job?.submitted_at || job?.submitted || "") || 0,
+    }))
+    .filter((entry) => entry.ts > 0)
+    .sort((a, b) => a.ts - b.ts);
+  const ready = dated.filter((entry) => READY_STATES.includes(entry.job.state));
+  return {
+    firstSeenAt: dated[0]?.job?.submitted_at || dated[0]?.job?.updated_at || "",
+    latestSignalAt: dated[dated.length - 1]?.job?.updated_at || dated[dated.length - 1]?.job?.submitted_at || "",
+    latestAppliedAt: ready[ready.length - 1]?.job?.updated_at || ready[ready.length - 1]?.job?.submitted_at || "",
+  };
+}
+
+function conceptPrerequisiteTitles_(conceptId) {
+  return Object.values(DT_CONCEPTS)
+    .filter((concept) => (concept.suggestedNextConcepts || []).includes(conceptId))
+    .map((concept) => concept.title);
+}
+
+function conceptMachinePathways_(concept) {
+  const labels = {
+    laser: "Laser cutter pathway",
+    print: "3D print pathway",
+    workflow: "Workflow and submission pathway",
+  };
+  return uniqList_((concept.relatedMachines || []).map((machine) => labels[machine] || machine));
+}
+
+function summarizeConceptEvidence_(conceptSignal) {
+  const parts = [];
+  if (conceptSignal.signalCount > 0) parts.push(`${conceptSignal.signalCount} issue-linked signal${conceptSignal.signalCount === 1 ? "" : "s"}`);
+  if (conceptSignal.activeCount > 0) parts.push(`${conceptSignal.activeCount} currently active`);
+  if (conceptSignal.readyEvidenceCount > 0) parts.push(`${conceptSignal.readyEvidenceCount} later ready job${conceptSignal.readyEvidenceCount === 1 ? "" : "s"}`);
+  if (conceptSignal.reflectionCount > 0) parts.push(`${conceptSignal.reflectionCount} reflection${conceptSignal.reflectionCount === 1 ? "" : "s"}`);
+  if (parts.length === 0) return "Starter concept with no live evidence yet.";
+  return parts.join(" · ");
+}
+
+function buildConceptExplorer_(conceptSignals, yearLevel) {
+  const visibleConcepts = (conceptSignals || [])
+    .filter((concept) => concept.statusKey !== "hidden" || concept.starter)
+    .map((concept) => ({
+      ...concept,
+      prerequisiteConceptTitles: conceptPrerequisiteTitles_(concept.id),
+      nextConceptTitles: (concept.suggestedNextConcepts || [])
+        .map((conceptId) => (DT_CONCEPTS[conceptId] || {}).title)
+        .filter(Boolean),
+      machinePathways: conceptMachinePathways_(concept),
+      vocabularyCluster: (concept.relatedTerms || []).slice(0, 6),
+      evidenceSummary: summarizeConceptEvidence_(concept),
+      yearRelevance: (STARTER_CONCEPTS_BY_YEAR[yearLevel] || []).includes(concept.id) ? "Year-level starter" : "Surfaced from workflow evidence",
+    }));
+
+  const groupOrder = ["foundations", "laser", "print", "workflow"];
+  return groupOrder.map((groupKey) => ({
+    key: groupKey,
+    title: (CONCEPT_GROUP_META[groupKey] || {}).title || groupKey,
+    body: (CONCEPT_GROUP_META[groupKey] || {}).body || "",
+    concepts: visibleConcepts.filter((concept) => concept.group === groupKey),
+  })).filter((group) => group.concepts.length > 0);
+}
+
+function buildConceptSignals_(jobs, yearLevel) {
+  const safeJobs = Array.isArray(jobs) ? jobs.filter(Boolean) : [];
+  const starterIds = STARTER_CONCEPTS_BY_YEAR[yearLevel] || STARTER_CONCEPTS_BY_YEAR.Y9 || [];
+  const openJobs = safeJobs.filter((job) => OPEN_REVISION_STATES.includes(job.state));
+  const readyJobs = safeJobs.filter((job) => READY_STATES.includes(job.state));
+
+  const signals = Object.values(DT_CONCEPTS).map((concept) => {
+    const issueMatches = safeJobs.flatMap((job) => getIssueRecordsForJob(job).filter((issue) => conceptMatchesIssue_(concept, issue)));
+    const activeMatches = openJobs.flatMap((job) => getIssueRecordsForJob(job).filter((issue) => conceptMatchesIssue_(concept, issue)));
+    const machineExposureCount = safeJobs.filter((job) => (concept.relatedMachines || []).includes(machineFamilyForJob_(job))).length;
+    const readyEvidenceCount = readyJobs.filter((job) => conceptMatchesJob_(concept, job)).length;
+    const reflectionCount = safeJobs.filter((job) => {
+      if (!reflectionHasContent_(job.studentReflection)) return false;
+      return conceptMatchesJob_(concept, job);
+    }).length;
+    const starter = starterIds.includes(concept.id);
+    const stat = {
+      signalCount: issueMatches.length,
+      activeCount: activeMatches.length,
+      machineExposureCount,
+      readyEvidenceCount,
+      reflectionCount,
+      starter,
+      yearLevel: yearLevel || null,
+    };
+    const status = formatConceptMasteryStatus_(stat);
+    const masteryBand = formatMasteryBand_(stat);
+    const timeline = conceptTimelineForJobs_(safeJobs, concept);
+    const studentCount = uniqList_(safeJobs.filter((job) => conceptMatchesJob_(concept, job)).map((job) => job.student || job.student_name || job.student_email || job.id)).length;
+    return {
+      ...concept,
+      groupTitle: (CONCEPT_GROUP_META[concept.group] || {}).title || concept.group,
+      signalCount: stat.signalCount,
+      activeCount: stat.activeCount,
+      machineExposureCount: stat.machineExposureCount,
+      readyEvidenceCount: stat.readyEvidenceCount,
+      reflectionCount: stat.reflectionCount,
+      starter,
+      studentsAffected: studentCount,
+      statusKey: status.key,
+      statusLabel: status.label,
+      masteryBandKey: masteryBand.key,
+      masteryBandLabel: masteryBand.label,
+      repeatedStruggle: stat.signalCount >= 2 && stat.activeCount > 0,
+      recentlyApplied: stat.readyEvidenceCount > 0,
+      firstSeenAt: timeline.firstSeenAt,
+      latestSignalAt: timeline.latestSignalAt,
+      latestAppliedAt: timeline.latestAppliedAt,
+      prerequisiteConceptTitles: conceptPrerequisiteTitles_(concept.id),
+      nextConceptTitles: (concept.suggestedNextConcepts || [])
+        .map((conceptId) => (DT_CONCEPTS[conceptId] || {}).title)
+        .filter(Boolean),
+      machinePathways: conceptMachinePathways_(concept),
+      summary: summarizeConceptSignal_(concept, { ...stat, statusKey: status.key }),
+      evidenceSummary: summarizeConceptEvidence_({
+        signalCount: stat.signalCount,
+        activeCount: stat.activeCount,
+        readyEvidenceCount: stat.readyEvidenceCount,
+        reflectionCount: stat.reflectionCount,
+      }),
+      askPrompt: `Help me understand ${concept.title}. ${concept.selfCheck}`,
+    };
+  });
+
+  const statusRank = { revisit: 6, building: 5, improving: 4, strong: 3, emerging: 2, ready: 1, hidden: 0 };
+  const sorted = signals.slice().sort((a, b) => {
+    return (statusRank[b.statusKey] || 0) - (statusRank[a.statusKey] || 0)
+      || b.activeCount - a.activeCount
+      || b.signalCount - a.signalCount
+      || b.readyEvidenceCount - a.readyEvidenceCount
+      || a.title.localeCompare(b.title);
+  });
+
+  return {
+    all: sorted,
+    featured: sorted.filter((concept) => concept.statusKey !== "hidden").slice(0, 8),
+    coverageCount: sorted.filter((concept) => concept.signalCount > 0 || concept.activeCount > 0 || concept.readyEvidenceCount > 0).length,
+  };
+}
+
+function getIssueCodesForJob(job) {
+  return (Array.isArray(job?.issues) ? job.issues : [])
+    .map(issue => typeof issue === "string" ? issue : issue?.code)
+    .filter(Boolean);
+}
+
+function getIssueRecordsForJob(job) {
+  return getIssueCodesForJob(job).map(code => ISSUE_CODES[code]).filter(Boolean);
+}
+
+function jobRecencyScore(job) {
+  return Date.parse(job?.updated_at || job?.submitted_at || job?.submitted || "") || 0;
+}
+
+function formatLearningStatus_(surfacedCount, activeCount, evidenceCount) {
+  if (activeCount > 0) return { key: "current-focus", label: "Current focus" };
+  if (surfacedCount > 0 && evidenceCount > 0) return { key: "applying", label: "Applying" };
+  if (surfacedCount > 0) return { key: "building", label: "Building" };
+  return { key: "not-started", label: "Not surfaced yet" };
+}
+
+function deriveStudentLearningProfile(jobs, yearLevel) {
+  const safeJobs = Array.isArray(jobs) ? jobs.filter(Boolean) : [];
+  const allIssueRecords = safeJobs.flatMap(getIssueRecordsForJob);
+  const openJobs = safeJobs
+    .filter(job => OPEN_REVISION_STATES.includes(job.state) && getIssueCodesForJob(job).length > 0)
+    .slice()
+    .sort((a, b) => jobRecencyScore(b) - jobRecencyScore(a));
+  const openIssueRecords = openJobs.flatMap(getIssueRecordsForJob);
+  const readyJobs = safeJobs.filter(job => READY_STATES.includes(job.state));
+  const revisionJobs = safeJobs.filter(job => getIssueCodesForJob(job).length > 0);
+  const machineKindsExplored = uniqList_(safeJobs.map(job => (MACHINES[job.machine] || {}).kind || null));
+  const machinesExplored = uniqList_(safeJobs.map(job => (MACHINES[job.machine] || {}).name || null));
+  const vocabTerms = uniqList_(allIssueRecords.flatMap(issue => issue.dtTerms || []));
+  const reflectionJobs = safeJobs.filter((job) => reflectionHasContent_(job.studentReflection));
+  const conceptSignals = buildConceptSignals_(safeJobs, yearLevel);
+  const familyStatsMap = {};
+  const dimensionStats = Object.keys(LEARNING_DIMENSIONS).reduce((acc, key) => {
+    acc[key] = { surfacedCount: 0, activeCount: 0, evidenceCount: 0, terms: [], nextFocus: "" };
+    return acc;
+  }, {});
+
+  allIssueRecords.forEach((issue) => {
+    if (!familyStatsMap[issue.conceptFamily]) {
+      familyStatsMap[issue.conceptFamily] = {
+        key: issue.conceptFamily,
+        title: issue.familyTitle,
+        count: 0,
+        openCount: 0,
+        dtTerms: [],
+        whyItMatters: issue.whyItMatters,
+        nextStudyStep: issue.nextStudyStep,
+        machineContext: issue.machineContext,
+        conceptTitles: [],
+        issueCodes: [],
+      };
+    }
+    const family = familyStatsMap[issue.conceptFamily];
+    family.count += 1;
+    family.dtTerms.push(...(issue.dtTerms || []));
+    family.conceptTitles.push(issue.conceptTitle);
+    family.issueCodes.push(issue.code);
+    (issue.progressDimensions || []).forEach((dimensionId) => {
+      const stat = dimensionStats[dimensionId];
+      if (!stat) return;
+      stat.surfacedCount += 1;
+      stat.terms.push(...(issue.dtTerms || []));
+      if (!stat.nextFocus) stat.nextFocus = issue.nextStudyStep;
+    });
+  });
+
+  openIssueRecords.forEach((issue) => {
+    const family = familyStatsMap[issue.conceptFamily];
+    if (family) family.openCount += 1;
+    (issue.progressDimensions || []).forEach((dimensionId) => {
+      const stat = dimensionStats[dimensionId];
+      if (!stat) return;
+      stat.activeCount += 1;
+      stat.nextFocus = issue.nextStudyStep || stat.nextFocus;
+    });
+  });
+
+  Object.keys(dimensionStats).forEach((dimensionId) => {
+    const stat = dimensionStats[dimensionId];
+    stat.terms = uniqList_(stat.terms);
+    stat.evidenceCount = Math.max(stat.surfacedCount - stat.activeCount, 0);
+  });
+
+  dimensionStats.machine_literacy.evidenceCount = Math.max(dimensionStats.machine_literacy.evidenceCount, machinesExplored.length);
+  dimensionStats.fabrication_vocabulary.evidenceCount = Math.max(dimensionStats.fabrication_vocabulary.evidenceCount, vocabTerms.length);
+  dimensionStats.submission_readiness.evidenceCount = Math.max(dimensionStats.submission_readiness.evidenceCount, readyJobs.length);
+  dimensionStats.revision_skill.evidenceCount = Math.max(dimensionStats.revision_skill.evidenceCount, Math.max(revisionJobs.length - openJobs.length, 0));
+  dimensionStats.self_correction_habits.evidenceCount = Math.max(dimensionStats.self_correction_habits.evidenceCount, Math.max(readyJobs.length - openJobs.length, 0));
+
+  const familyStats = Object.values(familyStatsMap)
+    .map((family) => ({
+      ...family,
+      dtTerms: uniqList_(family.dtTerms),
+      conceptTitles: uniqList_(family.conceptTitles),
+      issueCodes: uniqList_(family.issueCodes),
+    }))
+    .sort((a, b) => b.openCount - a.openCount || b.count - a.count || a.title.localeCompare(b.title));
+
+  const latestOpenJob = openJobs[0] || null;
+  const currentIssue = latestOpenJob ? getIssueRecordsForJob(latestOpenJob)[0] || null : null;
+  const currentFocus = currentIssue ? {
+    key: currentIssue.conceptFamily,
+    title: currentIssue.conceptTitle,
+    familyTitle: currentIssue.familyTitle,
+    whyItMatters: currentIssue.whyItMatters,
+    dtTerms: currentIssue.dtTerms,
+    nextStudyStep: currentIssue.nextStudyStep,
+    relatedChecks: currentIssue.relatedChecks,
+    issueCode: currentIssue.code,
+    machineContext: currentIssue.machineContext,
+    submissionImpactLabel: currentIssue.submissionImpactLabel,
+  } : null;
+  const repeatedFamily = familyStats.find(family => family.count >= 2) || null;
+  const latestReflectionJob = reflectionJobs
+    .slice()
+    .sort((a, b) => {
+      const left = Date.parse(a?.studentReflection?.updated_at || a?.updated_at || 0) || 0;
+      const right = Date.parse(b?.studentReflection?.updated_at || b?.updated_at || 0) || 0;
+      return right - left;
+    })[0] || null;
+  const latestReflection = latestReflectionJob ? {
+    ...normalizeStudentReflection(latestReflectionJob.studentReflection),
+    jobId: latestReflectionJob.id,
+    jobTitle: latestReflectionJob.title,
+    state: latestReflectionJob.state,
+  } : null;
+  const latestReflectionEvidence = reflectionEvidenceStats_(latestReflection);
+  const recommendedFocus = currentFocus || (repeatedFamily ? {
+    key: repeatedFamily.key,
+    title: repeatedFamily.title,
+    whyItMatters: repeatedFamily.whyItMatters,
+    dtTerms: repeatedFamily.dtTerms,
+    nextStudyStep: repeatedFamily.nextStudyStep,
+    machineContext: repeatedFamily.machineContext,
+  } : familyStats[0] ? {
+    key: familyStats[0].key,
+    title: familyStats[0].title,
+    whyItMatters: familyStats[0].whyItMatters,
+    dtTerms: familyStats[0].dtTerms,
+    nextStudyStep: familyStats[0].nextStudyStep,
+    machineContext: familyStats[0].machineContext,
+  } : null);
+
+  const dimensionSummaries = {
+    cad_cam_understanding: (stat) => stat.surfacedCount > 0
+      ? `${stat.surfacedCount} concept-linked CAD/CAM signal${stat.surfacedCount === 1 ? "" : "s"} surfaced${stat.activeCount ? ` · ${stat.activeCount} still active` : ""}`
+      : `No CAD/CAM evidence yet for ${yearLevel || "this student"}.`,
+    machine_literacy: (stat) => machinesExplored.length > 0
+      ? `${machinesExplored.length} machine pathway${machinesExplored.length === 1 ? "" : "s"} explored${stat.activeCount ? ` · ${stat.activeCount} active machine-related blocker${stat.activeCount === 1 ? "" : "s"}` : ""}`
+      : "No machine evidence yet.",
+    file_readiness: (stat) => stat.surfacedCount > 0 || readyJobs.length > 0
+      ? `${readyJobs.length} ready job${readyJobs.length === 1 ? "" : "s"} and ${stat.activeCount} current file blocker${stat.activeCount === 1 ? "" : "s"}`
+      : "No file-readiness evidence yet.",
+    revision_skill: (stat) => revisionJobs.length > 0
+      ? `${revisionJobs.length} revision round${revisionJobs.length === 1 ? "" : "s"} surfaced${openJobs.length ? ` · ${openJobs.length} still open` : " · no open revision right now"}`
+      : "No revision history yet.",
+    fabrication_vocabulary: () => vocabTerms.length > 0
+      ? `${vocabTerms.length} DT term${vocabTerms.length === 1 ? "" : "s"} surfaced through your feedback history`
+      : "No DT vocabulary surfaced from issue history yet.",
+    submission_readiness: (stat) => readyJobs.length > 0 || stat.activeCount > 0
+      ? `${readyJobs.length} job${readyJobs.length === 1 ? "" : "s"} have cleared review or better${stat.activeCount ? ` · ${stat.activeCount} current readiness blocker${stat.activeCount === 1 ? "" : "s"}` : ""}`
+      : "No review-readiness evidence yet.",
+    self_correction_habits: () => repeatedFamily
+      ? `Repeated pattern detected in ${repeatedFamily.title.toLowerCase()} (${repeatedFamily.count} signals)`
+      : openJobs.length > 0
+      ? "Use the current revision as a pre-submit checklist for the next attempt."
+      : "No repeated misconception signal is showing right now.",
+  };
+
+  const dimensions = Object.entries(LEARNING_DIMENSIONS).map(([id, meta]) => {
+    const stat = dimensionStats[id];
+    const status = formatLearningStatus_(stat.surfacedCount, stat.activeCount, stat.evidenceCount);
+    return {
+      id,
+      label: meta.label,
+      body: meta.body,
+      statusKey: status.key,
+      statusLabel: status.label,
+      surfacedCount: stat.surfacedCount,
+      activeCount: stat.activeCount,
+      evidenceCount: stat.evidenceCount,
+      terms: stat.terms.slice(0, 6),
+      summary: (dimensionSummaries[id] || (() => meta.body))(stat),
+      nextFocus: stat.nextFocus || recommendedFocus?.nextStudyStep || meta.body,
+    };
+  });
+
+  const conceptExplorer = buildConceptExplorer_(conceptSignals.all, yearLevel);
+  const evidenceLedger = [
+    {
+      label: "Concepts with live evidence",
+      value: `${conceptSignals.coverageCount}`,
+      detail: "Concepts surfaced by issue history, ready-work evidence, or active machine pathways.",
+    },
+    {
+      label: "Saved reflections",
+      value: `${reflectionJobs.length}`,
+      detail: reflectionJobs.length > 0 ? latestReflectionEvidence.summary : "No reflection evidence recorded yet.",
+    },
+    {
+      label: "Repeated misconception families",
+      value: `${familyStats.filter((family) => family.count >= 2).length}`,
+      detail: repeatedFamily
+        ? `${repeatedFamily.title} is the clearest repeat pattern right now.`
+        : "No repeated misconception family is dominant right now.",
+    },
+  ];
+
+  return {
+    jobsCount: safeJobs.length,
+    yearLevel: yearLevel || null,
+    dimensions,
+    familyStats,
+    masteryMap: conceptSignals.all,
+    featuredConcepts: conceptSignals.featured,
+    conceptCoverageCount: conceptSignals.coverageCount,
+    currentFocus,
+    repeatedFamily,
+    recommendedFocus,
+    revisionJobsCount: revisionJobs.length,
+    openRevisions: openJobs.length,
+    readyJobsCount: readyJobs.length,
+    completedJobsCount: safeJobs.filter(job => job.state === "completed").length,
+    vocabTerms,
+    machineKindsExplored,
+    machinesExplored,
+    reflectionCount: reflectionJobs.length,
+    latestReflection,
+    latestReflectionEvidence,
+    conceptExplorer,
+    evidenceLedger,
+    reflectionNote: reflectionJobs.length > 0
+      ? `${reflectionJobs.length} job${reflectionJobs.length === 1 ? " has" : "s have"} saved student reflection notes.`
+      : "Reflection notes will appear here once you save a revision reflection.",
+    progressNote: "These are derived learning signals based on issue history, workflow states, and optional student reflections. They are not grades or guaranteed mastery claims.",
+  };
+}
+
+function deriveClassLearningSignals(jobs) {
+  const safeJobs = Array.isArray(jobs) ? jobs.filter(Boolean) : [];
+  const familyStatsMap = {};
+  const studentStats = {};
+
+  safeJobs.forEach((job) => {
+    const studentKey = job.student_email || job.student || job.id;
+    if (!studentStats[studentKey]) {
+      studentStats[studentKey] = {
+        key: studentKey,
+        name: job.student || job.student_email || studentKey,
+        familyCounts: {},
+        jobs: [],
+      };
+    }
+    const student = studentStats[studentKey];
+    const issues = getIssueRecordsForJob(job);
+    student.jobs.push({
+      state: job.state,
+      score: jobRecencyScore(job),
+      issueCount: issues.length,
+      machine: job.machine,
+      title: job.title,
+    });
+    issues.forEach((issue) => {
+      if (!familyStatsMap[issue.conceptFamily]) {
+        familyStatsMap[issue.conceptFamily] = {
+          key: issue.conceptFamily,
+          title: issue.familyTitle,
+          count: 0,
+          openCount: 0,
+          students: [],
+          dtTerms: [],
+          whyItMatters: issue.whyItMatters,
+          nextStudyStep: issue.nextStudyStep,
+          machineContext: issue.machineContext,
+        };
+      }
+      const family = familyStatsMap[issue.conceptFamily];
+      family.count += 1;
+      if (OPEN_REVISION_STATES.includes(job.state)) family.openCount += 1;
+      family.students.push(student.name);
+      family.dtTerms.push(...(issue.dtTerms || []));
+      student.familyCounts[issue.conceptFamily] = (student.familyCounts[issue.conceptFamily] || 0) + 1;
+    });
+  });
+
+  const topFamilies = Object.values(familyStatsMap)
+    .map((family) => ({
+      ...family,
+      dtTerms: uniqList_(family.dtTerms),
+      studentsAffected: uniqList_(family.students).length,
+    }))
+    .sort((a, b) => b.openCount - a.openCount || b.count - a.count || a.title.localeCompare(b.title));
+
+  const repeatedStudents = Object.values(studentStats)
+    .map((student) => {
+      const topRepeated = Object.entries(student.familyCounts).sort((a, b) => b[1] - a[1])[0] || null;
+      if (!topRepeated || topRepeated[1] < 2) return null;
+      const familyMeta = ISSUE_FAMILY_META[topRepeated[0]] || { title: topRepeated[0] };
+      return {
+        name: student.name,
+        familyKey: topRepeated[0],
+        familyTitle: familyMeta.title,
+        count: topRepeated[1],
+        openJobs: student.jobs.filter(job => OPEN_REVISION_STATES.includes(job.state)).length,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+  const improvingStudents = Object.values(studentStats)
+    .map((student) => {
+      const revisionScores = student.jobs
+        .filter(job => OPEN_REVISION_STATES.includes(job.state) || job.issueCount > 0)
+        .map(job => job.score)
+        .filter(Boolean);
+      const latestRevisionScore = revisionScores.length ? Math.max(...revisionScores) : 0;
+      if (!latestRevisionScore) return null;
+      const laterReadyJobs = student.jobs.filter(job => READY_STATES.includes(job.state) && job.score >= latestRevisionScore);
+      if (laterReadyJobs.length === 0) return null;
+      const latestReady = laterReadyJobs.slice().sort((a, b) => b.score - a.score)[0];
+      return {
+        name: student.name,
+        successCount: laterReadyJobs.length,
+        latestState: latestReady.state,
+        latestJobTitle: latestReady.title,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.successCount - a.successCount || a.name.localeCompare(b.name));
+
+  const topConcepts = Object.values(DT_CONCEPTS)
+    .map((concept) => {
+      const matchedJobs = safeJobs.filter((job) => conceptMatchesJob_(concept, job));
+      const issueCount = safeJobs.reduce((total, job) => {
+        return total + getIssueRecordsForJob(job).filter((issue) => conceptMatchesIssue_(concept, issue)).length;
+      }, 0);
+      const openCount = safeJobs.reduce((total, job) => {
+        if (!OPEN_REVISION_STATES.includes(job.state)) return total;
+        return total + getIssueRecordsForJob(job).filter((issue) => conceptMatchesIssue_(concept, issue)).length;
+      }, 0);
+      if (issueCount === 0) return null;
+      const studentsAffected = uniqList_(matchedJobs.map((job) => job.student || job.student_name || job.student_email || job.id)).length;
+      const reflectionCount = matchedJobs.filter((job) => reflectionHasContent_(job.studentReflection)).length;
+      return {
+        key: concept.id,
+        title: concept.title,
+        whyItMatters: concept.whyItMatters,
+        dtTerms: concept.relatedTerms,
+        nextStudyStep: concept.selfCheck,
+        count: issueCount,
+        openCount,
+        studentsAffected,
+        reflectionCount,
+        groupTitle: (CONCEPT_GROUP_META[concept.group] || {}).title || concept.group,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.openCount - a.openCount || b.count - a.count || a.title.localeCompare(b.title));
+
+  const machineGapLabels = {
+    laser: "Laser cutter literacy gap",
+    print: "3D print literacy gap",
+    workflow: "Workflow and evidence gap",
+  };
+  const machineGapSignals = Object.values(safeJobs.reduce((acc, job) => {
+    const issueCount = getIssueCodesForJob(job).length;
+    if (!issueCount || !OPEN_REVISION_STATES.includes(job.state)) return acc;
+    const family = machineFamilyForJob_(job);
+    if (!acc[family]) {
+      acc[family] = {
+        key: family,
+        title: machineGapLabels[family] || family,
+        openJobs: 0,
+        issueCount: 0,
+        students: [],
+      };
+    }
+    acc[family].openJobs += 1;
+    acc[family].issueCount += issueCount;
+    acc[family].students.push(job.student || job.student_name || job.student_email || job.id);
+    return acc;
+  }, {}))
+    .map((entry) => ({
+      ...entry,
+      studentsAffected: uniqList_(entry.students).length,
+    }))
+    .sort((a, b) => b.openJobs - a.openJobs || b.issueCount - a.issueCount || a.title.localeCompare(b.title));
+
+  const reflectionJobs = safeJobs.filter((job) => reflectionHasContent_(job.studentReflection));
+  const openRevisionJobs = safeJobs.filter((job) => OPEN_REVISION_STATES.includes(job.state) && getIssueCodesForJob(job).length > 0);
+  const reflectionEvidence = reflectionJobs.map((job) => ({
+    jobId: job.id,
+    student: job.student || job.student_name || job.student_email || job.id,
+    stats: reflectionEvidenceStats_(job.studentReflection),
+  }));
+  const reflectionCoverage = {
+    totalReflections: reflectionJobs.length,
+    openJobsWithReflection: openRevisionJobs.filter((job) => reflectionHasContent_(job.studentReflection)).length,
+    openJobsWithoutReflection: openRevisionJobs.filter((job) => !reflectionHasContent_(job.studentReflection)).length,
+    studentsWithReflection: uniqList_(reflectionJobs.map((job) => job.student || job.student_name || job.student_email || job.id)).length,
+  };
+  const reflectionSignals = {
+    developed: reflectionEvidence.filter((entry) => entry.stats.engagementKey === "developed").length,
+    growing: reflectionEvidence.filter((entry) => entry.stats.engagementKey === "growing").length,
+    started: reflectionEvidence.filter((entry) => entry.stats.engagementKey === "started").length,
+  };
+  const instructionalPriorities = (topConcepts[0] ? topConcepts : topFamilies).slice(0, 4).map((entry, index) => ({
+    key: entry.key,
+    title: entry.title,
+    urgency: entry.openCount >= 3 || entry.studentsAffected >= 3 ? "High" : index === 0 ? "High" : "Medium",
+    studentsAffected: entry.studentsAffected || 0,
+    openCount: entry.openCount || 0,
+    nextStudyStep: entry.nextStudyStep || entry.selfCheck || "Use this concept in the next reteach cycle.",
+    whyItMatters: entry.whyItMatters || "",
+  }));
+
+  return {
+    topFamilies,
+    topConcepts,
+    repeatedStudents,
+    improvingStudents,
+    machineGapSignals,
+    reflectionCoverage,
+    reflectionSignals,
+    instructionalPriorities,
+    reteachFocus: topConcepts[0] || topFamilies[0] || null,
+    totalStudents: Object.keys(studentStats).length,
+    progressNote: "Teacher and admin learning signals are derived from issue history, workflow states, and saved student reflections. They highlight patterns, not grades.",
+  };
+}
+
   const demoJob = (job) => {
     const merged = {
       pathway: "dt",
       issues: [],
       issuePins: [],
+      studentReflection: null,
       note: "",
       reviewer: "—",
       reviewer_email: "",
@@ -401,6 +1789,14 @@ const ISSUE_CODES = {
       note: "The cultural-pattern idea is strong. Fix the raster layer, resize it to the Y9 cap, and tighten the joint widths before we cut the full panel.",
       brief: "A decorative wall panel based on repeating Celtic-knot geometry for the Y9 cultural pattern project.",
       dueBack: "Tue 21 Apr",
+      studentReflection: {
+        whatChanged: "I retraced the knot reference as curves, resized the artboard to the Y9 limit, and I am re-measuring the finger joints before exporting again.",
+        conceptLearned: "I understand better that vector geometry and kerf planning are part of fabrication, not just drawing neatly.",
+        whyItMatters: "The laser only follows clean vector paths, and slot sizes change when the beam removes material.",
+        nextTimeCheck: "Before I submit again, I will check the layers panel, artboard size, and one measured test slot instead of assuming the screen version is enough.",
+        vocabularyNowUnderstand: "vector, raster, kerf, tolerance, artboard",
+        updated_at: "2026-04-20T10:18:00.000Z",
+      },
       teacher_follow_up: {
         teacher: "Ms Ng",
         when: "Tue 21 Apr · advisory before period 1",
@@ -1095,5 +2491,23 @@ const STATE_META = {
 const STATE_ORDER = ["submitted", "needs_fix", "approved", "in_queue", "in_production", "completed"];
 
 Object.assign(window, {
-  MACHINES, YEAR_RULES, ISSUE_CODES, DEMO_JOBS, STATE_META, STATE_ORDER,
+  MACHINES,
+  YEAR_RULES,
+  ISSUE_CODES,
+  ISSUE_FAMILY_META,
+  LEARNING_DIMENSIONS,
+  REFLECTION_FIELDS,
+  CONCEPT_GROUP_META,
+  DT_CONCEPTS,
+  DEMO_JOBS,
+  STATE_META,
+  STATE_ORDER,
+  READY_STATES,
+  OPEN_REVISION_STATES,
+  normalizeStudentReflection,
+  getIssueCodesForJob,
+  getIssueRecordsForJob,
+  deriveStudentLearningProfile,
+  deriveClassLearningSignals,
+  reflectionEvidenceStats_,
 });

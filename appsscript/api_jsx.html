@@ -140,6 +140,10 @@
     var thumbnailUrl = (j.thumbnail_url && String(j.thumbnail_url).trim())
       ? j.thumbnail_url
       : driveViewUrl_(j.thumbnail_drive_id);
+    var reflection = j.studentReflection;
+    if (window.normalizeStudentReflection) {
+      reflection = reflection ? window.normalizeStudentReflection(reflection) : null;
+    }
     return Object.assign({}, j, {
       // Date shown in queue rows / NeedsFixView — prefer the AS field, fall back to demo field
       submitted:  j.submitted  != null ? j.submitted  : (j.submitted_at  || null),
@@ -155,6 +159,7 @@
       // issues must always be an array
       issues: Array.isArray(j.issues) ? j.issues : [],
       issuePins: Array.isArray(j.issuePins) ? j.issuePins : [],
+      studentReflection: reflection,
       // File links — always usable even for pre-v44 rows
       file_url:      fileUrl,
       thumbnail_url: thumbnailUrl,
@@ -189,6 +194,7 @@
         state: "submitted",
         issues: [],
         issuePins: [],
+        studentReflection: null,
         note: "",
         submitted: new Date().toLocaleString("en-GB", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
         submitted_at: nowIso,
@@ -235,6 +241,17 @@
       window.Audit?.log({ action: "note_set", jobId: id, actor, meta: { chars: note.length } });
       return Promise.resolve(store.find(j => j.id === id));
     },
+    setStudentReflection: (id, reflection, actor) => {
+      ensureSeedStore_();
+      if (DEMO_MODE) return Promise.resolve({ id, studentReflection: reflection, demo: true });
+      const normalized = window.normalizeStudentReflection
+        ? window.normalizeStudentReflection(reflection)
+        : { ...(reflection || {}) };
+      normalized.updated_at = new Date().toISOString();
+      store = store.map(j => j.id === id ? { ...j, studentReflection: normalized } : j);
+      window.Audit?.log({ action: "student_reflection_set", jobId: id, actor, meta: { fields: Object.keys(normalized).filter(key => key !== "updated_at" && normalized[key]).length } });
+      return Promise.resolve(store.find(j => j.id === id));
+    },
     uploadFile: (base64, name) => {
       if (DEMO_MODE) return Promise.resolve({ driveId: "demo-id", name, demo: true });
       return Promise.resolve({ driveId: `local-${Date.now()}`, name });
@@ -256,7 +273,7 @@
         storage: {
           spreadsheetUrl: null,
           spreadsheetId: DEMO_STORAGE.spreadsheetId,
-          jobsSheet: { name: "Jobs", url: null, rows: store.length, headers: 24 },
+          jobsSheet: { name: "Jobs", url: null, rows: store.length, headers: 25 },
           auditSheet: { name: "Audit", url: null, rows: mergedAudit.length, headers: 7 },
           usersSheet: { name: "Users", url: null, rows: DEMO_USERS.length, headers: 6 },
           driveRootUrl: null,
@@ -295,6 +312,7 @@
     setIssues: (id, issues, actor) => DEMO_MODE ? mem.setIssues(id, issues, actor) : gsr("setIssues", id, issues, actor),
     setIssuePins: (id, issuePins, actor) => DEMO_MODE ? mem.setIssuePins(id, issuePins, actor) : gsr("setIssuePins", id, issuePins, actor),
     setNote: (id, note, actor) => DEMO_MODE ? mem.setNote(id, note, actor) : gsr("setNote", id, note, actor),
+    setStudentReflection: (id, reflection, actor) => DEMO_MODE ? mem.setStudentReflection(id, reflection, actor) : gsr("setStudentReflection", id, reflection).then(normalizeJob),
     uploadFile: (base64, name) => DEMO_MODE ? mem.uploadFile(base64, name) : gsr("uploadFile", base64, name),
     listAudit: () => DEMO_MODE ? mem.listAudit() : gsr("listAudit"),
     listUsers: () => DEMO_MODE ? mem.listUsers() : gsr("listUsers"),
@@ -312,6 +330,7 @@
     setIssues:      (...a) => pick().setIssues(...a),
     setIssuePins:   (...a) => pick().setIssuePins(...a),
     setNote:        (...a) => pick().setNote(...a),
+    setStudentReflection: (...a) => pick().setStudentReflection(...a),
     uploadFile:     (...a) => pick().uploadFile(...a),
     listAudit:      (...a) => pick().listAudit(...a),
     listUsers:      (...a) => pick().listUsers(...a),

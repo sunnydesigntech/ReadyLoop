@@ -4,7 +4,7 @@
  * Covers:
  *   1. Jobs_create() — server-side required-field rejection
  *   2. Jobs_create() — server-side identity enrichment from Users sheet
- *   3. Row/schema round-trip for newly persisted fields (brief, teacher_email, file_url, issue_pins_json)
+ *   3. Row/schema round-trip for newly persisted fields (brief, teacher_email, file_url, issue_pins_json, student_reflection_json)
  *   4. Audit render safety with real Audit_read() output shape
  */
 
@@ -22,6 +22,8 @@ const JOB_COLS = [
   "brief", "teacher_email", "file_url",
   // v62 additions
   "issue_pins_json",
+  // v75 additions
+  "student_reflection_json",
 ];
 
 const USER_COLS = ["email", "display_name", "role", "year", "class", "active"];
@@ -95,8 +97,10 @@ function rowToJob_(row) {
   for (var i = 0; i < JOB_COLS.length; i++) job[JOB_COLS[i]] = row[i];
   try { job.issues = job.issues_json ? JSON.parse(job.issues_json) : []; } catch(e) { job.issues = []; }
   try { job.issuePins = job.issue_pins_json ? JSON.parse(job.issue_pins_json) : []; } catch(e) { job.issuePins = []; }
+  try { job.studentReflection = job.student_reflection_json ? JSON.parse(job.student_reflection_json) : null; } catch(e) { job.studentReflection = null; }
   delete job.issues_json;
   delete job.issue_pins_json;
+  delete job.student_reflection_json;
   return job;
 }
 
@@ -104,6 +108,7 @@ function jobToRow_(job) {
   return JOB_COLS.map(function (c) {
     if (c === 'issues_json') return JSON.stringify(job.issues || []);
     if (c === 'issue_pins_json') return JSON.stringify(job.issuePins || []);
+    if (c === 'student_reflection_json') return job.studentReflection ? JSON.stringify(job.studentReflection) : '';
     return job[c] === undefined ? '' : job[c];
   });
 }
@@ -378,6 +383,22 @@ export default {
     assert.equal(JSON.stringify(recovered.issuePins), JSON.stringify(issuePins));
   },
 
+  "round-trip: studentReflection survives jobToRow_ → rowToJob_"() {
+    const ctx = makeJobsCtx();
+    const studentReflection = {
+      whatChanged: "Retraced the imported image as curves.",
+      conceptLearned: "Vector geometry needs to stay editable.",
+      whyItMatters: "The laser only follows vector paths.",
+      nextTimeCheck: "Check the layers panel before export.",
+      vocabularyNowUnderstand: "vector, raster, curves",
+      updated_at: "2026-04-20T10:18:00.000Z",
+    };
+    const job = { ...validPayload(), id: "J-1", state: "needs_fix", issues: ["LC_PIXEL_LAYER_FOUND"], issuePins: [], studentReflection, note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@vsa.edu", student_name: "S", year: "Y9", class: "9D-DT" };
+    const row = ctx.jobToRow_(job);
+    const recovered = ctx.rowToJob_(row);
+    assert.equal(JSON.stringify(recovered.studentReflection), JSON.stringify(studentReflection));
+  },
+
   "round-trip: null new fields become empty string in row and survive back as empty string"() {
     const ctx = makeJobsCtx();
     const job = { ...validPayload({ brief: null, teacher_email: null, file_url: null }), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@vsa.edu", student_name: "S", year: "Y9", class: "9D-DT" };
@@ -389,12 +410,12 @@ export default {
     assert.ok(recovered.brief == null || recovered.brief === "");
   },
 
-  "round-trip: row has correct column count (JOB_COLS.length = 24)"() {
+  "round-trip: row has correct column count (JOB_COLS.length = 25)"() {
     const ctx = makeJobsCtx();
     const job = { ...validPayload(), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@vsa.edu", student_name: "S", year: "Y9", class: "9D-DT" };
     const row = ctx.jobToRow_(job);
     assert.equal(row.length, JOB_COLS.length);
-    assert.equal(row.length, 24);
+    assert.equal(row.length, 25);
   },
 
   // ── Audit render safety ─────────────────────────────────────────────────────

@@ -180,6 +180,244 @@ test("askSidekick: OFFTOPIC_RE tests question string, not '[object Object]'", as
     "object input with off-topic question string should still be refused");
 });
 
+test("askSidekick: accepts scopedContext without crashing", async () => {
+  const r = await AI.askSidekick({
+    question: "What should I learn next?",
+    yearLevel: "Y9",
+    locale: "en",
+    scopedContext: {
+      history: [{ id: "J-2043", title: "Celtic knot wall piece", state: "needs_fix", issues: ["LC_PIXEL_LAYER_FOUND"] }],
+      currentJob: { id: "J-2043", title: "Celtic knot wall piece", state: "needs_fix", issues: ["LC_PIXEL_LAYER_FOUND"] },
+    },
+  });
+  assert.ok(typeof r.text === "string" && r.text.length > 0,
+    "should return text when scopedContext is present");
+});
+
+test("askSidekick: contextual current job can steer fallback answer", async () => {
+  const r = await AI.askSidekick({
+    question: "What should I work on first?",
+    yearLevel: "Y9",
+    locale: "en",
+    scopedContext: {
+      currentJob: { id: "J-2043", title: "Celtic knot wall piece", state: "needs_fix", issues: ["LC_PIXEL_LAYER_FOUND"] },
+    },
+  });
+  assert.ok(/pixel|vector|laser/i.test(r.text),
+    "fallback should use current job issue context for guidance");
+});
+
+test("askSidekick: forwards phase 3 learning context to server backend", async () => {
+  const originalGoogle = globalThis.google;
+  const originalForceFallback = window.__DT_FORCE_FALLBACK;
+  let captured = null;
+
+  const run = {
+    _success: null,
+    _failure: null,
+    withSuccessHandler(fn) { this._success = fn; return this; },
+    withFailureHandler(fn) { this._failure = fn; return this; },
+    ai_askSidekick(input) {
+      captured = input;
+      this._success({ text: "server ok", model: "test-model" });
+    },
+  };
+
+  try {
+    globalThis.google = { script: { run } };
+    window.__DT_FORCE_FALLBACK = false;
+
+    const r = await AI.askSidekick({
+      question: "What should I learn next?",
+      yearLevel: "Y9",
+      locale: "en",
+      scopedContext: {
+        history: [{ id: "J-2043", title: "Celtic knot wall piece", state: "needs_fix", issues: ["LC_PIXEL_LAYER_FOUND"] }],
+        currentJob: {
+          id: "J-2043",
+          title: "Celtic knot wall piece",
+          state: "needs_fix",
+          issues: ["LC_PIXEL_LAYER_FOUND"],
+          issueFamilies: ["laser_file_logic"],
+          conceptFocus: ["Vector vs raster"],
+        },
+        issueFamilies: [{ key: "laser_file_logic", title: "Laser file logic", count: 2, openCount: 1 }],
+        conceptFocus: { current: { title: "Vector vs raster" } },
+        conceptLibrary: [{ id: "vector_vs_raster", title: "Vector vs raster", statusLabel: "Building now" }],
+        masteryMap: [{ id: "vector_vs_raster", title: "Vector vs raster", statusLabel: "Building now", activeCount: 1 }],
+        progress: { dimensions: [{ id: "file_readiness", label: "File readiness", activeCount: 1 }] },
+        reflection: { conceptLearned: "Vector paths need to stay editable.", nextTimeCheck: "Check the layers panel before export." },
+      },
+    });
+
+    assert.equal(r.text, "server ok");
+    assert.ok(captured, "server backend should receive an input payload");
+    assert.ok(typeof captured.issue_families_json === "string" && captured.issue_families_json.includes("laser_file_logic"),
+      "phase 2 payload should include issue_families_json");
+    assert.ok(typeof captured.concept_focus_json === "string" && captured.concept_focus_json.includes("Vector vs raster"),
+      "phase 2 payload should include concept_focus_json");
+    assert.ok(typeof captured.progress_json === "string" && captured.progress_json.includes("file_readiness"),
+      "phase 3 payload should include progress_json");
+    assert.ok(typeof captured.concept_library_json === "string" && captured.concept_library_json.includes("vector_vs_raster"),
+      "phase 3 payload should include concept_library_json");
+    assert.ok(typeof captured.mastery_map_json === "string" && captured.mastery_map_json.includes("Building now"),
+      "phase 3 payload should include mastery_map_json");
+    assert.ok(typeof captured.reflection_json === "string" && captured.reflection_json.includes("layers panel"),
+      "phase 3 payload should include reflection_json");
+  } finally {
+    globalThis.google = originalGoogle;
+    window.__DT_FORCE_FALLBACK = originalForceFallback;
+  }
+});
+
+test("askSidekick: resubmission review question uses related checks", async () => {
+  const r = await AI.askSidekick({
+    question: "What should I review before I resubmit?",
+    yearLevel: "Y9",
+    locale: "en",
+    scopedContext: {
+      currentJob: {
+        id: "J-2043",
+        title: "Celtic knot wall piece",
+        state: "needs_fix",
+        issues: ["LC_PIXEL_LAYER_FOUND"],
+      },
+      conceptFocus: {
+        current: {
+          title: "Vector vs raster",
+          nextStudyStep: "Trace one imported image into clean curves before exporting again.",
+        },
+      },
+    },
+  });
+  assert.ok(/resubmit|vector|curve|image/i.test(r.text),
+    "fallback should use related checks and concept context for resubmission guidance");
+});
+
+test("askSidekick: vocabulary question uses phase 2 DT terms", async () => {
+  const r = await AI.askSidekick({
+    question: "Which DT terms matter for this revision?",
+    yearLevel: "Y9",
+    locale: "en",
+    scopedContext: {
+      currentJob: {
+        id: "J-2043",
+        title: "Celtic knot wall piece",
+        state: "needs_fix",
+        issues: ["LC_PIXEL_LAYER_FOUND"],
+        relatedTerms: ["vector", "raster", "curves"],
+      },
+      conceptFocus: {
+        current: {
+          title: "Vector vs raster",
+          dtTerms: ["vector", "raster", "trace"],
+        },
+      },
+      progress: {
+        vocabTerms: ["vector", "raster", "trace", "artboard"],
+      },
+    },
+  });
+  assert.ok(/vector|raster|trace/i.test(r.text),
+    "fallback should reinforce DT vocabulary from the learning context");
+});
+
+test("askSidekick: reflection question uses saved reflection context", async () => {
+  const r = await AI.askSidekick({
+    question: "What did I learn from this reflection?",
+    yearLevel: "Y9",
+    locale: "en",
+    scopedContext: {
+      reflection: {
+        whatChanged: "I retraced the imported image as curves.",
+        conceptLearned: "Vector paths need to stay editable.",
+        nextTimeCheck: "Check the layers panel before export.",
+      },
+    },
+  });
+  assert.ok(/vector|layers panel|editable/i.test(r.text),
+    "fallback should use saved reflection context when asked to reflect");
+});
+
+test("askSidekick: concept question uses concept library context", async () => {
+  const r = await AI.askSidekick({
+    question: "Explain kerf and tolerance to me.",
+    yearLevel: "Y10",
+    locale: "en",
+    scopedContext: {
+      conceptLibrary: [{
+        id: "kerf_and_tolerance",
+        title: "Kerf and tolerance",
+        definition: "Kerf is the material removed by the laser. Tolerance is the planned difference between nominal geometry and real fit.",
+        whyItMatters: "A press-fit joint that ignores kerf may look perfect in CAD and fail immediately in material.",
+        relatedTerms: ["kerf", "tolerance", "slot width"],
+        selfCheck: "Can I explain the difference between nominal material thickness and final slot size?",
+      }],
+    },
+  });
+  assert.ok(/kerf|tolerance|slot/i.test(r.text),
+    "fallback should use concept library context for direct concept questions");
+});
+
+test("askSidekick: progress question uses mastery map context", async () => {
+  const r = await AI.askSidekick({
+    question: "Am I improving?",
+    yearLevel: "Y9",
+    locale: "en",
+    scopedContext: {
+      masteryMap: [
+        { id: "vector_vs_raster", title: "Vector vs raster", statusLabel: "Improving", activeCount: 0 },
+        { id: "kerf_and_tolerance", title: "Kerf and tolerance", statusLabel: "Building now", activeCount: 1 },
+      ],
+    },
+  });
+  assert.ok(/improving|building now|kerf|vector/i.test(r.text),
+    "fallback should summarize mastery-map context when asked about progress");
+});
+
+test("askSidekick: mastery band question explains evidence labels, not grades", async () => {
+  const r = await AI.askSidekick({
+    question: "What does secure mean in my mastery map?",
+    yearLevel: "Y9",
+    locale: "en",
+    scopedContext: {
+      masteryMap: [
+        {
+          id: "vector_vs_raster",
+          title: "Vector vs raster",
+          masteryBandLabel: "Secure",
+          statusLabel: "Strong signal",
+          evidenceSummary: "3 issue-linked signals · 2 later ready jobs · 1 reflection",
+        },
+      ],
+    },
+  });
+  assert.ok(/not a grade|evidence/i.test(r.text),
+    "fallback should explain mastery bands as evidence labels rather than grades");
+});
+
+test("askSidekick: next-step concept question uses concept sequencing context", async () => {
+  const r = await AI.askSidekick({
+    question: "What should I study after vector vs raster?",
+    yearLevel: "Y9",
+    locale: "en",
+    scopedContext: {
+      conceptLibrary: [{
+        id: "vector_vs_raster",
+        title: "Vector vs raster",
+        definition: "Vector geometry is made of paths and nodes; raster content is made of pixels.",
+        whyItMatters: "Laser cutting depends on the difference.",
+        relatedTerms: ["vector", "raster", "curves"],
+        selfCheck: "Can I prove that every cut element is a path rather than an image?",
+        nextConceptTitles: ["Layer logic", "Cut vs engrave logic"],
+        prerequisiteConceptTitles: ["CAD foundations"],
+      }],
+    },
+  });
+  assert.ok(/CAD foundations|Layer logic|Cut vs engrave/i.test(r.text),
+    "fallback should use concept sequencing context when answering next-step concept questions");
+});
+
 // ════════════════════════════════════════════════════════════════════════════
 // 4. paraphraseIssues — pre-authored fallback
 // ════════════════════════════════════════════════════════════════════════════

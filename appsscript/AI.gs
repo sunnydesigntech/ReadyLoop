@@ -22,7 +22,7 @@
 var PROMPT_VERSIONS = {
   paraphrase_issues: '1.0',
   explain_rule:      '1.0',
-  ask_sidekick:      '1.0',
+  ask_sidekick:      '4.0',
 };
 
 // ── Embedded prompt bodies (body only — frontmatter stripped) ────────────────
@@ -97,10 +97,13 @@ var PROMPT_EXPLAIN_RULE = [
 var PROMPT_ASK_SIDEKICK = [
   'You are the student\'s workshop sidekick. You answer questions about:',
   '',
+  '- DT concepts and vocabulary connected to their real fabrication work',
+  '- Their concept library, mastery map, and revision reflections as learning evidence',
   '- How to prepare files for the laser cutter or 3D printer',
   '- What the workshop rules mean and why they exist',
   '- What a specific issue code in their own feedback means',
   '- How fabrication machines work at a beginner level',
+  '- What to review before resubmitting and what to learn next',
   '',
   'You do NOT:',
   '',
@@ -118,6 +121,11 @@ var PROMPT_ASK_SIDEKICK = [
   '',
   '- Warm but not saccharine.',
   '- Plain language at the student\'s year level.',
+  '- Reinforce 2-4 useful DT terms when the context clearly supports it.',
+  '- Use mastery or reflection signals only as honest evidence, never as grades or fake certainty.',
+  '- When useful, turn the answer into a short sequence: understand, check, revise, reflect.',
+  '- If the question compares two concepts, explain the difference plainly and connect it back to the workflow.',
+  '- If the question asks about a mastery band, explain that it is an evidence label, not a score.',
   '- Short. 3–5 sentences is usually right. No emojis.',
   '- If locale is `zh-Hant`, respond in traditional Chinese.',
   '',
@@ -127,6 +135,12 @@ var PROMPT_ASK_SIDEKICK = [
   '- Student year level: {{yearLevel}}',
   '- The student\'s own submission history (titles + states only): {{history_json}}',
   '- Any open job they\'re currently looking at: {{current_job_json}}',
+  '- Issue families already visible from their workflow: {{issue_families_json}}',
+  '- Current and recommended concept focus: {{concept_focus_json}}',
+  '- Concept library cards already visible in the UI: {{concept_library_json}}',
+  '- Mastery map signals already derived from workflow evidence: {{mastery_map_json}}',
+  '- Derived learning progress signals (not grades): {{progress_json}}',
+  '- Saved revision reflection for the current job or latest open reflection: {{reflection_json}}',
   '- Locale: {{locale}}',
   '',
   '# Output',
@@ -318,7 +332,10 @@ function AI_explainRule(input, actor) {
  * Contextual workshop Q&A for students.
  *
  * input: { question: string, yearLevel: string|number,
- *          history_json: string, current_job_json: string, locale: string }
+ *          history_json: string, current_job_json: string,
+ *          issue_families_json: string, concept_focus_json: string,
+ *          concept_library_json: string, mastery_map_json: string,
+ *          progress_json: string, reflection_json: string, locale: string }
  */
 function AI_askSidekick(input, actor) {
   var promptId = 'ask_sidekick';
@@ -339,6 +356,12 @@ function AI_askSidekick(input, actor) {
     yearLevel:       input.yearLevel        || '',
     history_json:    input.history_json     || '[]',
     current_job_json: input.current_job_json || 'null',
+    issue_families_json: input.issue_families_json || '[]',
+    concept_focus_json: input.concept_focus_json || 'null',
+    concept_library_json: input.concept_library_json || '[]',
+    mastery_map_json: input.mastery_map_json || '[]',
+    progress_json: input.progress_json || 'null',
+    reflection_json: input.reflection_json || 'null',
     locale:          input.locale           || 'en',
   });
 

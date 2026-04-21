@@ -78,6 +78,14 @@ const AdminOps = ({ jobs }) => {
   const specialRequestCount = jobs.filter(j => j.pathway === "special").length;
   const provisionedStaff = activeUsers.filter(u => ["teacher", "technician", "admin"].includes(u.role)).length;
   const auditRows = ops?.storage?.auditSheet?.rows || 0;
+  const learningSignals = window.deriveClassLearningSignals
+    ? window.deriveClassLearningSignals(jobs)
+    : { topFamilies: [], topConcepts: [], repeatedStudents: [], improvingStudents: [], machineGapSignals: [], reflectionCoverage: null, progressNote: "" };
+  const topLearningFamilies = (learningSignals.topConcepts || learningSignals.topFamilies || []).slice(0, 3);
+  const repeatedPatterns = (learningSignals.repeatedStudents || []).slice(0, 3);
+  const improvingPatterns = (learningSignals.improvingStudents || []).slice(0, 3);
+  const machineGapSignals = (learningSignals.machineGapSignals || []).slice(0, 3);
+  const instructionalPriorities = (learningSignals.instructionalPriorities || []).slice(0, 4);
 
   return (
     <>
@@ -253,6 +261,112 @@ const AdminOps = ({ jobs }) => {
           </div>
         </Card>
       </div>
+
+      <Card padding={18} style={{ marginTop: 22 }}>
+        <div className="small-caps" style={{ marginBottom: 10 }}>Learning signals across the system</div>
+        <div className="dt-admin-ops-grid" style={{ display: "grid", gridTemplateColumns: "1.05fr 0.95fr", gap: 14 }}>
+          <div>
+            <div className="small-caps" style={{ marginBottom: 8 }}>Instructional priority ladder</div>
+            <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
+              {instructionalPriorities.length > 0 ? instructionalPriorities.map((priority, index) => (
+                <AdminPatternRow
+                  key={`priority-${priority.key}`}
+                  label={`${index + 1}. ${priority.title}`}
+                  meta={`${priority.urgency} priority · ${priority.studentsAffected} student${priority.studentsAffected === 1 ? "" : "s"} · ${priority.openCount} open revision${priority.openCount === 1 ? "" : "s"} · ${priority.nextStudyStep}`}
+                />
+              )) : (
+                <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>No whole-system instructional priority is dominating the current data window.</div>
+              )}
+            </div>
+
+            <div className="small-caps" style={{ marginBottom: 8 }}>Top concept struggle areas</div>
+            <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
+              {topLearningFamilies.length > 0 ? topLearningFamilies.map(family => (
+                <AdminPatternRow
+                  key={family.key}
+                  label={family.title}
+                  meta={`${family.studentsAffected} student${family.studentsAffected === 1 ? "" : "s"} · ${family.openCount} open revision${family.openCount === 1 ? "" : "s"} · ${family.count} issue-linked signal${family.count === 1 ? "" : "s"}`}
+                />
+              )) : (
+                <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>No concept hotspots are visible from current jobs.</div>
+              )}
+            </div>
+            <div style={{ fontSize: 12.5, color: "var(--ink-500)", lineHeight: 1.55 }}>
+              {learningSignals.progressNote}
+            </div>
+
+            <div className="small-caps" style={{ marginTop: 14, marginBottom: 8 }}>Machine literacy gaps</div>
+            <div style={{ display: "grid", gap: 8 }}>
+              {machineGapSignals.length > 0 ? machineGapSignals.map(entry => (
+                <AdminPatternRow
+                  key={entry.key}
+                  label={entry.title}
+                  meta={`${entry.studentsAffected} student${entry.studentsAffected === 1 ? "" : "s"} · ${entry.openJobs} open job${entry.openJobs === 1 ? "" : "s"} · ${entry.issueCount} active issue${entry.issueCount === 1 ? "" : "s"}`}
+                />
+              )) : (
+                <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>No machine-specific gap is dominating the current revision set.</div>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <div className="small-caps" style={{ marginBottom: 8 }}>Student pattern signals</div>
+            <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
+              {repeatedPatterns.length > 0 ? repeatedPatterns.map(student => (
+                <AdminPatternRow
+                  key={`${student.name}-${student.familyKey}`}
+                  label={student.name}
+                  meta={`${student.familyTitle} repeating ${student.count} time${student.count === 1 ? "" : "s"}`}
+                />
+              )) : (
+                <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>No repeating misconception crosses the alert threshold right now.</div>
+              )}
+            </div>
+
+            <div className="small-caps" style={{ marginBottom: 8 }}>Applying feedback</div>
+            <div style={{ display: "grid", gap: 8 }}>
+              {improvingPatterns.length > 0 ? improvingPatterns.map(student => (
+                <AdminPatternRow
+                  key={`${student.name}-${student.latestJobTitle}`}
+                  label={student.name}
+                  meta={`${student.successCount} later ready job${student.successCount === 1 ? "" : "s"} after feedback · latest: ${student.latestJobTitle}`}
+                />
+              )) : (
+                <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>No improvement pattern is visible yet from the current data window.</div>
+              )}
+            </div>
+
+            <div style={{
+              marginTop: 14,
+              padding: "10px 12px",
+              borderRadius: 10,
+              background: "var(--ink-50)",
+              border: "1px solid var(--ink-150)",
+            }}>
+              <div className="small-caps" style={{ marginBottom: 6 }}>Reflection coverage</div>
+              <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55 }}>
+                {learningSignals.reflectionCoverage
+                  ? `${learningSignals.reflectionCoverage.totalReflections} saved reflection${learningSignals.reflectionCoverage.totalReflections === 1 ? "" : "s"} across the visible system. ${learningSignals.reflectionCoverage.openJobsWithReflection} open revision${learningSignals.reflectionCoverage.openJobsWithReflection === 1 ? " has" : "s have"} a student reflection, while ${learningSignals.reflectionCoverage.openJobsWithoutReflection} ${learningSignals.reflectionCoverage.openJobsWithoutReflection === 1 ? "still needs" : "still need"} one.`
+                  : "Reflection coverage will appear once students start saving revision reflections."}
+              </div>
+            </div>
+            <div style={{
+              marginTop: 10,
+              padding: "10px 12px",
+              borderRadius: 10,
+              background: "var(--ink-50)",
+              border: "1px solid var(--ink-150)",
+            }}>
+              <div className="small-caps" style={{ marginBottom: 6 }}>Reflection engagement</div>
+              <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55 }}>
+                {learningSignals.reflectionSignals
+                  ? `${learningSignals.reflectionSignals.developed} developed, ${learningSignals.reflectionSignals.growing} growing, and ${learningSignals.reflectionSignals.started} starter reflection record${learningSignals.reflectionSignals.started === 1 ? "" : "s"} across visible jobs.`
+                  : "Reflection engagement appears once students save reflections."}
+              </div>
+            </div>
+          </div>
+        </div>
+      </Card>
     </>
   );
 };
@@ -507,6 +621,18 @@ const AdminMeterRow = ({ label, value, max }) => (
     <div style={{ height: 8, background: "var(--ink-100)", borderRadius: 999, overflow: "hidden" }}>
       <div style={{ width: `${Math.max(8, Math.round((value / Math.max(max, 1)) * 100))}%`, height: "100%", background: "var(--accent)" }} />
     </div>
+  </div>
+);
+
+const AdminPatternRow = ({ label, meta }) => (
+  <div style={{
+    border: "1px solid var(--ink-150)",
+    borderRadius: 8,
+    padding: "10px 12px",
+    background: "var(--ink-50)",
+  }}>
+    <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--ink-800)", marginBottom: 3 }}>{label}</div>
+    <div style={{ fontSize: 11.5, color: "var(--ink-500)", lineHeight: 1.45 }}>{meta}</div>
   </div>
 );
 

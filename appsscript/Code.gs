@@ -80,6 +80,10 @@ function setIssuePins(id, issuePins) {
   if (isDemoMode_()) return { id: id, issuePins: issuePins, demo: true };
   return Jobs_setIssuePins(id, issuePins, actorEmail_());
 }
+function setStudentReflection(id, reflection) {
+  if (isDemoMode_()) return { id: id, studentReflection: reflection, demo: true };
+  return Jobs_setStudentReflection(id, reflection, actorEmail_());
+}
 function uploadFile(base64, name) {
   if (isDemoMode_()) return { driveId: 'demo-id', name: name, demo: true };
   return Files_upload(base64, name, actorEmail_());
@@ -112,7 +116,7 @@ function ai_askSidekick(input)      { return AI_askSidekick(input, actorEmail_()
 /**
  * Run from the Apps Script editor after first deploy, and again after any schema update.
  *
- * Fresh spreadsheet: creates Jobs (24 cols), Audit, and Users sheets with header rows.
+ * Fresh spreadsheet: creates Jobs (25 cols), Audit, and Users sheets with header rows.
  * Existing spreadsheet: appends any missing column headers without touching existing data.
  * Idempotent — safe to run at any time.
  *
@@ -122,7 +126,7 @@ function ai_askSidekick(input)      { return AI_askSidekick(input, actorEmail_()
  */
 function setup() {
   ensureSheets_();
-  Logger.log('Setup complete: Jobs (24 cols), Audit, and Users sheets verified/migrated.');
+  Logger.log('Setup complete: Jobs (25 cols), Audit, and Users sheets verified/migrated.');
   Logger.log('Run preflight() next to check script properties and provisioning.');
 }
 

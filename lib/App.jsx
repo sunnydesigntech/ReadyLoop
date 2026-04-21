@@ -38,6 +38,7 @@ const App = () => {
   React.useEffect(() => { localStorage.setItem("vsa_dt_screen", JSON.stringify(screen)); }, [screen]);
 
   const [askOpen, setAskOpen] = React.useState(false);
+  const [askSeedQuestion, setAskSeedQuestion] = React.useState("");
 
   // Tweaks protocol
   React.useEffect(() => {
@@ -55,6 +56,11 @@ const App = () => {
     setTweaks(next);
     window.parent.postMessage({ type: "__edit_mode_set_keys", edits: { [key]: value } }, "*");
   };
+
+  const openAsk = React.useCallback((question = "") => {
+    setAskSeedQuestion(question || "");
+    setAskOpen(true);
+  }, []);
 
   // Jobs via API adapter — seam for Apps Script backend.
   const [baseJobs, setBaseJobs] = React.useState(DEMO_JOBS);
@@ -106,6 +112,127 @@ const App = () => {
   const demoMode = readDemoMode();
   const isAdmin = role === "admin";
   const demoJob = jobs.find(j => j.id === "J-2043");
+  const currentAskJob = (screen.jobId && jobs.find(x => x.id === screen.jobId)) || demoJob || null;
+  const askContext = React.useMemo(() => {
+    const actorKey = actorEmail ? actorEmail.toLowerCase() : "";
+    const recency = (job) => Date.parse(job.updated_at || job.submitted_at || "") || 0;
+    const relevantJobs = actorEmail
+      ? jobs.filter(j => [j.student_email, j.actor_email, j.student].some(v => (v || "").toString().toLowerCase() === actorKey))
+      : jobs.filter(j => j.student === "Maya Iqbal");
+    const normalizeIssues = (job) => (Array.isArray(job?.issues) ? job.issues : [])
+      .map(issue => typeof issue === "string" ? issue : issue?.code)
+      .filter(Boolean);
+    const uniqueList = (values) => Array.from(new Set((values || []).filter(Boolean)));
+    const issueRecordsFor = (job) => normalizeIssues(job)
+      .map(code => (window.ISSUE_CODES && window.ISSUE_CODES[code]) || null)
+      .filter(Boolean);
+    const learningProfile = window.deriveStudentLearningProfile
+      ? window.deriveStudentLearningProfile(relevantJobs, tweaks.year)
+      : null;
+    const history = relevantJobs
+      .slice()
+      .sort((a, b) => recency(b) - recency(a))
+      .slice(0, 8)
+      .map(job => {
+        const issueRecords = issueRecordsFor(job);
+        return {
+          id: job.id,
+          title: job.title,
+          state: job.state,
+          issues: normalizeIssues(job),
+          issueFamilies: uniqueList(issueRecords.map(issue => issue.conceptFamily)),
+          conceptFocus: uniqueList(issueRecords.map(issue => issue.conceptTitle)).slice(0, 2),
+          machine: job.machine,
+          machineKind: (window.MACHINES?.[job.machine] || {}).kind || null,
+          material: job.material,
+          blocksSubmission: issueRecords.some(issue => issue.blocksSubmission),
+        };
+      });
+    const currentIssueRecords = currentAskJob ? issueRecordsFor(currentAskJob) : [];
+    return {
+      history,
+      currentJob: currentAskJob ? {
+        id: currentAskJob.id,
+        title: currentAskJob.title,
+        state: currentAskJob.state,
+        issues: normalizeIssues(currentAskJob),
+        issueFamilies: uniqueList(currentIssueRecords.map(issue => issue.conceptFamily)),
+        conceptFocus: uniqueList(currentIssueRecords.map(issue => issue.conceptTitle)).slice(0, 3),
+        conceptLibrary: uniqueList(currentIssueRecords.flatMap(issue => issue.concepts || [])).slice(0, 4),
+        machine: currentAskJob.machine,
+        machineLabel: (window.MACHINES?.[currentAskJob.machine] || {}).name || currentAskJob.machine,
+        machineProcess: (window.MACHINES?.[currentAskJob.machine] || {}).process || "",
+        material: currentAskJob.material,
+        year: currentAskJob.year,
+        pathway: currentAskJob.pathway,
+        note: currentAskJob.note || "",
+        studentReflection: currentAskJob.studentReflection || null,
+        revisionState: window.OPEN_REVISION_STATES?.includes(currentAskJob.state) ? "open_revision" : "not_in_revision",
+        relatedTerms: uniqueList(currentIssueRecords.flatMap(issue => issue.dtTerms || [])).slice(0, 8),
+        relatedChecks: uniqueList(currentIssueRecords.flatMap(issue => issue.relatedChecks || [])).slice(0, 4),
+      } : null,
+      issueFamilies: (learningProfile?.familyStats || []).slice(0, 4).map(family => ({
+        key: family.key,
+        title: family.title,
+        count: family.count,
+        openCount: family.openCount,
+        dtTerms: (family.dtTerms || []).slice(0, 5),
+        machineContext: family.machineContext,
+      })),
+      conceptFocus: learningProfile ? {
+        current: learningProfile.currentFocus,
+        recommended: learningProfile.recommendedFocus,
+      } : null,
+      conceptLibrary: learningProfile ? (learningProfile.featuredConcepts || []).slice(0, 6).map(concept => ({
+        id: concept.id,
+        title: concept.title,
+        statusLabel: concept.statusLabel,
+        masteryBandLabel: concept.masteryBandLabel,
+        definition: concept.definition,
+        whyItMatters: concept.whyItMatters,
+        relatedTerms: (concept.relatedTerms || []).slice(0, 5),
+        selfCheck: concept.selfCheck,
+        whatGoodLooksLike: concept.whatGoodLooksLike,
+        evidenceSummary: concept.evidenceSummary,
+        nextConceptTitles: concept.nextConceptTitles || [],
+        prerequisiteConceptTitles: concept.prerequisiteConceptTitles || [],
+      })) : [],
+      masteryMap: learningProfile ? (learningProfile.masteryMap || []).slice(0, 6).map(concept => ({
+        id: concept.id,
+        title: concept.title,
+        statusLabel: concept.statusLabel,
+        masteryBandLabel: concept.masteryBandLabel,
+        signalCount: concept.signalCount,
+        activeCount: concept.activeCount,
+        readyEvidenceCount: concept.readyEvidenceCount,
+        reflectionCount: concept.reflectionCount,
+        evidenceSummary: concept.evidenceSummary,
+        repeatedStruggle: concept.repeatedStruggle,
+      })) : [],
+      progress: learningProfile ? {
+        note: learningProfile.progressNote,
+        repeatedFamily: learningProfile.repeatedFamily ? {
+          title: learningProfile.repeatedFamily.title,
+          count: learningProfile.repeatedFamily.count,
+        } : null,
+        latestReflection: learningProfile.latestReflection || null,
+        latestReflectionEvidence: learningProfile.latestReflectionEvidence || null,
+        vocabTerms: (learningProfile.vocabTerms || []).slice(0, 8),
+        machinesExplored: learningProfile.machinesExplored || [],
+        evidenceLedger: learningProfile.evidenceLedger || [],
+        instructionalPriorities: learningProfile.instructionalPriorities || [],
+        dimensions: (learningProfile.dimensions || []).map(dimension => ({
+          id: dimension.id,
+          label: dimension.label,
+          statusLabel: dimension.statusLabel,
+          surfacedCount: dimension.surfacedCount,
+          activeCount: dimension.activeCount,
+          evidenceCount: dimension.evidenceCount,
+        })),
+      } : null,
+      reflection: currentAskJob?.studentReflection || learningProfile?.latestReflection || null,
+    };
+  }, [actorEmail, currentAskJob, jobs, tweaks.year]);
 
   const openJob = (id) => {
     const j = jobs.find(x => x.id === id);
@@ -143,6 +270,29 @@ const App = () => {
       });
   };
 
+  const handleStudentReflectionSave = (jobId, reflection) => {
+    const previousReflection = (baseJobs.find(j => j.id === jobId) || {}).studentReflection || null;
+    const normalized = window.normalizeStudentReflection
+      ? window.normalizeStudentReflection(reflection)
+      : { ...(reflection || {}) };
+    normalized.updated_at = new Date().toISOString();
+
+    setBaseJobs(prev => prev.map(j => j.id === jobId ? { ...j, studentReflection: normalized } : j));
+
+    return API.setStudentReflection(jobId, reflection)
+      .then(updated => {
+        if (updated && !updated.demo) {
+          setBaseJobs(prev => prev.map(j => j.id === jobId ? { ...j, ...updated } : j));
+        }
+        setTimeout(fetchJobs, 1000);
+        return updated || { id: jobId, studentReflection: normalized };
+      })
+      .catch(err => {
+        setBaseJobs(prev => prev.map(j => j.id === jobId ? { ...j, studentReflection: previousReflection } : j));
+        throw err;
+      });
+  };
+
   // Render by role
   let content = null;
   if (role === "student") {
@@ -151,13 +301,14 @@ const App = () => {
         year={tweaks.year} genaiLevel={tweaks.genaiLevel}
         onCancel={() => setScreen({ name: "home" })}
         onSubmit={() => setScreen({ name: "home" })}
-        onOpenAsk={() => setAskOpen(true)} />;
+        onOpenAsk={openAsk} />;
     } else if (screen.name === "needsfix") {
       const j = jobs.find(x => x.id === screen.jobId) || demoJob;
       if (!j) { content = null; setScreen({ name: "home" }); }
       else content = <NeedsFixView job={j}
         onBack={() => setScreen({ name: "home" })}
-        onOpenAsk={() => setAskOpen(true)}
+        onOpenAsk={openAsk}
+        onSaveReflection={handleStudentReflectionSave}
         onResubmit={() => setScreen({ name: "submit" })} />;
     } else if (screen.name === "status") {
       const j = jobs.find(x => x.id === screen.jobId);
@@ -167,7 +318,7 @@ const App = () => {
       content = <StudentHome jobs={jobs} actor={actorEmail}
         onOpenJob={openJob}
         onNewSubmission={() => setScreen({ name: "submit" })}
-        onOpenAsk={() => setAskOpen(true)}
+        onOpenAsk={openAsk}
         year={tweaks.year} />;
     }
   } else if (role === "technician") {
@@ -179,14 +330,14 @@ const App = () => {
   } else if (role === "demo") {
     content = <JudgeLanding jobs={jobs} setTweak={setTweak}
       onJumpTo={(r, s) => { setTweak("role", r); if (s) setScreen(s); else setScreen({ name: "home" }); }}
-      onOpenAsk={() => setAskOpen(true)} />;
+      onOpenAsk={openAsk} />;
   }
 
   return (
     <>
       <AppBar
         role={role} setRole={handleRoleChange}
-        onOpenAsk={() => setAskOpen(true)}
+        onOpenAsk={openAsk}
         demoState={tweaks.demoState} setDemoState={(v) => setTweak("demoJobState", v)}
         genaiLevel={tweaks.genaiLevel} setGenaiLevel={(v) => setTweak("genaiLevel", v)}
         year={tweaks.year} setYear={(v) => setTweak("year", v)}
@@ -211,7 +362,14 @@ const App = () => {
       <main data-screen-label={`${role} · ${screen.name}`}>
         {content}
       </main>
-      <AskPanel open={askOpen} onClose={() => setAskOpen(false)} year={tweaks.year} actor={actorEmail} />
+      <AskPanel
+        open={askOpen}
+        onClose={() => setAskOpen(false)}
+        year={tweaks.year}
+        actor={actorEmail}
+        scopedContext={askContext}
+        seedQuestion={askSeedQuestion}
+      />
 
       {tweaksVisible && (
         <TweaksPanel tweaks={tweaks} setTweak={setTweak}
@@ -240,15 +398,13 @@ const JudgeLanding = ({ jobs, onJumpTo, onOpenAsk }) => {
         AIREA 2026 · Stream 1 · Use of GenAI Tools · Victoria Shanghai Academy
       </div>
       <h1 style={{ fontSize: compact ? 34 : 52, margin: "0 0 16px", letterSpacing: compact ? -0.9 : -1.3, fontFamily: "var(--font-serif)", fontWeight: 500, lineHeight: compact ? 1.06 : 1.02, maxWidth: compact ? "100%" : 980 }}>
-        Turning 400+ workshop rejections into teachable moments — with AI as the translator, not the teacher.
+        An AI-supported DT self-study platform, using real workshop feedback as the teaching material.
       </h1>
       <p style={{ fontSize: compact ? 15 : 16, lineHeight: 1.6, color: "var(--ink-600)", maxWidth: 820 }}>
-        Our Design & Technology department has run a Google-Sheets-based fabrication dashboard for two years.
-        It works — 400+ submissions processed, every laser cut and 3D print logged. But when a job is rejected,
-        <em> the reason lives in a single technician's head</em>, and the student learns little. <strong>v2 rebuilds the same
-        workflow around the <span style={{ color: "var(--ai-ink)" }}>coaching loop</span></strong>:
-        structured issue codes, AI-paraphrased explanations, named learning outcomes by year group, and a human
-        always on the decision.
+        Our Design & Technology department already had a working workshop workflow and 400+ real submissions.
+        What v2 adds is a clearer learning layer: a student-facing hub, reusable concept cards, structured issue codes,
+        contextual AI explanation, and human-reviewed revision coaching. <strong>The workflow still matters, but it now serves a more important goal:</strong>
+        helping students understand design-for-manufacture, not just move files through a queue.
       </p>
       <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${compact ? 120 : 140}px, 1fr))`, gap: 10, maxWidth: 760, marginTop: 18 }}>
         {showcaseStats.map(stat => <ShowcaseStat key={stat.label} {...stat} />)}
@@ -269,17 +425,17 @@ const JudgeLanding = ({ jobs, onJumpTo, onOpenAsk }) => {
     <div style={{ background: "var(--ink-0)", border: "var(--border)", borderRadius: "var(--radius-lg)", padding: compact ? 18 : 24, marginBottom: 36 }}>
       <div className="small-caps" style={{ marginBottom: 14 }}>Three ways to experience it</div>
       <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${compact ? 190 : 220}px, 1fr))`, gap: 12 }}>
-        <DemoPath num="01" title="The coaching moment"
-          body="Maya (Y9) gets four structured issues back. Watch how the technician's dry diagnosis becomes a Y9-readable explanation, with a templated fix checklist."
-          action="Open 'Needs Fix'"
-          onClick={() => onJumpTo("student", { name: "needsfix", jobId: "J-2043" })} />
-        <DemoPath num="02" title="Full student flow"
-          body="Submit a new job, see ambient AI rule explainers, track status, ask a follow-up. The everyday case."
-          action="Try student"
+        <DemoPath num="01" title="Student learning hub"
+          body="Start where the student starts: concept focus cards, guided rule understanding, active revision, and contextual AI follow-up."
+          action="Open learning hub"
           onClick={() => onJumpTo("student")} />
-        <DemoPath num="03" title="Teacher & technician"
-          body="Class-level pattern view (who's hitting what issue) and 3-column triage for the technician workflow."
-          action="Walk through"
+        <DemoPath num="02" title="Feedback clinic"
+          body="Open Maya's returned job and see how structured issue codes become a revision lesson, not just a rejection."
+          action="Open clinic"
+          onClick={() => onJumpTo("student", { name: "needsfix", jobId: "J-2043" })} />
+        <DemoPath num="03" title="Teacher learning pulse"
+          body="See the class through learning signals: revision pressure, repeated misconceptions, and who needs a human intervention next."
+          action="Open teacher view"
           onClick={() => onJumpTo("teacher")} />
       </div>
     </div>

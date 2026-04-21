@@ -91,28 +91,28 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
         <Button variant="ghost" icon="arrow-left" size="sm" onClick={onCancel}>Back</Button>
         <span style={{ color: "var(--ink-300)" }}>/</span>
-        <span style={{ fontSize: 13, color: "var(--ink-500)" }}>New submission</span>
+        <span style={{ fontSize: 13, color: "var(--ink-500)" }}>Learning submission</span>
       </div>
       <h1 style={{ fontSize: 30, margin: "0 0 6px", letterSpacing: -0.6, fontFamily: "var(--font-serif)", fontWeight: 500 }}>
-        Submit something to the workshop
+        Share a fabrication attempt
       </h1>
       <div style={{ fontSize: 14, color: "var(--ink-500)", marginBottom: 24 }}>
-        Rules appear live as you fill this in. Nothing gets sent until you press submit.
+        This starts a feedback loop. Rules appear live so you can understand the constraint before a human review happens.
       </div>
 
       {/* Pathway */}
       <div style={{ marginBottom: 20 }}>
-        <FieldLabel>What kind of job is this?</FieldLabel>
+        <FieldLabel>Which pathway matches this build?</FieldLabel>
         <div className="dt-pathway-grid">
           <PathwayCard
             active={pathway === "dt"} onClick={() => setPathway("dt")}
-            label="DT coursework" icon="book"
-            desc={`Your regular Design & Technology work. ${year} rules apply automatically.`}
+            label="DT class build" icon="book"
+            desc={`Your regular Design & Technology work. ${year} rules and learning cues apply automatically.`}
           />
           <PathwayCard
             active={pathway === "special"} onClick={() => setPathway("special")}
-            label="Special request" icon="compass"
-            desc="Competitions, clubs, other subjects. Needs a teacher to back it."
+            label="Extended / special request" icon="compass"
+            desc="Competitions, clubs, and cross-curricular builds. Needs a teacher to back it."
           />
         </div>
       </div>
@@ -187,7 +187,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
           )}
 
           <div style={{ marginBottom: 20 }}>
-            <FieldLabel hint="A sentence or two helps the reviewer">What are you making?</FieldLabel>
+            <FieldLabel hint="A sentence or two helps the reviewer">What are you making, and what are you trying to learn?</FieldLabel>
             <textarea value={brief} onChange={e => setBrief(e.target.value)} rows={3}
               placeholder="A wall piece inspired by Celtic knots. It's one of a set of 3 — this is the largest."
               style={{
@@ -217,7 +217,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
 
           <div style={{ display: "flex", gap: 10, marginTop: 28, flexWrap: "wrap", alignItems: "center" }}>
             <Button variant="primary" size="lg" icon="send" onClick={handleSubmit} disabled={!canSubmit || submitting}>
-              {submitting ? "Submitting…" : "Submit for review"}
+              {submitting ? "Submitting…" : "Submit for feedback"}
             </Button>
             <Button variant="ghost" size="lg" onClick={onCancel} disabled={submitting}>Cancel</Button>
             {!canSubmit && missingFields.length > 0 && (
@@ -253,7 +253,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Icon name="ruler" size={15} style={{ color: "var(--ink-700)" }} />
-                <span style={{ fontSize: 13, fontWeight: 600 }}>Rules for your job</span>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>Rules and learning cues</span>
               </div>
               <span className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>{year}</span>
             </div>
@@ -292,12 +292,12 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
           <div style={{ marginTop: 16, padding: "12px 14px", border: "1px dashed var(--ink-200)", borderRadius: "var(--radius)", background: "var(--ink-0)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
               <Icon name="sparkles" size={14} style={{ color: "var(--ai-ink)" }} />
-              <span style={{ fontSize: 12, fontWeight: 500 }}>Not sure what file type you need?</span>
+              <span style={{ fontSize: 12, fontWeight: 500 }}>Need a concept check?</span>
             </div>
             <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.5, marginBottom: 8 }}>
-              Ask the sidekick — it can explain vector vs raster, STL vs 3MF, or how to export from any app.
+              Ask the learning guide. It can explain vector vs raster, STL vs 3MF, or why a workshop rule exists before you submit.
             </div>
-            <Button size="sm" variant="default" icon="message" onClick={onOpenAsk}>Open Ask</Button>
+            <Button size="sm" variant="default" icon="message" onClick={onOpenAsk}>Open learning guide</Button>
           </div>
         </aside>
       </div>

@@ -40,6 +40,8 @@ var JOB_COLS = [
   'file_url',       // public Drive URL shown as a hyperlink
   // v62 additions — persisted annotation pins for technician review
   'issue_pins_json', // optional JSON array of { code, x, y } preview markers
+  // v75 additions — optional student revision reflection captured in the learning clinic
+  'student_reflection_json', // optional JSON object with student reflection prompts + updated_at
 ];
 
 var AUDIT_COLS = ['ts', 'actor_email', 'job_id', 'action', 'before_json', 'after_json', 'meta_json'];
