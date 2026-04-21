@@ -94,8 +94,13 @@ const App = () => {
   }, [baseJobs, tweaks.demoJobState]);
 
   const role = tweaks.role;
-  // In production, __DT_ACTOR is the logged-in user's email; null in local demo.
-  const actorEmail = (window.__DT_ACTOR && window.__DT_ACTOR !== "anonymous@local") ? window.__DT_ACTOR : null;
+  // Treat both local and public anonymous visitors as demo users so the student
+  // POV shows the seeded walkthrough instead of an empty first-time account.
+  const actorEmail = (
+    window.__DT_ACTOR &&
+    window.__DT_ACTOR !== "anonymous@local" &&
+    window.__DT_ACTOR !== "anonymous@public"
+  ) ? window.__DT_ACTOR : null;
   const demoMode = window.__DT_DEMO_MODE === true;
   const isAdmin = role === "admin";
   const demoJob = jobs.find(j => j.id === "J-2043");
@@ -104,6 +109,11 @@ const App = () => {
     const j = jobs.find(x => x.id === id);
     if (!j) return;
     setScreen({ name: j.state === "needs_fix" ? "needsfix" : "status", jobId: id });
+  };
+
+  const handleRoleChange = (nextRole) => {
+    if (nextRole !== role) setScreen({ name: "home", jobId: null });
+    setTweak("role", nextRole);
   };
 
   // Technician/admin review actions — optimistic update then server sync
@@ -166,7 +176,7 @@ const App = () => {
   return (
     <>
       <AppBar
-        role={role} setRole={(v) => setTweak("role", v)}
+        role={role} setRole={handleRoleChange}
         onOpenAsk={() => setAskOpen(true)}
         demoState={tweaks.demoState} setDemoState={(v) => setTweak("demoJobState", v)}
         genaiLevel={tweaks.genaiLevel} setGenaiLevel={(v) => setTweak("genaiLevel", v)}
