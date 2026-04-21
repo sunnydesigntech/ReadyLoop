@@ -38,6 +38,8 @@ var JOB_COLS = [
   'brief',          // student's design brief / intention
   'teacher_email',  // required for pathway === 'special'
   'file_url',       // public Drive URL shown as a hyperlink
+  // v62 additions — persisted annotation pins for technician review
+  'issue_pins_json', // optional JSON array of { code, x, y } preview markers
 ];
 
 var AUDIT_COLS = ['ts', 'actor_email', 'job_id', 'action', 'before_json', 'after_json', 'meta_json'];

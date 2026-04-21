@@ -293,6 +293,7 @@ const ISSUE_CODES = {
     const merged = {
       pathway: "dt",
       issues: [],
+      issuePins: [],
       note: "",
       reviewer: "—",
       reviewer_email: "",
@@ -362,6 +363,10 @@ const ISSUE_CODES = {
       reviewer: "Mr Okafor",
       reviewer_email: "mr.okafor@vsa.edu",
       issues: ["P3_NON_MANIFOLD", "P3_MISSING_DIMENSIONS"],
+      issuePins: [
+        { code: "P3_NON_MANIFOLD", x: 0.46, y: 0.47 },
+        { code: "P3_MISSING_DIMENSIONS", x: 0.85, y: 0.14 },
+      ],
       note: "Repair the mesh first, then re-upload with a dimension screenshot so we can confirm the stand still fits the cable slot.",
       brief: "Early 3D-printed concept for a fold-flat phone stand with cable access.",
       dueBack: "Mon 20 Apr",
@@ -388,6 +393,12 @@ const ISSUE_CODES = {
       reviewer: "Mr Okafor",
       reviewer_email: "mr.okafor@vsa.edu",
       issues: ["LC_PIXEL_LAYER_FOUND", "LC_SIZE_OVER_YEAR_LIMIT", "LC_KERF_NOT_ACCOUNTED", "LC_FILENAME_UNCLEAR"],
+      issuePins: [
+        { code: "LC_PIXEL_LAYER_FOUND", x: 0.37, y: 0.51 },
+        { code: "LC_SIZE_OVER_YEAR_LIMIT", x: 0.11, y: 0.11 },
+        { code: "LC_KERF_NOT_ACCOUNTED", x: 0.78, y: 0.42 },
+        { code: "LC_FILENAME_UNCLEAR", x: 0.51, y: 0.90 },
+      ],
       note: "The cultural-pattern idea is strong. Fix the raster layer, resize it to the Y9 cap, and tighten the joint widths before we cut the full panel.",
       brief: "A decorative wall panel based on repeating Celtic-knot geometry for the Y9 cultural pattern project.",
       dueBack: "Tue 21 Apr",
@@ -645,6 +656,10 @@ const ISSUE_CODES = {
       reviewer: "Mr Okafor",
       reviewer_email: "mr.okafor@vsa.edu",
       issues: ["LC_PIXEL_LAYER_FOUND", "LC_OPEN_PATHS"],
+      issuePins: [
+        { code: "LC_PIXEL_LAYER_FOUND", x: 0.40, y: 0.54 },
+        { code: "LC_OPEN_PATHS", x: 0.73, y: 0.28 },
+      ],
       note: "Good concept overall — remove the imported crest image and close the outer profile before resubmitting.",
       brief: "Side panel with a school crest cut-out for a collaborative classroom desk caddy.",
       dueBack: "Mon 21 Apr",
@@ -843,6 +858,10 @@ const ISSUE_CODES = {
       reviewer: "Ms Tan",
       reviewer_email: "ms.tan@vsa.edu",
       issues: ["P3_THIN_WALLS", "P3_MISSING_DIMENSIONS"],
+      issuePins: [
+        { code: "P3_THIN_WALLS", x: 0.59, y: 0.65 },
+        { code: "P3_MISSING_DIMENSIONS", x: 0.85, y: 0.12 },
+      ],
       note: "The corner ribs print too thin at the current scale. Thicken them before the next run and refresh the dimension screenshot afterwards.",
       brief: "Secondary cradle for a coursework sensor assembly that clips onto the main chassis.",
       dueBack: "Tue 21 Apr",

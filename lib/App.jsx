@@ -119,11 +119,18 @@ const App = () => {
   };
 
   // Technician/admin review actions — optimistic update then server sync
-  const handleJobUpdate = (jobId, newState, { codes, note } = {}) => {
+  const handleJobUpdate = (jobId, newState, { codes, note, issuePins } = {}) => {
     // Optimistic update so the UI responds immediately
-    setBaseJobs(prev => prev.map(j => j.id === jobId ? { ...j, state: newState } : j));
+    setBaseJobs(prev => prev.map(j => j.id === jobId ? {
+      ...j,
+      state: newState,
+      ...(codes ? { issues: codes } : null),
+      ...(note !== undefined ? { note } : null),
+      ...(issuePins ? { issuePins } : null),
+    } : j));
     const ops = [];
     if (codes && codes.length) ops.push(API.setIssues(jobId, codes));
+    if (issuePins) ops.push(API.setIssuePins(jobId, issuePins));
     if (note) ops.push(API.setNote(jobId, note));
     return Promise.all(ops)
       .then(() => API.updateJobState(jobId, newState, note || ""))

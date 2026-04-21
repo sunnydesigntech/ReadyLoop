@@ -153,6 +153,7 @@
       queueTotal: j.queueTotal != null ? j.queueTotal  : (j.queue_total     || null),
       // issues must always be an array
       issues: Array.isArray(j.issues) ? j.issues : [],
+      issuePins: Array.isArray(j.issuePins) ? j.issuePins : [],
       // File links — always usable even for pre-v44 rows
       file_url:      fileUrl,
       thumbnail_url: thumbnailUrl,
@@ -186,6 +187,7 @@
         id,
         state: "submitted",
         issues: [],
+        issuePins: [],
         note: "",
         submitted: new Date().toLocaleString("en-GB", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
         submitted_at: nowIso,
@@ -218,6 +220,13 @@
       window.Audit?.log({ action: "issues_set", jobId: id, actor, meta: { issues } });
       return Promise.resolve(store.find(j => j.id === id));
     },
+    setIssuePins: (id, issuePins, actor) => {
+      ensureSeedStore_();
+      if (DEMO_MODE) return Promise.resolve({ id, issuePins, demo: true });
+      store = store.map(j => j.id === id ? { ...j, issuePins } : j);
+      window.Audit?.log({ action: "issue_pins_set", jobId: id, actor, meta: { count: (issuePins || []).length } });
+      return Promise.resolve(store.find(j => j.id === id));
+    },
     setNote: (id, note, actor) => {
       ensureSeedStore_();
       if (DEMO_MODE) return Promise.resolve({ id, note, demo: true });
@@ -246,7 +255,7 @@
         storage: {
           spreadsheetUrl: null,
           spreadsheetId: DEMO_STORAGE.spreadsheetId,
-          jobsSheet: { name: "Jobs", url: null, rows: store.length, headers: 23 },
+          jobsSheet: { name: "Jobs", url: null, rows: store.length, headers: 24 },
           auditSheet: { name: "Audit", url: null, rows: mergedAudit.length, headers: 7 },
           usersSheet: { name: "Users", url: null, rows: DEMO_USERS.length, headers: 6 },
           driveRootUrl: null,
@@ -274,6 +283,7 @@
       ? mem.updateJobState(id, to, reason, actor)
       : gsr("updateJobState", id, to, reason).then(normalizeJob),
     setIssues: (id, issues, actor) => DEMO_MODE ? mem.setIssues(id, issues, actor) : gsr("setIssues", id, issues, actor),
+    setIssuePins: (id, issuePins, actor) => DEMO_MODE ? mem.setIssuePins(id, issuePins, actor) : gsr("setIssuePins", id, issuePins, actor),
     setNote: (id, note, actor) => DEMO_MODE ? mem.setNote(id, note, actor) : gsr("setNote", id, note, actor),
     uploadFile: (base64, name) => DEMO_MODE ? mem.uploadFile(base64, name) : gsr("uploadFile", base64, name),
     listAudit: () => DEMO_MODE ? mem.listAudit() : gsr("listAudit"),
@@ -290,6 +300,7 @@
     createJob:      (...a) => pick().createJob(...a),
     updateJobState: (...a) => pick().updateJobState(...a),
     setIssues:      (...a) => pick().setIssues(...a),
+    setIssuePins:   (...a) => pick().setIssuePins(...a),
     setNote:        (...a) => pick().setNote(...a),
     uploadFile:     (...a) => pick().uploadFile(...a),
     listAudit:      (...a) => pick().listAudit(...a),

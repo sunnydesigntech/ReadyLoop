@@ -104,6 +104,21 @@ export default {
       `note mutated — write guard failed`);
   },
 
+  async "DEMO_MODE on: setIssuePins returns demo:true and does not mutate issuePins"() {
+    const api  = makeApi(true);
+    const jobs = await api.listJobs();
+    const job  = jobs.find(j => Array.isArray(j.issuePins) && j.issuePins.length > 0) || jobs.find(j => j.issues?.length) || jobs[0];
+
+    const originalPins = JSON.stringify(job.issuePins || []);
+    const result = await api.setIssuePins(job.id, [{ code: "LC_PIXEL_LAYER_FOUND", x: 0.2, y: 0.2 }], "test@vsa.edu");
+    assert.equal(result.demo, true, "result.demo should be true");
+
+    const after   = await api.listJobs();
+    const refetch = after.find(j => j.id === job.id);
+    assert.equal(JSON.stringify(refetch.issuePins || []), originalPins,
+      "issuePins mutated — write guard failed");
+  },
+
   // ── DEMO_MODE = false: writes DO persist (guard is not overly restrictive) ─
 
   async "DEMO_MODE off: createJob persists to store"() {

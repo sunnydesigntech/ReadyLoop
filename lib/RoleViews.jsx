@@ -73,6 +73,62 @@ function jobRecencyScore_(job) {
   return Number.isFinite(idNum) ? idNum : 0;
 }
 
+const TECH_PREVIEW_KNOWN_PINS = {
+  LC_PIXEL_LAYER_FOUND:    { x: 0.38, y: 0.52 },
+  LC_SIZE_OVER_YEAR_LIMIT: { x: 0.12, y: 0.10 },
+  LC_KERF_NOT_ACCOUNTED:   { x: 0.78, y: 0.40 },
+  LC_FILENAME_UNCLEAR:     { x: 0.50, y: 0.92 },
+  LC_NOT_VECTOR_ONLY:      { x: 0.38, y: 0.52 },
+  LC_OPEN_PATHS:           { x: 0.74, y: 0.28 },
+  P3_NON_MANIFOLD:         { x: 0.45, y: 0.50 },
+  P3_MISSING_DIMENSIONS:   { x: 0.85, y: 0.12 },
+  P3_THIN_WALLS:           { x: 0.58, y: 0.66 },
+};
+
+function normalizeIssuePinDraft_(issuePins) {
+  const draft = {};
+  (Array.isArray(issuePins) ? issuePins : []).forEach((pin) => {
+    if (!pin || !pin.code) return;
+    const x = Number(pin.x);
+    const y = Number(pin.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    draft[pin.code] = {
+      x: Math.max(0, Math.min(1, x)),
+      y: Math.max(0, Math.min(1, y)),
+    };
+  });
+  return draft;
+}
+
+function buildTechIssuePinMap_(issues, draftPins) {
+  const labels = "ABCDEFGHIJKLMNOP";
+  const pins = {};
+  issues.forEach((issue, index) => {
+    const code = issue.code || issue;
+    const fallback = TECH_PREVIEW_KNOWN_PINS[code] || {
+      x: 0.20 + (index % 3) * 0.30,
+      y: 0.25 + Math.floor(index / 3) * 0.35,
+    };
+    const chosen = draftPins[code] || fallback;
+    pins[code] = { ...chosen, label: labels[index] || String(index + 1) };
+  });
+  return pins;
+}
+
+function openJobFileReference_(job, kind) {
+  const isThumb = kind === "thumbnail";
+  openReferenceWindow({
+    title: isThumb ? "Dimension screenshot reference" : "Design file reference",
+    summary: "This demo record points to the same Drive-backed storage model the live system uses. The public demo shows the file metadata without exposing a private Drive URL.",
+    details: [
+      ["Job", job.id || "Unavailable"],
+      ["File", isThumb ? (job.thumbnail_name || "dimension screenshot") : (job.file_name || job.title || "submitted file")],
+      ["Drive ID", isThumb ? (job.thumbnail_drive_id || "Unavailable") : (job.file_drive_id || "Unavailable")],
+      ["Stored path", job.storage_path || "Unavailable"],
+    ],
+  });
+}
+
 const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
   const [filter, setFilter] = React.useState("submitted");
   const [selectedId, setSelectedId] = React.useState(() => jobs.find(j => j.state === "submitted")?.id || jobs[0]?.id || null);
@@ -182,8 +238,8 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
     return p.then(() => { if (nextId) setSelectedId(nextId); });
   }, [onJobUpdate]);
 
-  const handleReturn = React.useCallback((jobId, codes, note) => {
-    return handleTransition(jobId, "needs_fix", { codes, note });
+  const handleReturn = React.useCallback((jobId, codes, note, issuePins) => {
+    return handleTransition(jobId, "needs_fix", { codes, note, issuePins });
   }, [handleTransition]);
 
   const handleReject = React.useCallback((jobId, note) => {
@@ -348,6 +404,8 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
   const primaryAction = actionConfig.primary || null;
   const [mode, setMode] = React.useState("idle"); // idle | returning | rejecting
   const [selectedCodes, setSelectedCodes] = React.useState([]);
+  const [draftIssuePins, setDraftIssuePins] = React.useState(() => normalizeIssuePinDraft_(job.issuePins));
+  const [activePinCode, setActivePinCode] = React.useState(null);
   const [noteText, setNoteText] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [flash, setFlash] = React.useState(null); // { type: 'success'|'error', msg }
@@ -369,15 +427,29 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
     ["Sheet", job.sheet_name || ops?.storage?.jobsSheet?.name || "Jobs"],
     ["File Drive ID", job.file_drive_id || "—"],
     ["Screenshot Drive ID", job.thumbnail_drive_id || "—"],
+    ["Issue pins", Array.isArray(job.issuePins) && job.issuePins.length ? job.issuePins.length : "—"],
     ["Updated", job.updated_at || "—"],
   ];
 
   React.useEffect(() => {
     setMode("idle");
     setSelectedCodes([]);
+    setDraftIssuePins(normalizeIssuePinDraft_(job.issuePins));
+    setActivePinCode(null);
     setNoteText("");
     setFlash(null);
   }, [job.id]);
+
+  React.useEffect(() => {
+    if (mode !== "returning") return;
+    if (selectedCodes.length === 0) {
+      setActivePinCode(null);
+      return;
+    }
+    if (!activePinCode || !selectedCodes.includes(activePinCode)) {
+      setActivePinCode(selectedCodes[0]);
+    }
+  }, [activePinCode, mode, selectedCodes]);
 
   const runTransition = (to, successMsg, extra = {}) => {
     if (!onTransition || busy) return;
@@ -395,8 +467,11 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
 
   const doReturn = () => {
     if (!onReturn || busy || selectedCodes.length === 0) return;
+    const issuePins = selectedCodes
+      .map((code) => draftIssuePins[code] ? ({ code, x: draftIssuePins[code].x, y: draftIssuePins[code].y }) : null)
+      .filter(Boolean);
     setBusy(true);
-    onReturn(job.id, selectedCodes, noteText)
+    onReturn(job.id, selectedCodes, noteText, issuePins)
       .then(() => {
         setMode("idle");
         setFlash({
@@ -423,8 +498,34 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
   };
 
   const toggleCode = (code) => {
-    setSelectedCodes(prev => prev.includes(code) ? prev.filter(c => c !== code) : [...prev, code]);
+    setSelectedCodes((prev) => {
+      if (prev.includes(code)) return prev.filter((c) => c !== code);
+      return [...prev, code];
+    });
   };
+
+  const activeIssues = mode === "returning"
+    ? selectedCodes.map((code) => ISSUE_CODES[code] || { code, title: code.replace(/_/g, " "), short: "" })
+    : reviewIssues;
+
+  const placeIssuePin = React.useCallback((code, point) => {
+    if (!code || !point) return;
+    setDraftIssuePins((prev) => ({
+      ...prev,
+      [code]: {
+        x: Math.max(0, Math.min(1, point.x)),
+        y: Math.max(0, Math.min(1, point.y)),
+      },
+    }));
+  }, []);
+
+  const clearIssuePin = React.useCallback((code) => {
+    setDraftIssuePins((prev) => {
+      const next = { ...prev };
+      delete next[code];
+      return next;
+    });
+  }, []);
 
   React.useEffect(() => {
     function onKey(e) {
@@ -517,7 +618,18 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
 
       <div className="dt-tech-detail-grid" style={{ display: "grid", gridTemplateColumns: "1.15fr 0.85fr", gap: 18 }}>
         <div>
-          <PlaceholderImage label={job.preview_label || (job.file_url ? "design file stored in Drive" : "submission preview")} height={220} />
+          <TechnicianPreviewBoard
+            job={job}
+            issues={activeIssues}
+            issuePins={mode === "returning"
+              ? selectedCodes.map((code) => draftIssuePins[code] ? ({ code, x: draftIssuePins[code].x, y: draftIssuePins[code].y }) : null).filter(Boolean)
+              : job.issuePins}
+            activeCode={mode === "returning" ? activePinCode : null}
+            editable={mode === "returning"}
+            onPickCode={setActivePinCode}
+            onPlacePin={placeIssuePin}
+            onClearPin={clearIssuePin}
+          />
 
           {job.brief && (
             <Card padding={18} style={{ marginTop: 16 }}>
@@ -536,21 +648,21 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
           </div>
 
           <Card padding={18} style={{ marginTop: 16 }}>
-            <div className="small-caps" style={{ marginBottom: 10 }}>Files and storage</div>
-            <div style={{ display: "grid", gap: 10 }}>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Files and storage</div>
+          <div style={{ display: "grid", gap: 10 }}>
               <StorageCard
                 label="Design file"
                 value={job.file_url || "Stored after live upload; no direct link in demo seed."}
                 meta={[job.file_drive_id || null, job.storage_path || null].filter(Boolean).join(" · ") || "No Drive ID attached"}
-                action={job.file_url ? "Open file" : null}
-                onAction={() => job.file_url && window.open(job.file_url, "_blank")}
+                action={job.file_url ? "Open file" : (job.file_drive_id ? "Open file reference" : null)}
+                onAction={() => job.file_url ? window.open(job.file_url, "_blank") : openJobFileReference_(job, "file")}
               />
               <StorageCard
                 label="Dimension screenshot"
                 value={job.thumbnail_url || "Only required for 3D print jobs; shown here when attached."}
                 meta={[job.thumbnail_drive_id || null, job.thumbnail_name || null].filter(Boolean).join(" · ") || "No screenshot attached"}
-                action={job.thumbnail_url ? "Open screenshot" : null}
-                onAction={() => job.thumbnail_url && window.open(job.thumbnail_url, "_blank")}
+                action={job.thumbnail_url ? "Open screenshot" : (job.thumbnail_drive_id ? "Open screenshot reference" : null)}
+                onAction={() => job.thumbnail_url ? window.open(job.thumbnail_url, "_blank") : openJobFileReference_(job, "thumbnail")}
               />
               <StorageCard
                 label="Jobs sheet row"
@@ -730,6 +842,53 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
               </label>
             ))}
           </div>
+          {selectedCodes.length > 0 && (
+            <Card padding={16} style={{ marginBottom: 14, background: "var(--ink-50)" }}>
+              <div className="small-caps" style={{ marginBottom: 8 }}>Preview tags</div>
+              <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 12 }}>
+                Choose an issue, then click the preview to drop a marker where the student should look first.
+                Pins are optional but make the coaching view much clearer.
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {selectedCodes.map((code) => {
+                  const pinned = !!draftIssuePins[code];
+                  return (
+                    <button
+                      key={code}
+                      onClick={() => setActivePinCode(code)}
+                      style={{
+                        border: activePinCode === code ? "1px solid var(--ink-900)" : "1px solid var(--ink-200)",
+                        borderRadius: 999,
+                        padding: "7px 10px",
+                        background: activePinCode === code ? "var(--ink-0)" : "transparent",
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 8,
+                        fontSize: 11.5,
+                        color: "var(--ink-700)",
+                      }}
+                    >
+                      <span className="mono">{code}</span>
+                      <span style={{ color: pinned ? "var(--s-approved)" : "var(--ink-400)" }}>
+                        {pinned ? "Pinned" : "No pin yet"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {activePinCode && (
+                <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 11.5, color: "var(--ink-500)" }}>
+                    Active issue: <span className="mono" style={{ color: "var(--ink-800)" }}>{activePinCode}</span>
+                  </span>
+                  <Button size="sm" variant="ghost" onClick={() => clearIssuePin(activePinCode)}>
+                    Clear active pin
+                  </Button>
+                </div>
+              )}
+            </Card>
+          )}
           <div style={{ marginBottom: 14 }}>
             <div className="small-caps" style={{ marginBottom: 6 }}>Note to student <span style={{ fontWeight: 400, textTransform: "none", fontSize: 11 }}>(optional)</span></div>
             <textarea value={noteText} onChange={e => setNoteText(e.target.value)}
@@ -792,6 +951,199 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
         </div>
       )}
     </div>
+  );
+};
+
+const TechnicianPreviewBoard = ({
+  job,
+  issues,
+  issuePins,
+  activeCode,
+  editable,
+  onPickCode,
+  onPlacePin,
+  onClearPin,
+}) => {
+  const fileUrl = job?.file_url || "";
+  const fileName = job?.file_name || job?.title || "";
+  const isSvg = fileUrl && (fileUrl.toLowerCase().endsWith(".svg") || fileName.toLowerCase().endsWith(".svg"));
+  const pins = React.useMemo(
+    () => buildTechIssuePinMap_(issues || [], normalizeIssuePinDraft_(issuePins)),
+    [issues, issuePins]
+  );
+
+  const handlePlace = React.useCallback((e) => {
+    if (!editable || !activeCode || !onPlacePin) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    onPlacePin(activeCode, { x, y });
+  }, [activeCode, editable, onPlacePin]);
+
+  return (
+    <Card padding={0} style={{ overflow: "hidden" }}>
+      <div style={{ padding: "12px 14px", borderBottom: "var(--border)", display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
+        <div>
+          <div className="small-caps" style={{ marginBottom: 4 }}>Submission preview</div>
+          <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>
+            {editable
+              ? activeCode
+                ? <>Click the preview to place or move the <span className="mono">{activeCode}</span> marker.</>
+                : "Select an issue code below, then click the preview to place a marker."
+              : "Existing markers show what the student sees in the coaching view."}
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+          {job.file_url ? (
+            <Button size="sm" variant="ghost" icon="ext" onClick={() => window.open(job.file_url, "_blank")}>Open file</Button>
+          ) : job.file_drive_id ? (
+            <Button size="sm" variant="ghost" icon="ext" onClick={() => openJobFileReference_(job, "file")}>Open file reference</Button>
+          ) : (
+            <Button size="sm" variant="ghost" disabled>No file link</Button>
+          )}
+          {job.thumbnail_url && (
+            <Button size="sm" variant="ghost" icon="ext" onClick={() => window.open(job.thumbnail_url, "_blank")}>Open screenshot</Button>
+          )}
+        </div>
+      </div>
+
+      <div
+        onClick={handlePlace}
+        style={{
+          position: "relative",
+          width: "100%",
+          aspectRatio: "4/3",
+          background: "#fafaf7",
+          backgroundImage: "linear-gradient(var(--ink-100) 1px, transparent 1px), linear-gradient(90deg, var(--ink-100) 1px, transparent 1px)",
+          backgroundSize: "20px 20px",
+          cursor: editable && activeCode ? "crosshair" : "default",
+        }}
+      >
+        {isSvg ? (
+          <img
+            src={fileUrl}
+            alt="Technician preview"
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: 20 }}
+            onError={e => { e.target.style.display = "none"; }}
+          />
+        ) : (
+          <svg viewBox="0 0 400 300" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+            <g stroke="var(--ink-700)" strokeWidth="2" fill="none">
+              <circle cx="160" cy="150" r="75" />
+              <circle cx="240" cy="150" r="75" />
+              <path d="M100 110 Q200 40 300 110 Q200 180 100 110Z" />
+              <path d="M100 190 Q200 260 300 190 Q200 120 100 190Z" />
+            </g>
+            <g>
+              <rect x="135" y="135" width="50" height="38" fill="url(#techRasterPat)" opacity="0.9" />
+              <defs>
+                <pattern id="techRasterPat" width="6" height="6" patternUnits="userSpaceOnUse">
+                  <rect width="6" height="6" fill="#d4a870" />
+                  <rect x="3" width="3" height="3" fill="#b8845a" />
+                  <rect y="3" width="3" height="3" fill="#b8845a" />
+                </pattern>
+              </defs>
+            </g>
+            <rect x="40" y="40" width="320" height="220" stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
+            <text x="44" y="36" fontSize="10" fill="var(--accent)" fontFamily="var(--font-mono)">
+              {job.preview_label || "Submission preview"}
+            </text>
+          </svg>
+        )}
+
+        {editable && activeCode && (
+          <div style={{
+            position: "absolute",
+            top: 14,
+            right: 14,
+            padding: "6px 8px",
+            borderRadius: 8,
+            background: "rgba(255,255,255,0.92)",
+            border: "1px solid var(--ink-150)",
+            fontSize: 11.5,
+            color: "var(--ink-700)",
+            pointerEvents: "none",
+          }}>
+            Active tag: <span className="mono">{activeCode}</span>
+          </div>
+        )}
+
+        {(issues || []).map((issue) => {
+          const code = issue.code || issue;
+          const pin = pins[code];
+          if (!pin) return null;
+          const active = code === activeCode;
+          return (
+            <button
+              key={code}
+              onClick={(e) => {
+                e.stopPropagation();
+                onPickCode && onPickCode(code);
+              }}
+              onContextMenu={(e) => {
+                if (!editable || !onClearPin) return;
+                e.preventDefault();
+                onClearPin(code);
+              }}
+              title={editable ? `${code} — click to focus, right click to clear` : code}
+              style={{
+                position: "absolute",
+                left: `${pin.x * 100}%`,
+                top: `${pin.y * 100}%`,
+                transform: "translate(-50%, -50%)",
+                width: active ? 36 : 30,
+                height: active ? 36 : 30,
+                borderRadius: "50%",
+                border: active ? "2px solid var(--ink-900)" : "2px solid #fff",
+                background: active ? "var(--accent)" : "var(--s-needs-fix)",
+                color: "#fff",
+                fontFamily: "var(--font-mono)",
+                fontWeight: 600,
+                fontSize: 13,
+                boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
+                cursor: "pointer",
+                display: "grid",
+                placeItems: "center",
+              }}
+            >
+              {pin.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {(issues || []).length > 0 && (
+        <div style={{ padding: "12px 14px", borderTop: "var(--border)", display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {(issues || []).map((issue) => {
+            const code = issue.code || issue;
+            const pinned = !!normalizeIssuePinDraft_(issuePins)[code];
+            return (
+              <button
+                key={code}
+                onClick={() => onPickCode && onPickCode(code)}
+                style={{
+                  border: activeCode === code ? "1px solid var(--ink-900)" : "1px solid var(--ink-200)",
+                  borderRadius: 999,
+                  padding: "6px 10px",
+                  background: activeCode === code ? "var(--ink-50)" : "transparent",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  fontSize: 11.5,
+                  color: "var(--ink-700)",
+                }}
+              >
+                <span className="mono">{code}</span>
+                <span style={{ color: pinned ? "var(--s-approved)" : "var(--ink-400)" }}>
+                  {pinned ? "tagged" : "untagged"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </Card>
   );
 };
 

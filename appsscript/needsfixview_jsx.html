@@ -21,6 +21,60 @@ const SevChip = ({ kind, n }) => {
   );
 };
 
+const KNOWN_ISSUE_PINS = {
+  LC_PIXEL_LAYER_FOUND:    { x: 0.38, y: 0.52 },
+  LC_SIZE_OVER_YEAR_LIMIT: { x: 0.12, y: 0.10 },
+  LC_KERF_NOT_ACCOUNTED:   { x: 0.78, y: 0.40 },
+  LC_FILENAME_UNCLEAR:     { x: 0.50, y: 0.92 },
+  LC_NOT_VECTOR_ONLY:      { x: 0.38, y: 0.52 },
+  LC_OPEN_PATHS:           { x: 0.74, y: 0.28 },
+  P3_NON_MANIFOLD:         { x: 0.45, y: 0.50 },
+  P3_MISSING_DIMENSIONS:   { x: 0.85, y: 0.12 },
+  P3_THIN_WALLS:           { x: 0.58, y: 0.66 },
+};
+
+function buildIssuePinMap_(issues, issuePins) {
+  const LABELS = "ABCDEFGHIJKLMNOP";
+  const providedPins = {};
+  (Array.isArray(issuePins) ? issuePins : []).forEach((pin) => {
+    if (!pin || !pin.code) return;
+    const x = Number(pin.x);
+    const y = Number(pin.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    providedPins[pin.code] = {
+      x: Math.max(0, Math.min(1, x)),
+      y: Math.max(0, Math.min(1, y)),
+    };
+  });
+
+  const pins = {};
+  issues.forEach((iss, i) => {
+    const code = iss.code || iss;
+    const known = providedPins[code] || KNOWN_ISSUE_PINS[code] || {
+      x: 0.20 + (i % 3) * 0.30,
+      y: 0.25 + Math.floor(i / 3) * 0.35,
+    };
+    pins[code] = { ...known, label: LABELS[i] || String(i + 1) };
+  });
+  return pins;
+}
+
+function openSubmissionReference_(job, kind) {
+  const title = kind === "thumbnail" ? "Dimension screenshot reference" : "Design file reference";
+  const driveId = kind === "thumbnail" ? job.thumbnail_drive_id : job.file_drive_id;
+  const fileName = kind === "thumbnail" ? (job.thumbnail_name || "dimension screenshot") : (job.file_name || job.title || "submitted file");
+  openReferenceWindow({
+    title,
+    summary: "This seeded demo record does not expose the live Drive link, but the real system stores the file in Google Drive and links it from the Jobs sheet row.",
+    details: [
+      ["Job", job.id || "Unavailable"],
+      ["File", fileName],
+      ["Drive ID", driveId || "Unavailable"],
+      ["Stored path", job.storage_path || "Unavailable"],
+    ],
+  });
+}
+
 const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit }) => {
   const safeIssues = Array.isArray(job.issues) ? job.issues : [];
   const [openIssue, setOpenIssue] = React.useState(safeIssues[0] || null);
@@ -103,18 +157,25 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit }) => {
         <div>
           <div className="small-caps" style={{ marginBottom: 10 }}>Your submitted file</div>
           <Card padding={0} style={{ overflow: "hidden" }}>
-            <FilePreviewCanvas issues={issues} openIssue={openIssue} onPickIssue={setOpenIssue} job={job} />
+            <FilePreviewCanvas issues={issues} issuePins={job.issuePins} openIssue={openIssue} onPickIssue={setOpenIssue} job={job} />
             <div style={{ padding: "10px 14px", borderTop: "var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>
                 {job.file_name || job.title || "Submitted file"}
                 {job.file_size_kb ? ` · ${job.file_size_kb} KB` : ""}
                 {job.dimensions ? ` · ${job.dimensions}` : ""}
               </div>
-              {job.file_url ? (
-                <Button size="sm" variant="ghost" icon="ext" onClick={() => window.open(job.file_url, "_blank")}>Open file</Button>
-              ) : (
-                <Button size="sm" variant="ghost" icon="ext" disabled>No file link</Button>
-              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                icon="ext"
+                onClick={() => {
+                  if (job.file_url) window.open(job.file_url, "_blank");
+                  else openSubmissionReference_(job, "file");
+                }}
+                disabled={!job.file_url && !job.file_drive_id}
+              >
+                {job.file_url ? "Open file" : "Open file reference"}
+              </Button>
             </div>
           </Card>
 
@@ -386,36 +447,11 @@ const IssueCard = ({
 };
 
 // --- Annotated file preview (SVG or placeholder) ---
-const FilePreviewCanvas = ({ issues, openIssue, onPickIssue, job }) => {
+const FilePreviewCanvas = ({ issues, issuePins, openIssue, onPickIssue, job }) => {
   const fileUrl = job?.file_url || "";
   const fileName = job?.file_name || job?.title || "";
   const isSvg = fileUrl && (fileUrl.toLowerCase().endsWith(".svg") || fileName.toLowerCase().endsWith(".svg"));
-
-  // Known pin positions for common issue codes
-  const KNOWN_PINS = {
-    LC_PIXEL_LAYER_FOUND:    { x: 0.38, y: 0.52 },
-    LC_SIZE_OVER_YEAR_LIMIT: { x: 0.12, y: 0.10 },
-    LC_KERF_NOT_ACCOUNTED:   { x: 0.78, y: 0.40 },
-    LC_FILENAME_UNCLEAR:     { x: 0.50, y: 0.92 },
-    LC_NOT_VECTOR_ONLY:      { x: 0.38, y: 0.52 },
-    LC_OPEN_PATHS:           { x: 0.74, y: 0.28 },
-    P3_NON_MANIFOLD:         { x: 0.45, y: 0.50 },
-    P3_MISSING_DIMENSIONS:   { x: 0.85, y: 0.12 },
-    P3_THIN_WALLS:           { x: 0.58, y: 0.66 },
-  };
-  const LABELS = "ABCDEFGHIJKLMNOP";
-  const pins = {};
-  issues.forEach((iss, i) => {
-    const code = iss.code || iss;
-    const known = KNOWN_PINS[code];
-    if (known) {
-      pins[code] = { ...known, label: LABELS[i] || String(i + 1) };
-    } else {
-      const col = i % 3;
-      const row = Math.floor(i / 3);
-      pins[code] = { x: 0.20 + col * 0.30, y: 0.25 + row * 0.35, label: LABELS[i] || String(i + 1) };
-    }
-  });
+  const pins = buildIssuePinMap_(issues, issuePins);
 
   return (
     <div style={{

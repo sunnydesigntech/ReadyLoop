@@ -73,10 +73,11 @@ const JOB_COLS_V43 = [
   "queue_pos", "progress", "due_back", "updated_at",
 ];
 
-// ── Full v45 JOB_COLS (23 cols) ───────────────────────────────────────────────
+// ── Full v62 JOB_COLS (24 cols) ───────────────────────────────────────────────
 const JOB_COLS_V45 = [
   ...JOB_COLS_V43,
   "brief", "teacher_email", "file_url",
+  "issue_pins_json",
 ];
 
 const AUDIT_COLS = ["ts", "actor_email", "job_id", "action", "before_json", "after_json", "meta_json"];
@@ -107,6 +108,7 @@ function normalizeJob(j) {
     dueBack:    j.dueBack    != null ? j.dueBack     : (j.due_back        || null),
     queuePos:   j.queuePos   != null ? j.queuePos    : (j.queue_pos       || null),
     issues: Array.isArray(j.issues) ? j.issues : [],
+    issuePins: Array.isArray(j.issuePins) ? j.issuePins : [],
     file_url:      fileUrl,
     thumbnail_url: thumbnailUrl,
   });
@@ -119,16 +121,16 @@ function normalizeJob(j) {
 export default {
 
   // ── Header migration ─────────────────────────────────────────────────────────
-  "ensureSheetHeaders_: adds 3 missing headers to a 20-col Jobs sheet"() {
+  "ensureSheetHeaders_: adds 4 missing headers to a 20-col Jobs sheet"() {
     const sh = fakeSheet(JOB_COLS_V43);
     const written = evalEnsure(sh, JOB_COLS_V45);
     assert.equal(written.length, 1, "should write exactly one range");
-    assert.deepEqual(written[0].values, ["brief", "teacher_email", "file_url"]);
+    assert.deepEqual(written[0].values, ["brief", "teacher_email", "file_url", "issue_pins_json"]);
     // Starts in column 21 (after the 20 existing)
     assert.equal(written[0].startCol, 21);
   },
 
-  "ensureSheetHeaders_: is a no-op when all 23 headers already present"() {
+  "ensureSheetHeaders_: is a no-op when all 24 headers already present"() {
     const sh = fakeSheet(JOB_COLS_V45);
     const written = evalEnsure(sh, JOB_COLS_V45);
     assert.equal(written.length, 0, "should not write anything");
@@ -168,9 +170,9 @@ export default {
     const reordered = [...JOB_COLS_V43].reverse();  // backwards
     const sh = fakeSheet(reordered);
     const written = evalEnsure(sh, JOB_COLS_V45);
-    // All 20 original cols exist (just reordered) — only the 3 new ones should be added
+    // All 20 original cols exist (just reordered) — only the 4 new ones should be added
     assert.equal(written.length, 1);
-    assert.deepEqual(written[0].values, ["brief", "teacher_email", "file_url"]);
+    assert.deepEqual(written[0].values, ["brief", "teacher_email", "file_url", "issue_pins_json"]);
   },
 
   "ensureSheetHeaders_: freezes row 1 when it wasn't frozen"() {

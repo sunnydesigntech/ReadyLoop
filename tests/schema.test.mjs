@@ -4,7 +4,7 @@
  * Covers:
  *   1. Jobs_create() — server-side required-field rejection
  *   2. Jobs_create() — server-side identity enrichment from Users sheet
- *   3. Row/schema round-trip for newly persisted fields (brief, teacher_email, file_url)
+ *   3. Row/schema round-trip for newly persisted fields (brief, teacher_email, file_url, issue_pins_json)
  *   4. Audit render safety with real Audit_read() output shape
  */
 
@@ -20,6 +20,8 @@ const JOB_COLS = [
   "queue_pos", "progress", "due_back", "updated_at",
   // v44 additions
   "brief", "teacher_email", "file_url",
+  // v62 additions
+  "issue_pins_json",
 ];
 
 const USER_COLS = ["email", "display_name", "role", "year", "class", "active"];
@@ -92,13 +94,16 @@ function rowToJob_(row) {
   var job = {};
   for (var i = 0; i < JOB_COLS.length; i++) job[JOB_COLS[i]] = row[i];
   try { job.issues = job.issues_json ? JSON.parse(job.issues_json) : []; } catch(e) { job.issues = []; }
+  try { job.issuePins = job.issue_pins_json ? JSON.parse(job.issue_pins_json) : []; } catch(e) { job.issuePins = []; }
   delete job.issues_json;
+  delete job.issue_pins_json;
   return job;
 }
 
 function jobToRow_(job) {
   return JOB_COLS.map(function (c) {
     if (c === 'issues_json') return JSON.stringify(job.issues || []);
+    if (c === 'issue_pins_json') return JSON.stringify(job.issuePins || []);
     return job[c] === undefined ? '' : job[c];
   });
 }
@@ -361,6 +366,18 @@ export default {
     assert.equal(recovered.file_url, "https://drive.example.com/abc");
   },
 
+  "round-trip: issuePins survive jobToRow_ → rowToJob_"() {
+    const ctx = makeJobsCtx();
+    const issuePins = [
+      { code: "LC_PIXEL_LAYER_FOUND", x: 0.37, y: 0.51 },
+      { code: "LC_OPEN_PATHS", x: 0.74, y: 0.28 },
+    ];
+    const job = { ...validPayload(), id: "J-1", state: "submitted", issues: ["LC_PIXEL_LAYER_FOUND", "LC_OPEN_PATHS"], issuePins, note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@vsa.edu", student_name: "S", year: "Y9", class: "9D-DT" };
+    const row = ctx.jobToRow_(job);
+    const recovered = ctx.rowToJob_(row);
+    assert.equal(JSON.stringify(recovered.issuePins), JSON.stringify(issuePins));
+  },
+
   "round-trip: null new fields become empty string in row and survive back as empty string"() {
     const ctx = makeJobsCtx();
     const job = { ...validPayload({ brief: null, teacher_email: null, file_url: null }), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@vsa.edu", student_name: "S", year: "Y9", class: "9D-DT" };
@@ -372,12 +389,12 @@ export default {
     assert.ok(recovered.brief == null || recovered.brief === "");
   },
 
-  "round-trip: row has correct column count (JOB_COLS.length = 23)"() {
+  "round-trip: row has correct column count (JOB_COLS.length = 24)"() {
     const ctx = makeJobsCtx();
     const job = { ...validPayload(), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@vsa.edu", student_name: "S", year: "Y9", class: "9D-DT" };
     const row = ctx.jobToRow_(job);
     assert.equal(row.length, JOB_COLS.length);
-    assert.equal(row.length, 23);
+    assert.equal(row.length, 24);
   },
 
   // ── Audit render safety ─────────────────────────────────────────────────────

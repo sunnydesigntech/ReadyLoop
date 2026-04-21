@@ -8,7 +8,9 @@ function rowToJob_(row) {
   var job = {};
   for (var i = 0; i < JOB_COLS.length; i++) job[JOB_COLS[i]] = row[i];
   job.issues = job.issues_json ? safeJson_(job.issues_json, []) : [];
+  job.issuePins = job.issue_pins_json ? safeJson_(job.issue_pins_json, []) : [];
   delete job.issues_json;
+  delete job.issue_pins_json;
   return job;
 }
 
@@ -43,6 +45,7 @@ function Jobs_attachOpsMeta_(job, rowIdx, sh, role) {
 function jobToRow_(job) {
   return JOB_COLS.map(function (c) {
     if (c === 'issues_json') return JSON.stringify(job.issues || []);
+    if (c === 'issue_pins_json') return JSON.stringify(job.issuePins || []);
     return job[c] === undefined ? '' : job[c];
   });
 }
@@ -251,5 +254,31 @@ function Jobs_setNote(id, note, actor) {
   var col = JOB_COLS.indexOf('note') + 1;
   sh.getRange(rowIdx, col).setValue(note || '');
   Audit_append({ action: 'note_set', jobId: id, meta: { chars: (note || '').length } }, actor);
+  return Jobs_get(id, actor);
+}
+
+function Jobs_setIssuePins(id, issuePins, actor) {
+  Auth_requireRole_(actor, 'technician', 'admin');
+  if (!Array.isArray(issuePins)) throw new Error('issuePins must be an array');
+
+  issuePins.forEach(function (pin) {
+    var code = pin && pin.code;
+    var x = pin && pin.x;
+    var y = pin && pin.y;
+    if (typeof code !== 'string' || !/^[A-Z][A-Z0-9_]{2,49}$/.test(code)) {
+      throw new Error('Invalid issue pin code: ' + JSON.stringify(code));
+    }
+    if (typeof x !== 'number' || typeof y !== 'number' || !isFinite(x) || !isFinite(y) ||
+        x < 0 || x > 1 || y < 0 || y > 1) {
+      throw new Error('Invalid issue pin coordinates for ' + code);
+    }
+  });
+
+  var sh = getSheet_(SHEET_NAMES.JOBS);
+  var rowIdx = Jobs_findRow_(sh, id);
+  if (rowIdx < 0) throw new Error('Job not found: ' + id);
+  var col = JOB_COLS.indexOf('issue_pins_json') + 1;
+  sh.getRange(rowIdx, col).setValue(JSON.stringify(issuePins || []));
+  Audit_append({ action: 'issue_pins_set', jobId: id, meta: { count: issuePins.length } }, actor);
   return Jobs_get(id, actor);
 }
