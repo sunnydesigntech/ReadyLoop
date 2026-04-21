@@ -26,7 +26,7 @@
   };
 
   // Off-topic guardrail for the Ask sidekick
-  const OFFTOPIC_RE = /(grade|mark\s+this|change\s+status|approve|reject|personal|address|phone|email|password)/i;
+  const OFFTOPIC_RE = /(grade|mark\s+this|change\s+status|approve|reject|personal|home\s+address|phone\s+number|my\s+email|personal\s+email|password)/i;
 
   async function paraphraseIssues(issueCodes, yearLevel, locale) {
     const L = locale || (window.i18n?.getLocale() || "en");
@@ -578,6 +578,51 @@
       follow_up_zh: ["問題代碼是什麼意思？", "重新提交後審核需要多長時間？"],
     },
     {
+      keywords: ["stl", "3mf", "difference between stl and 3mf", "3mf vs stl", "which is better stl or 3mf"],
+      title_en: "What is the difference between STL and 3MF?",
+      title_zh: "STL 和 3MF 有什麼分別？",
+      answer_en: "STL is the older and more universal format. It stores the 3D shape, but not much else. It does not include unit information, so scale mistakes are common. 3MF is newer and usually better for workflow because it can preserve units and additional print information more reliably.\n\nIf your software can export 3MF cleanly, that is usually the better option. If you export STL, always include the dimension screenshot so the workshop can verify your intended size.",
+      answer_zh: "STL 是較舊、較通用的格式，只儲存 3D 形狀，幾乎不包含其他資訊，而且不會保留單位，因此比例錯誤很常見。3MF 是較新的格式，通常更適合工作流程，因為它可以更可靠地保留單位和其他列印資訊。\n\n如果你的軟件可以穩定輸出 3MF，通常這是更好的選擇。如果你使用 STL，請一定要附上尺寸截圖，讓工作坊確認你的預期尺寸。",
+      follow_up_en: ["Which format should I choose for this printer?", "Why does STL need a dimension screenshot?"],
+      follow_up_zh: ["這台打印機我應該用哪種格式？", "為什麼 STL 需要尺寸截圖？"],
+    },
+    {
+      keywords: ["text to curves", "convert text", "curves", "font missing", "turn text into curves", "outlined text"],
+      title_en: "How do I convert text to curves?",
+      title_zh: "如何把文字轉換為曲線？",
+      answer_en: "In Affinity Designer, select your text object, then use Layer → Convert to Curves. This turns the font into fixed vector shapes so the workshop machine does not depend on having the same font installed.\n\nAfter converting, zoom in and check that spacing and letter shapes still look correct. Once text is converted to curves, it behaves like vector artwork rather than editable typing.",
+      answer_zh: "在 Affinity Designer 中，選取文字物件，然後使用「圖層 → 轉換為曲線」。這樣會把字型轉成固定的向量形狀，工作坊機器就不需要安裝相同字型。\n\n轉換後請放大檢查字距和字形是否仍然正確。完成後，文字會像向量圖形一樣運作，而不再是可編輯文字。",
+      follow_up_en: ["Why does the workshop need text converted to curves?", "Can I still edit the words afterwards?"],
+      follow_up_zh: ["為什麼工作坊要求把文字轉換為曲線？", "轉換後我還可以修改文字內容嗎？"],
+    },
+    {
+      keywords: ["teacher email", "sponsor email", "why teacher email", "special request email", "teacher email required"],
+      title_en: "Why do I need a teacher email for Special Request?",
+      title_zh: "為什麼特別申請需要老師電郵？",
+      answer_en: "Special Request jobs sit outside the normal DT coursework flow, so the system needs a teacher sponsor to confirm that the request is appropriate, intentional, and worth workshop time. The teacher email is not a privacy check — it is the approval route that keeps the workflow human-reviewed.\n\nWhen you enter the teacher email, the system records who is backing the request. Teachers and technicians still make the real decisions; AI only helps explain the process.",
+      answer_zh: "特別申請不屬於一般 DT 課程流程，所以系統需要一位老師作為擔保人，確認這個申請是合適、有明確目的，而且值得使用工作坊時間。老師電郵不是用來做私隱檢查，而是讓這個流程保持人工審核和責任清晰。\n\n當你輸入老師電郵後，系統會記錄是由哪位老師支持這個申請。真正的決定仍然由老師和技術員作出，AI 只負責協助解釋流程。",
+      follow_up_en: ["What counts as a Special Request?", "Does teacher sponsorship make the job automatic?"],
+      follow_up_zh: ["什麼情況算是特別申請？", "有老師支持就會自動通過嗎？"],
+    },
+    {
+      keywords: ["cut line colour", "stroke width", "red line", "laser colour", "engrave colour", "0.01mm"],
+      title_en: "What should my laser cut lines look like?",
+      title_zh: "我的激光切割線應該怎樣設定？",
+      answer_en: "Cut lines should be clean vector strokes with no fill, set to the workshop cut colour, and kept extremely thin. In our workflow that usually means a red cut line with a 0.01mm stroke. Filled shapes are treated differently and may be read as engrave areas.\n\nBefore exporting, check three things: no fill on cut paths, correct stroke colour, and hairline stroke width. That prevents most laser file returns.",
+      answer_zh: "切割線應該是乾淨的向量描邊、沒有填充、使用工作坊指定的切割顏色，而且要非常細。在我們的流程中，通常表示紅色切割線，描邊寬度為 0.01mm。帶填充的形狀會被不同地解讀，可能被當成雕刻區域。\n\n匯出前請檢查三件事：切割路徑沒有填充、描邊顏色正確、描邊寬度是髮絲線。這可以避免大部分激光檔案被退回。",
+      follow_up_en: ["Why does stroke width matter?", "What is the difference between cut and engrave?"],
+      follow_up_zh: ["為什麼描邊寬度很重要？", "切割和雕刻有什麼分別？"],
+    },
+    {
+      keywords: ["export svg", "save svg", "how to export", "affinity export", "export from affinity"],
+      title_en: "How should I export an SVG from Affinity Designer?",
+      title_zh: "如何從 Affinity Designer 匯出 SVG？",
+      answer_en: "Keep the working file in Affinity format first, then export an SVG only when you are ready to submit. Before exporting, convert text to curves, remove pixel layers, close open paths, and check that your artboard matches the intended size.\n\nUse File → Export → SVG, then re-open the exported SVG once to check that everything looks the same. If the SVG changes dramatically, fix the source file rather than submitting a broken export.",
+      answer_zh: "請先保留原始的 Affinity 工作檔，準備提交時才匯出 SVG。匯出前，先把文字轉換為曲線、刪除像素圖層、封閉所有開放路徑，並確認畫板尺寸正確。\n\n使用「檔案 → 匯出 → SVG」，然後再重新打開匯出的 SVG 檢查一次，確認內容看起來和原稿一致。如果 SVG 變化很大，應該先修正原始檔，而不是提交有問題的匯出檔。",
+      follow_up_en: ["Why does my SVG look different after export?", "Do I still need to upload the Affinity file?"],
+      follow_up_zh: ["為什麼我匯出的 SVG 看起來不同了？", "我還需要上傳 Affinity 原檔嗎？"],
+    },
+    {
       keywords: ["submit", "how to submit", "new submission", "start", "begin", "first time", "how do i"],
       title_en: "How do I submit a new job?",
       title_zh: "如何提交新工作？",
@@ -665,19 +710,32 @@
         return _toText(_pick(entry, L));
       }
     }
-    // 2. Check WORKFLOW_RESPONSES by status name
+    // 2. Check issue responses by issue code, humanised code, or issue title
+    for (const [code, r] of Object.entries(ISSUE_RESPONSES)) {
+      const codeWords = code.toLowerCase().replace(/_/g, " ");
+      const titleEn = (r.title_en || "").toLowerCase();
+      const titleZh = (r.title_zh || "").toLowerCase();
+      const shortEn = (r.short || "").toLowerCase();
+      if (q.includes(code.toLowerCase()) || q.includes(codeWords) || (titleEn && q.includes(titleEn)) || (titleZh && q.includes(titleZh)) || (shortEn && q.includes(shortEn))) {
+        return _toText(_pick(r, L));
+      }
+      if (code.includes("NON_MANIFOLD") && q.includes("non manifold")) return _toText(_pick(r, L));
+      if (code.includes("MISSING_DIMENSIONS") && (q.includes("dimension screenshot") || q.includes("missing dimensions"))) return _toText(_pick(r, L));
+      if (code.includes("PIXEL_LAYER") && (q.includes("raster layer") || q.includes("pixel layer"))) return _toText(_pick(r, L));
+    }
+    // 3. Check WORKFLOW_RESPONSES by status name
     for (const [status, r] of Object.entries(WORKFLOW_RESPONSES)) {
       if (q.includes(status.replace(/_/g, " ")) || q.includes(status)) {
         return _toText(_pick(r, L));
       }
     }
-    // 3. Check RULE_RESPONSES by key
+    // 4. Check RULE_RESPONSES by key
     for (const [key, r] of Object.entries(RULE_RESPONSES)) {
       if (q.includes(key.toLowerCase().replace(/_/g, " "))) {
         return _toText(_pick(r, L));
       }
     }
-    // 4. Default
+    // 5. Default
     return {
       text: L === "zh-Hant"
         ? "這個問題我需要更多背景才能好好回答。試試提交頁面上的說明，或者在工作室開放時間來找技術員。"

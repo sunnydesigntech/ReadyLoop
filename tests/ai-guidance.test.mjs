@@ -137,6 +137,24 @@ test("ON-TOPIC: vector vs raster question returns a response", async () => {
   assert.ok(typeof r.text === "string" && r.text.length > 0, "should return text");
 });
 
+test("ON-TOPIC: teacher email question is allowed", async () => {
+  const r = await ask("Why do I need a teacher email for a Special Request?");
+  assert.ok(!r.refused, "should NOT refuse teacher email workflow question");
+  assert.ok(typeof r.text === "string" && r.text.length > 0, "should return text");
+});
+
+test("ON-TOPIC: STL vs 3MF question returns a pre-authored response", async () => {
+  const r = await ask("What's the difference between STL and 3MF?");
+  assert.ok(!r.refused, "should NOT refuse STL vs 3MF question");
+  assert.ok(/STL|3MF/.test(r.text), "response should mention STL or 3MF");
+});
+
+test("ON-TOPIC: issue-title question matches pre-authored issue guidance", async () => {
+  const r = await ask("What does non-manifold mean?");
+  assert.ok(!r.refused, "should NOT refuse non-manifold question");
+  assert.ok(typeof r.text === "string" && r.text.length > 0, "should return issue guidance text");
+});
+
 // ════════════════════════════════════════════════════════════════════════════
 // 3. askSidekick accepts object input (not just string)
 // ════════════════════════════════════════════════════════════════════════════

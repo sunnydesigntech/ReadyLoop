@@ -6,13 +6,25 @@
 // ============================================================
 const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
   const [filter, setFilter] = React.useState("submitted");
-  const [selectedId, setSelectedId] = React.useState("J-2049");
+  const [selectedId, setSelectedId] = React.useState(() => jobs.find(j => j.state === "submitted")?.id || jobs[0]?.id || null);
   const filtered = jobs.filter(j =>
     filter === "all" ? true :
     filter === "in_flight" ? ["submitted","approved","in_queue","in_production"].includes(j.state) :
     j.state === filter
   );
   const selected = jobs.find(j => j.id === selectedId) || filtered[0];
+
+  React.useEffect(() => {
+    if (!selectedId || !jobs.some(j => j.id === selectedId)) {
+      setSelectedId(jobs.find(j => j.state === "submitted")?.id || jobs[0]?.id || null);
+    }
+  }, [jobs, selectedId]);
+
+  React.useEffect(() => {
+    if (filtered.length > 0 && !filtered.some(j => j.id === selectedId)) {
+      setSelectedId(filtered[0].id);
+    }
+  }, [filtered, selectedId]);
 
   // Keyboard navigation: j/↓ = next, k/↑ = prev, Enter = open selected job
   const filteredRef   = React.useRef(filtered);
@@ -442,7 +454,13 @@ const TeacherOverview = ({ jobs }) => {
   // Derive all unique class codes from job data
   const allClasses = [...new Set(jobs.map(j => j.class).filter(Boolean))].sort();
   const [selectedClass, setSelectedClass] = React.useState(null);
-  const myClass = selectedClass || allClasses[0] || null;
+  const defaultClass = allClasses
+    .slice()
+    .sort((a, b) => {
+      const countDiff = jobs.filter(j => j.class === b).length - jobs.filter(j => j.class === a).length;
+      return countDiff || a.localeCompare(b);
+    })[0] || null;
+  const myClass = selectedClass || defaultClass;
   const classJobs = myClass ? jobs.filter(j => j.class === myClass) : jobs;
 
   // Derive students dynamically from job data — no hardcoded roster
@@ -452,7 +470,8 @@ const TeacherOverview = ({ jobs }) => {
     if (key && !studentMap[key]) {
       const hue = Math.abs(key.split("").reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) | 0, 0)) % 360;
       const initials = (j.student || key).split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
-      studentMap[key] = { name: j.student || key, email: j.student_email || key, avatar: initials, color: `oklch(72% 0.08 ${hue})` };
+      const fallbackEmail = ((j.student || key).toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "")) + "@student.demo";
+      studentMap[key] = { name: j.student || key, email: j.student_email || fallbackEmail, avatar: initials, color: `oklch(72% 0.08 ${hue})` };
     }
   });
   const students = Object.values(studentMap);
@@ -665,9 +684,12 @@ const AskPanel = ({ open, onClose, year, actor }) => {
     { from: "ai", text: "I can help with file prep, machine limits, year-group rules, or explain feedback. What's up?" },
   ]);
   const suggestions = [
-    "Why does my file say 'raster'?",
+    "What file should I upload for laser cutting?",
+    "Why was my file returned for a raster layer?",
     "What's the difference between STL and 3MF?",
-    "How do I check my design fits within 25 × 25 cm?",
+    "Why do I need a teacher email for Special Request?",
+    "What does In Queue mean?",
+    "How do I convert text to curves?",
   ];
 
   const send = (text) => {
