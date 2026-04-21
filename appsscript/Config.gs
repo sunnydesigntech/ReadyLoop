@@ -79,6 +79,19 @@ function getSheet_(name) {
   return sh;
 }
 
+/**
+ * Ensure all three sheets exist AND have every column in their respective
+ * *_COLS arrays.  Safe to run repeatedly — never reorders or deletes columns.
+ *
+ * Migration behaviour for existing sheets:
+ *   1. Read row-1 (header row).
+ *   2. Determine which columns are missing (present in *_COLS but not in row-1).
+ *   3. Append missing columns to the right of the last existing header.
+ *
+ * Running this again after the columns have been added is a no-op.
+ *
+ * Invoke from the Apps Script editor:  select "setup" and click ▶ Run.
+ */
 function ensureSheets_() {
   var ss = openSpreadsheet_();
   var need = [
@@ -89,9 +102,43 @@ function ensureSheets_() {
   need.forEach(function (n) {
     var sh = ss.getSheetByName(n.name);
     if (!sh) {
+      // Brand new sheet — create and write header in one go.
       sh = ss.insertSheet(n.name);
       sh.appendRow(n.cols);
       sh.setFrozenRows(1);
+    } else {
+      // Existing sheet — migrate any missing headers.
+      ensureSheetHeaders_(sh, n.cols);
     }
   });
+}
+
+/**
+ * Append any columns that are in `expectedCols` but missing from row 1 of `sh`.
+ * Preserves existing column order and all data rows untouched.
+ *
+ * @param {Sheet}    sh           The Apps Script Sheet object.
+ * @param {string[]} expectedCols The full ordered list of column names (e.g. JOB_COLS).
+ */
+function ensureSheetHeaders_(sh, expectedCols) {
+  var lastCol = sh.getLastColumn();
+
+  // Read existing headers (row 1).  If the sheet is completely empty treat as [].
+  var existingHeaders = lastCol > 0
+    ? sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String)
+    : [];
+
+  // Collect columns that aren't present at all in row 1.
+  var missing = expectedCols.filter(function (col) {
+    return existingHeaders.indexOf(col) < 0;
+  });
+
+  if (missing.length === 0) return;  // Nothing to do.
+
+  // Write missing headers starting right after the last existing column.
+  var startCol = lastCol + 1;
+  sh.getRange(1, startCol, 1, missing.length).setValues([missing]);
+
+  // Freeze row 1 if it wasn't already.
+  if (sh.getFrozenRows() < 1) sh.setFrozenRows(1);
 }

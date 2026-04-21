@@ -110,9 +110,24 @@ function Jobs_create(payload, actor) {
   // Never trust client-sent student_name / year / class.  Resolve from the
   // Users sheet so teacher filtering (class scoping) is always authoritative.
   var user = Auth_findUser_(actor);
-  var resolvedName  = user ? (user.display_name || '') : '';
-  var resolvedYear  = user ? (user.year          || '') : '';
-  var resolvedClass = user ? (user['class']       || '') : '';  // 'class' is a reserved word
+
+  // Reject actors not provisioned in the Users sheet or marked inactive.
+  // A blank-class job would silently break teacher filtering and audit trails.
+  if (!user || String(user.active).toLowerCase() === 'false') {
+    throw new Error(
+      'Your account is not configured in the DT dashboard yet. Contact the workshop admin.'
+    );
+  }
+  var resolvedName  = user.display_name || '';
+  var resolvedYear  = user.year  || '';
+  var resolvedClass = user['class'] || '';  // 'class' is a reserved word
+
+  // Students must have year and class so teacher scoping works from day one.
+  if (!resolvedYear || !resolvedClass) {
+    throw new Error(
+      'Your account is missing year or class information. Contact the workshop admin to complete your profile.'
+    );
+  }
 
   var sh = getSheet_(SHEET_NAMES.JOBS);
   var id = 'J-' + (sh.getLastRow() + 1000);

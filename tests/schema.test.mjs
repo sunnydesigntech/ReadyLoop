@@ -104,7 +104,7 @@ function jobToRow_(job) {
 }
 `;
 
-// Jobs_create — full v44 version with validation and identity resolution
+// Jobs_create — full v45 version with validation, provisioning guard, and identity resolution
 const JOBS_CREATE_SRC = `
 function Jobs_create(payload, actor) {
   if (!actor || actor === 'anonymous@public') {
@@ -130,9 +130,15 @@ function Jobs_create(payload, actor) {
   }
 
   var user = Auth_findUser_(actor);
-  var resolvedName  = user ? (user.display_name || '') : '';
-  var resolvedYear  = user ? (user.year          || '') : '';
-  var resolvedClass = user ? (user['class']       || '') : '';
+  if (!user || String(user.active).toLowerCase() === 'false') {
+    throw new Error('Your account is not configured in the DT dashboard yet. Contact the workshop admin.');
+  }
+  var resolvedName  = user.display_name || '';
+  var resolvedYear  = user.year  || '';
+  var resolvedClass = user['class'] || '';
+  if (!resolvedYear || !resolvedClass) {
+    throw new Error('Your account is missing year or class information. Contact the workshop admin to complete your profile.');
+  }
 
   var sh = getSheet_(SHEET_NAMES.JOBS);
   var id = 'J-' + (sh.getLastRow() + 1000);
@@ -293,14 +299,41 @@ export default {
     assert.equal(job.student_email, "real@vsa.edu");
   },
 
-  "Jobs_create: works with no user row (new student not yet in sheet)"() {
-    // If the user isn't in the Users sheet, identity fields are empty strings — not a crash.
-    const ctx = makeJobsCtx([]);
-    const job = ctx.Jobs_create(validPayload(), "new@vsa.edu");
-    assert.equal(job.student_email, "new@vsa.edu");
-    assert.equal(job.student_name, "");
-    assert.equal(job.year, "");
-    assert.equal(job.class, "");
+  "Jobs_create: rejects actor not found in Users sheet"() {
+    // v45: unprovisioned users cannot create jobs (blank class breaks teacher filtering)
+    const ctx = makeJobsCtx([]); // empty Users sheet
+    assert.throws(
+      () => ctx.Jobs_create(validPayload(), "new@vsa.edu"),
+      /not configured in the DT dashboard/
+    );
+  },
+
+  "Jobs_create: rejects inactive user"() {
+    const rows = [userRow("inactive@vsa.edu", "Old Student", "student", "Y9", "9D-DT", "false")];
+    const ctx = makeJobsCtx(rows);
+    assert.throws(
+      () => ctx.Jobs_create(validPayload(), "inactive@vsa.edu"),
+      /not configured in the DT dashboard/
+    );
+  },
+
+  "Jobs_create: rejects user with missing class"() {
+    // USER_COLS: email, display_name, role, year, class, active
+    const rows = [["noclassyet@vsa.edu", "Unnamed", "student", "Y9", "", "true"]];
+    const ctx = makeJobsCtx(rows);
+    assert.throws(
+      () => ctx.Jobs_create(validPayload(), "noclassyet@vsa.edu"),
+      /missing year or class/
+    );
+  },
+
+  "Jobs_create: rejects user with missing year"() {
+    const rows = [["noyear@vsa.edu", "Unnamed", "student", "", "9D-DT", "true"]];
+    const ctx = makeJobsCtx(rows);
+    assert.throws(
+      () => ctx.Jobs_create(validPayload(), "noyear@vsa.edu"),
+      /missing year or class/
+    );
   },
 
   // ── Schema round-trip: new fields survive jobToRow_ → rowToJob_ ─────────────

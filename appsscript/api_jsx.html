@@ -31,8 +31,25 @@
   // reviewer_email, student_name, due_back, queue_pos).  The UI was originally
   // written against demo fixtures that used camelCase/short names.
   // This adaptor adds stable aliases so both demo and live data work everywhere.
+  //
+  // Legacy compatibility: rows written before v44 have file_drive_id but no
+  // file_url / thumbnail_url.  We derive the Drive view URL from the id so
+  // "Open file" links work for all historical rows without a sheet migration.
+  function driveViewUrl_(id) {
+    if (!id) return null;
+    return "https://drive.google.com/file/d/" + id + "/view";
+  }
+
   function normalizeJob(j) {
     if (!j) return null;
+    // Resolve file_url: prefer persisted value, fall back to Drive URL from id.
+    var fileUrl = (j.file_url && String(j.file_url).trim())
+      ? j.file_url
+      : driveViewUrl_(j.file_drive_id);
+    // Resolve thumbnail_url the same way.
+    var thumbnailUrl = (j.thumbnail_url && String(j.thumbnail_url).trim())
+      ? j.thumbnail_url
+      : driveViewUrl_(j.thumbnail_drive_id);
     return Object.assign({}, j, {
       // Date shown in queue rows / NeedsFixView — prefer the AS field, fall back to demo field
       submitted:  j.submitted  != null ? j.submitted  : (j.submitted_at  || null),
@@ -46,6 +63,9 @@
       queuePos:   j.queuePos   != null ? j.queuePos    : (j.queue_pos       || null),
       // issues must always be an array
       issues: Array.isArray(j.issues) ? j.issues : [],
+      // File links — always usable even for pre-v44 rows
+      file_url:      fileUrl,
+      thumbnail_url: thumbnailUrl,
     });
   }
 
