@@ -272,7 +272,7 @@ const AdminOps = ({ jobs }) => {
                 <AdminPatternRow
                   key={`priority-${priority.key}`}
                   label={`${index + 1}. ${priority.title}`}
-                  meta={`${priority.urgency} priority · ${priority.studentsAffected} student${priority.studentsAffected === 1 ? "" : "s"} · ${priority.openCount} open revision${priority.openCount === 1 ? "" : "s"} · ${priority.nextStudyStep}`}
+                  meta={`${priority.urgency} priority · ${priority.studentsAffected} student${priority.studentsAffected === 1 ? "" : "s"} · ${priority.openCount} open revision${priority.openCount === 1 ? "" : "s"} · ${priority.evidenceStageLabel} · ${priority.nextStudyStep}`}
                 />
               )) : (
                 <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>No whole-system instructional priority is dominating the current data window.</div>
@@ -360,7 +360,7 @@ const AdminOps = ({ jobs }) => {
               <div className="small-caps" style={{ marginBottom: 6 }}>Reflection engagement</div>
               <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55 }}>
                 {learningSignals.reflectionSignals
-                  ? `${learningSignals.reflectionSignals.developed} developed, ${learningSignals.reflectionSignals.growing} growing, and ${learningSignals.reflectionSignals.started} starter reflection record${learningSignals.reflectionSignals.started === 1 ? "" : "s"} across visible jobs.`
+                  ? `${learningSignals.reflectionSignals.developed} developed, ${learningSignals.reflectionSignals.growing} growing, and ${learningSignals.reflectionSignals.started} starter reflection record${learningSignals.reflectionSignals.started === 1 ? "" : "s"} across visible jobs. ${learningSignals.reflectionSignals.meaningful} count as meaningful evidence, while ${learningSignals.reflectionSignals.generic} still read like quick notes.`
                   : "Reflection engagement appears once students save reflections."}
               </div>
             </div>

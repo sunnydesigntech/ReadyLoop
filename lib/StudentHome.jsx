@@ -283,7 +283,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
       <div style={{ marginBottom: 28 }}>
         <div className="small-caps" style={{ marginBottom: 10 }}>Mastery map from real evidence</div>
         <div style={{ fontSize: 14.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14, maxWidth: 860 }}>
-          This map stays honest. It shows where issue history, later ready jobs, and saved reflections suggest a concept is active, emerging, or being applied more reliably.
+          This map stays honest. It separates exposure from demonstrated understanding, so you can see whether a concept has only surfaced in feedback or has already shown up in later ready work and reflection.
         </div>
         <div className="dt-learning-progress-grid" style={{
           display: "grid",
@@ -304,9 +304,9 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
       {evidenceLedger.length > 0 && (
         <div style={{ marginBottom: 28 }}>
           <div className="small-caps" style={{ marginBottom: 10 }}>Learning evidence ledger</div>
-          <div style={{ fontSize: 14.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14, maxWidth: 860 }}>
-            These are evidence counters, not grades. They show how much real workflow history the system can honestly use when describing your progress.
-          </div>
+        <div style={{ fontSize: 14.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14, maxWidth: 860 }}>
+            These are evidence counters, not grades. They show what the system can honestly call exposure, what it can call demonstrated understanding, and where your reflection record is still thin.
+        </div>
           <div className="dt-learning-progress-grid" style={{
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
@@ -819,7 +819,7 @@ const MasteryConceptCard = ({ concept, onAsk, onOpenJob }) => {
       </div>
       <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6, lineHeight: 1.35 }}>{concept.title}</div>
       <div className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)", marginBottom: 8 }}>
-        {concept.signalCount} issue-linked signal{concept.signalCount === 1 ? "" : "s"} · {concept.readyEvidenceCount} later ready job{concept.readyEvidenceCount === 1 ? "" : "s"}
+        {concept.exposureCount} exposure signal{concept.exposureCount === 1 ? "" : "s"} · {concept.demonstratedCount} demonstrated signal{concept.demonstratedCount === 1 ? "" : "s"}
         {concept.reflectionCount ? ` · ${concept.reflectionCount} reflection${concept.reflectionCount === 1 ? "" : "s"}` : ""}
       </div>
       <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 10 }}>
@@ -836,6 +836,9 @@ const MasteryConceptCard = ({ concept, onAsk, onOpenJob }) => {
         marginBottom: 10,
       }}>
         {concept.evidenceSummary}
+      </div>
+      <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55, marginBottom: 10 }}>
+        <strong>Evidence stage:</strong> {concept.evidenceStageLabel}
       </div>
       <div className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)", marginBottom: 10, lineHeight: 1.6 }}>
         {concept.firstSeenAt ? `first seen ${concept.firstSeenAt.slice(0, 10)}` : "first seen pending"}
@@ -887,7 +890,7 @@ const ReflectionSummaryCard = ({ reflection, reflectionEvidence, onOpenJob, onAs
         color: "var(--accent-ink)",
         fontFamily: "var(--font-mono)",
       }}>
-        Reflection evidence{reflectionEvidence?.engagementLabel ? ` · ${reflectionEvidence.engagementLabel}` : ""}
+        Reflection evidence{reflectionEvidence?.qualityLabel ? ` · ${reflectionEvidence.qualityLabel}` : reflectionEvidence?.engagementLabel ? ` · ${reflectionEvidence.engagementLabel}` : ""}
       </span>
     </div>
     {reflectionEvidence?.summary && (
@@ -902,6 +905,20 @@ const ReflectionSummaryCard = ({ reflection, reflectionEvidence, onOpenJob, onAs
         lineHeight: 1.55,
       }}>
         {reflectionEvidence.summary}
+      </div>
+    )}
+    {reflectionEvidence?.qualitySummary && (
+      <div style={{
+        marginBottom: 12,
+        padding: "10px 12px",
+        borderRadius: 10,
+        background: "var(--ink-0)",
+        border: "1px solid var(--ink-150)",
+        fontSize: 12.5,
+        color: "var(--ink-700)",
+        lineHeight: 1.55,
+      }}>
+        {reflectionEvidence.qualitySummary}
       </div>
     )}
     <div className="dt-student-guide-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
@@ -1040,6 +1057,9 @@ const ConceptExplorerCard = ({ concept, onAsk, onOpenJob }) => (
     }}>
       {concept.evidenceSummary}
     </div>
+    <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55, marginBottom: 10 }}>
+      <strong>Evidence stage:</strong> {concept.evidenceStageLabel}
+    </div>
     {(concept.machinePathways || []).length > 0 && (
       <div style={{ marginBottom: 10 }}>
         <div className="small-caps" style={{ marginBottom: 6 }}>Pathways</div>
@@ -1162,7 +1182,7 @@ const LearningDimensionCard = ({ dimension, onAsk }) => {
         </span>
       </div>
       <div className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)", marginBottom: 8 }}>
-        {dimension.surfacedCount} surfaced · {dimension.activeCount} active · {dimension.evidenceCount} evidence
+        {dimension.surfacedCount} exposure · {dimension.activeCount} active · {dimension.evidenceCount} demonstrated
       </div>
       <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 10 }}>
         {dimension.summary}

@@ -1425,7 +1425,7 @@ const TeacherOverview = ({ jobs }) => {
                   </span>
                 </div>
                 <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 6 }}>
-                  {priority.studentsAffected} student{priority.studentsAffected === 1 ? "" : "s"} · {priority.openCount} open revision{priority.openCount === 1 ? "" : "s"}
+                  {priority.studentsAffected} student{priority.studentsAffected === 1 ? "" : "s"} · {priority.openCount} open revision{priority.openCount === 1 ? "" : "s"} · {priority.evidenceStageLabel}
                 </div>
                 <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55 }}>
                   Suggested reteach move: {priority.nextStudyStep}
@@ -1526,7 +1526,7 @@ const TeacherOverview = ({ jobs }) => {
             <div className="small-caps" style={{ marginBottom: 6 }}>Reflection engagement</div>
             <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55 }}>
               {learningSignals.reflectionSignals
-                ? `${learningSignals.reflectionSignals.developed} developed, ${learningSignals.reflectionSignals.growing} growing, and ${learningSignals.reflectionSignals.started} starter reflection record${learningSignals.reflectionSignals.started === 1 ? "" : "s"} are visible in this class window.`
+                ? `${learningSignals.reflectionSignals.developed} developed, ${learningSignals.reflectionSignals.growing} growing, and ${learningSignals.reflectionSignals.started} starter reflection record${learningSignals.reflectionSignals.started === 1 ? "" : "s"} are visible in this class window. ${learningSignals.reflectionSignals.meaningful} read as meaningful evidence, while ${learningSignals.reflectionSignals.generic} still read like quick notes.`
                 : "Reflection engagement will appear once students save revision reflections."}
             </div>
           </div>

@@ -22,7 +22,7 @@
   const PROMPT_VERSIONS = {
     paraphrase_issues: "1.0",
     explain_rule:      "1.0",
-    ask_sidekick:      "4.0",
+    ask_sidekick:      "5.0",
   };
 
   // Off-topic guardrail for the Ask sidekick
@@ -756,6 +756,35 @@
       ...(issueFamilies[0]?.dtTerms || []),
     ]).slice(0, 6);
 
+    if (!/(what comes next|what should i study after|what should i learn after|what should i study before|what comes before|prerequisite)/.test(q)
+      && /(cad\b.*cam\b|cam\b.*cad\b|cad vs cam|cad versus cam)/.test(q)) {
+      return {
+        text: L === "zh-Hant"
+          ? `CAD 主要是你點樣建立可編輯幾何、尺寸同設計意圖；CAM 則是機器點樣讀取呢個檔案去切、刻或者列印。簡單講，CAD 關心你畫了什麼，CAM 關心機器會怎樣製作它。`
+          : `CAD is about building editable geometry, dimensions, and design intent. CAM is about how the machine reads that file to cut, engrave, or print it. In short, CAD is what you design, while CAM is how that design becomes a machine process.`,
+        model: "pre-authored-v5",
+      };
+    }
+
+    if (!/(what comes next|what should i study after|what should i learn after|what should i study before|what comes before|prerequisite)/.test(q)
+      && /(vector\b.*raster\b|raster\b.*vector\b|vector vs raster|vector versus raster)/.test(q)) {
+      return {
+        text: L === "zh-Hant"
+          ? `Vector 是由路徑同節點組成，適合比雷射機沿線走；raster 是由像素組成，適合影像顯示但唔等於切割路徑。對工作坊來講，畫面睇落似輪廓唔夠，你要證明它真的是 path。`
+          : `Vector content is made of paths and nodes, so a laser cutter can follow it as geometry. Raster content is made of pixels, which may look right on screen but do not become clean cut paths. In workshop terms, it is not enough that the shape looks correct: it has to stay as real path data.`,
+        model: "pre-authored-v5",
+      };
+    }
+
+    if (progress && /(exposure|demonstrated understanding|demonstrated evidence|what counts as demonstrated|what is demonstrated)/.test(q)) {
+      return {
+        text: L === "zh-Hant"
+          ? `Exposure 代表這個概念已經在你的 issue、機器路徑或 workflow 裡出現；demonstrated understanding 則代表之後的 ready work 或 reflection 已經顯示你開始把它用出來。前者是「概念已浮現」，後者是「有證據顯示你開始應用」。`
+          : `Exposure means the concept has surfaced in your issues, machine pathway, or workflow history. Demonstrated understanding means later ready work or reflection shows you starting to apply that concept, not just encounter it. The first is visibility; the second is usable evidence.`,
+        model: "pre-authored-v5",
+      };
+    }
+
     if (matchedConcepts[0] && /(what comes next|what should i study after|what should i learn after|what should i study before|what comes before|prerequisite)/.test(q)) {
       const concept = matchedConcepts[0];
       const nextConcepts = concept.nextConceptTitles || [];
@@ -764,7 +793,7 @@
         text: L === "zh-Hant"
           ? `${concept.title} ${prerequisites.length ? `通常建基於 ${prerequisites.join("、")}。` : ""} ${nextConcepts.length ? `之後通常會連到 ${nextConcepts.join("、")}。` : ""}你可以先完成這個概念的自我檢查，再進入下一個。`
           : `${concept.title} ${prerequisites.length ? `usually builds on ${prerequisites.join(", ")}. ` : ""}${nextConcepts.length ? `It commonly leads into ${nextConcepts.join(", ")}. ` : ""}Use the self-check on this concept first, then move forward deliberately.`,
-        model: "pre-authored-v4",
+        model: "pre-authored-v5",
       };
     }
 
@@ -806,7 +835,7 @@
         text: L === "zh-Hant"
           ? `${first.title} 是關於 ${first.definition} ${second.title} 則更關注 ${second.definition}。兩者會在真實製作中連在一起，因為你既要理解概念本身，也要知道它怎樣影響機器或工作流程。`
           : `${first.title} is about ${first.definition} ${second.title} is more about ${second.definition} They connect in real fabrication because you need to understand both the concept itself and how it changes machine or workflow decisions.`,
-        model: "pre-authored-v4",
+        model: "pre-authored-v5",
       };
     }
     if (matchedConcepts[0] && /(what is|explain|help me understand|teach me|why does|how does)/.test(q)) {
@@ -815,7 +844,7 @@
         text: L === "zh-Hant"
           ? `${concept.title} 是指 ${concept.definition} 這件事重要，因為 ${concept.whyItMatters} 你可以先用這個自我檢查：${concept.selfCheck || "先用自己的話解釋它，再回到檔案核對。"}`
           : `${concept.title} means ${concept.definition} It matters because ${concept.whyItMatters} A useful self-check is: ${concept.selfCheck || "Explain it in your own words, then go back to the file and verify it."}`,
-        model: "pre-authored-v4",
+        model: "pre-authored-v5",
       };
     }
     if (firstIssue && /(why does this issue matter|why does it matter|why is this a problem|why does this matter)/.test(q)) {
@@ -823,16 +852,16 @@
         text: L === "zh-Hant"
           ? `${firstIssue.conceptTitle || firstIssue.learnLink || firstIssue.title} 很重要，因為 ${firstIssue.whyItMatters} 這個問題連結到 ${firstIssue.machineContext?.label || "工作坊流程"}，所以你需要先理解原理，再去修正檔案。`
           : `${firstIssue.conceptTitle || firstIssue.learnLink || firstIssue.title} matters because ${firstIssue.whyItMatters} It connects directly to ${firstIssue.machineContext?.label || "the workshop workflow"}, so the goal is to understand the principle, not just patch the file once.`,
-        model: "pre-authored-v4",
+        model: "pre-authored-v5",
       };
     }
     if (firstIssue && /(before i resubmit|review before i resubmit|check before i resubmit|what should i review before i resubmit|how do i know i fixed it)/.test(q)) {
       const checks = (firstIssue.relatedChecks || []).slice(0, 3);
       return {
         text: L === "zh-Hant"
-          ? `在你重新提交之前，先回到 ${firstIssue.conceptTitle || firstIssue.learnLink || firstIssue.title}。優先檢查：${checks.join("；")}。${reflection?.nextTimeCheck ? `你上次寫下的自我檢查是：${reflection.nextTimeCheck}。` : ""}如果你可以用自己的話解釋這個概念，通常就代表你不只是修好了檔案，而是真的理解了。`
-          : `Before you resubmit, come back to ${firstIssue.conceptTitle || firstIssue.learnLink || firstIssue.title}. Check ${checks.join("; ")}. ${reflection?.nextTimeCheck ? `Your own saved self-check was: ${reflection.nextTimeCheck}. ` : ""}If you can explain that concept in your own words, you are much more likely to have fixed the file for real, not just cosmetically.`,
-        model: "pre-authored-v4",
+          ? `重新提交前，用四步去做。先 understand：回到 ${firstIssue.conceptTitle || firstIssue.learnLink || firstIssue.title}，確認你知它為什麼重要。再 check：${checks.join("；")}。之後 revise：回到檔案逐項修正。最後 reflect：${reflection?.nextTimeCheck ? `用你之前寫下的自我檢查「${reflection.nextTimeCheck}」再核對一次。` : "用自己的話講一次你改了什麼，以及下次會更早檢查什麼。"}`
+          : `Before you resubmit, use a four-step loop. First understand ${firstIssue.conceptTitle || firstIssue.learnLink || firstIssue.title} and why it matters. Then check ${checks.join("; ")}. Next revise the file deliberately. Finally reflect: ${reflection?.nextTimeCheck ? `reuse your saved self-check, "${reflection.nextTimeCheck}."` : "say what changed and what you will check earlier next time."}`,
+        model: "pre-authored-v5",
       };
     }
     if (firstIssue && /(checklist|step by step|sequence|what should i do first|plan my revision|how should i work through this)/.test(q)) {
@@ -841,7 +870,7 @@
         text: L === "zh-Hant"
           ? `你可以用三步去做。第一步，先理解 ${firstIssue.conceptTitle || firstIssue.title}，知道它為什麼影響 ${firstIssue.machineContext?.label || "這次提交"}。第二步，逐項檢查：${checks.join("；")}。第三步，在重新提交前用自己的話講一次你改了什麼${reflection?.nextTimeCheck ? `，並加上你之前寫下的自我檢查「${reflection.nextTimeCheck}」` : ""}。`
           : `Use a three-step sequence. First, understand ${firstIssue.conceptTitle || firstIssue.title} and why it affects ${firstIssue.machineContext?.label || "this submission"}. Second, work through these checks: ${checks.join("; ")}. Third, before you resubmit, explain in your own words what you changed${reflection?.nextTimeCheck ? ` and reuse your saved self-check: "${reflection.nextTimeCheck}"` : ""}.`,
-        model: "pre-authored-v4",
+        model: "pre-authored-v5",
       };
     }
     if (reflection && /(reflect|reflection|what did i learn|self check|next time check|what should i check next time)/.test(q)) {
@@ -849,7 +878,7 @@
         text: L === "zh-Hant"
           ? `你已經記下：你改了「${reflection.whatChanged || "這次的檔案"}」，而學到的是「${reflection.conceptLearned || "這次修改背後的概念"}」。下一步要把它變成固定習慣：${reflection.nextTimeCheck || "在下次提交前先做一次自我檢查。"}`
           : `You already noted that you changed "${reflection.whatChanged || "this part of the file"}" and learned "${reflection.conceptLearned || "the concept behind this revision"}". The next move is to turn that into a repeatable habit: ${reflection.nextTimeCheck || "do a deliberate self-check before the next submission."}`,
-        model: "pre-authored-v4",
+        model: "pre-authored-v5",
       };
     }
     if (Array.isArray(masteryMap) && /(what does .*mean|mastery band|revisit mean|secure mean|emerging mean|building mean)/.test(q)) {
@@ -862,7 +891,7 @@
         text: L === "zh-Hant"
           ? `${band} 不是分數，而是 evidence band。它只是在說目前的 workflow 記錄顯示這個概念屬於哪一種狀態。${named?.evidenceSummary ? `就你現在的情況，${named.title} 的證據是：${named.evidenceSummary}。` : ""}`
           : `${band} is not a grade. It is an evidence band that describes what the current workflow record can honestly support about that concept. ${named?.evidenceSummary ? `For you right now, ${named.title} is backed by: ${named.evidenceSummary}.` : ""}`,
-        model: "pre-authored-v4",
+        model: "pre-authored-v5",
       };
     }
     if (Array.isArray(masteryMap) && masteryMap.length > 0 && /(am i improving|how am i doing|what does my mastery map say|what am i strongest in|how is my progress)/.test(q)) {
@@ -872,7 +901,7 @@
         text: L === "zh-Hant"
           ? `${strongest ? `目前最明顯的進展訊號在 ${strongest.title}（${strongest.masteryBandLabel || strongest.statusLabel}）。` : "目前還沒有足夠證據判斷穩定強項。"} ${active ? `${active.title} 仍然是你正在處理的概念。` : "現在沒有開放中的 revision blocker。"} 這些都只是 workflow-derived signals，不是分數。`
           : `${strongest ? `The clearest positive signal right now is ${strongest.title} (${strongest.masteryBandLabel || strongest.statusLabel}).` : "There is not enough evidence yet to call a stable strong area."} ${active ? `${active.title} is still active in your current revision work.` : "There is no open revision blocker right now."} These are workflow-derived signals, not grades.`,
-        model: "pre-authored-v4",
+        model: "pre-authored-v5",
       };
     }
     if (fallbackTerms.length > 0 && /(vocabulary|dt terms|key terms|words should i know|what terms matter)/.test(q)) {
@@ -880,7 +909,7 @@
         text: L === "zh-Hant"
           ? `這次修改最值得掌握的 DT 詞彙是：${fallbackTerms.join("、")}。試著用這些詞去描述你現在的問題、機器限制，以及你準備怎樣修改檔案。`
           : `The most useful DT terms for this revision are ${fallbackTerms.join(", ")}. Try using those words to explain the problem, the machine constraint behind it, and what you will change next in the file.`,
-        model: "pre-authored-v4",
+        model: "pre-authored-v5",
       };
     }
     if (currentFocus && /(what should i learn next|what am i learning now|recommended next concept|what should i focus on next|where do i start)/.test(q)) {
@@ -888,7 +917,7 @@
         text: L === "zh-Hant"
           ? `你現在最值得聚焦的是 ${currentFocus.title}。${currentFocus.nextStudyStep || "先弄清楚這個概念，再回到檔案逐步檢查。"} 如果你想更深入，我可以再用更簡單的例子解釋。`
           : `Your strongest next focus is ${currentFocus.title}. ${currentFocus.nextStudyStep || "Understand that concept first, then go back to the file and check it step by step."} If you want, I can break that down into a simpler example from your current DT work.`,
-        model: "pre-authored-v4",
+        model: "pre-authored-v5",
       };
     }
     if (currentJob && /(this job|my job|my feedback|what should i work on first)/.test(q)) {
@@ -904,7 +933,7 @@
       text: L === "zh-Hant"
         ? "這個問題我需要更多背景才能好好回答。試試從你的概念卡或目前的修改項目開始問，或者在工作室開放時間來找技術員。"
         : "Try asking from one of your concept cards or your current revision, or come find the technician during open workshop hours. Teachers and technicians make all final review and production decisions.",
-      model: "pre-authored-v4",
+      model: "pre-authored-v5",
     };
   }
 

@@ -22,7 +22,7 @@
 var PROMPT_VERSIONS = {
   paraphrase_issues: '1.0',
   explain_rule:      '1.0',
-  ask_sidekick:      '4.0',
+  ask_sidekick:      '5.0',
 };
 
 // ── Embedded prompt bodies (body only — frontmatter stripped) ────────────────
@@ -123,6 +123,7 @@ var PROMPT_ASK_SIDEKICK = [
   '- Plain language at the student\'s year level.',
   '- Reinforce 2-4 useful DT terms when the context clearly supports it.',
   '- Use mastery or reflection signals only as honest evidence, never as grades or fake certainty.',
+  '- Distinguish clearly between exposure to a concept and demonstrated understanding when the student asks.',
   '- When useful, turn the answer into a short sequence: understand, check, revise, reflect.',
   '- If the question compares two concepts, explain the difference plainly and connect it back to the workflow.',
   '- If the question asks about a mastery band, explain that it is an evidence label, not a score.',

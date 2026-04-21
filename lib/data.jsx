@@ -998,6 +998,9 @@ function reflectionHasContent_(reflection) {
 
 function reflectionEvidenceStats_(reflection) {
   const normalized = normalizeStudentReflection(reflection);
+  const textEntries = REFLECTION_FIELDS
+    .map((field) => String(normalized[field.id] || "").trim())
+    .filter(Boolean);
   const filledFieldIds = REFLECTION_FIELDS
     .filter((field) => String(normalized[field.id] || "").trim().length > 0)
     .map((field) => field.id);
@@ -1006,6 +1009,9 @@ function reflectionEvidenceStats_(reflection) {
     .map((term) => term.trim())
     .filter(Boolean);
   const filledFieldsCount = filledFieldIds.length;
+  const totalChars = textEntries.reduce((sum, value) => sum + value.length, 0);
+  const longResponsesCount = textEntries.filter((value) => value.length >= 48).length;
+  const meaningfulFieldCount = textEntries.filter((value) => value.length >= 20).length;
   let engagementKey = "empty";
   let engagementLabel = "Not saved";
   if (filledFieldsCount >= 4) {
@@ -1025,14 +1031,42 @@ function reflectionEvidenceStats_(reflection) {
     : filledFieldsCount >= 2
     ? `This reflection records part of the learning story, but it can still be strengthened into a fuller self-check.`
     : `This reflection has started, but it still reads more like a quick note than a reusable learning record.`;
+  let qualityKey = "none";
+  let qualityLabel = "No evidence";
+  if (filledFieldsCount === 0) {
+    qualityKey = "none";
+    qualityLabel = "No evidence";
+  } else if (filledFieldsCount >= 4 && (longResponsesCount >= 2 || totalChars >= 180 || vocabularyTerms.length >= 2)) {
+    qualityKey = "meaningful";
+    qualityLabel = "Meaningful reflection";
+  } else if (filledFieldsCount >= 2 && (meaningfulFieldCount >= 2 || totalChars >= 90 || vocabularyTerms.length >= 1)) {
+    qualityKey = "developing";
+    qualityLabel = "Developing reflection";
+  } else {
+    qualityKey = "generic";
+    qualityLabel = "Quick note";
+  }
+  const qualitySummary = qualityKey === "none"
+    ? "No reflection evidence is recorded yet."
+    : qualityKey === "meaningful"
+    ? "This reads like reusable learning evidence: it explains the change, the concept, and the next habit."
+    : qualityKey === "developing"
+    ? "This reflection is useful, but it still needs more precise explanation or vocabulary to become strong evidence."
+    : "This note shows that the student started reflecting, but it still needs detail to become reusable DT evidence.";
   return {
     normalized,
     filledFieldIds,
     filledFieldsCount,
     vocabularyTerms,
+    totalChars,
+    longResponsesCount,
+    meaningfulFieldCount,
     engagementKey,
     engagementLabel,
     summary,
+    qualityKey,
+    qualityLabel,
+    qualitySummary,
   };
 }
 
@@ -1127,8 +1161,9 @@ function conceptMachinePathways_(concept) {
 
 function summarizeConceptEvidence_(conceptSignal) {
   const parts = [];
-  if (conceptSignal.signalCount > 0) parts.push(`${conceptSignal.signalCount} issue-linked signal${conceptSignal.signalCount === 1 ? "" : "s"}`);
+  if (conceptSignal.exposureCount > 0) parts.push(`${conceptSignal.exposureCount} exposure signal${conceptSignal.exposureCount === 1 ? "" : "s"}`);
   if (conceptSignal.activeCount > 0) parts.push(`${conceptSignal.activeCount} currently active`);
+  if (conceptSignal.demonstratedCount > 0) parts.push(`${conceptSignal.demonstratedCount} demonstrated signal${conceptSignal.demonstratedCount === 1 ? "" : "s"}`);
   if (conceptSignal.readyEvidenceCount > 0) parts.push(`${conceptSignal.readyEvidenceCount} later ready job${conceptSignal.readyEvidenceCount === 1 ? "" : "s"}`);
   if (conceptSignal.reflectionCount > 0) parts.push(`${conceptSignal.reflectionCount} reflection${conceptSignal.reflectionCount === 1 ? "" : "s"}`);
   if (parts.length === 0) return "Starter concept with no live evidence yet.";
@@ -1181,6 +1216,8 @@ function buildConceptSignals_(jobs, yearLevel) {
       machineExposureCount,
       readyEvidenceCount,
       reflectionCount,
+      exposureCount: issueMatches.length + machineExposureCount,
+      demonstratedCount: readyEvidenceCount + reflectionCount,
       starter,
       yearLevel: yearLevel || null,
     };
@@ -1196,6 +1233,8 @@ function buildConceptSignals_(jobs, yearLevel) {
       machineExposureCount: stat.machineExposureCount,
       readyEvidenceCount: stat.readyEvidenceCount,
       reflectionCount: stat.reflectionCount,
+      exposureCount: stat.exposureCount,
+      demonstratedCount: stat.demonstratedCount,
       starter,
       studentsAffected: studentCount,
       statusKey: status.key,
@@ -1204,6 +1243,13 @@ function buildConceptSignals_(jobs, yearLevel) {
       masteryBandLabel: masteryBand.label,
       repeatedStruggle: stat.signalCount >= 2 && stat.activeCount > 0,
       recentlyApplied: stat.readyEvidenceCount > 0,
+      evidenceStageLabel: stat.demonstratedCount > 0
+        ? "Demonstrated in later work"
+        : stat.exposureCount > 0
+        ? "Surfaced through feedback"
+        : starter
+        ? "Year-level starter"
+        : "No evidence yet",
       firstSeenAt: timeline.firstSeenAt,
       latestSignalAt: timeline.latestSignalAt,
       latestAppliedAt: timeline.latestAppliedAt,
@@ -1218,6 +1264,8 @@ function buildConceptSignals_(jobs, yearLevel) {
         activeCount: stat.activeCount,
         readyEvidenceCount: stat.readyEvidenceCount,
         reflectionCount: stat.reflectionCount,
+        exposureCount: stat.exposureCount,
+        demonstratedCount: stat.demonstratedCount,
       }),
       askPrompt: `Help me understand ${concept.title}. ${concept.selfCheck}`,
     };
@@ -1432,6 +1480,11 @@ function deriveStudentLearningProfile(jobs, yearLevel) {
   });
 
   const conceptExplorer = buildConceptExplorer_(conceptSignals.all, yearLevel);
+  const demonstratedConceptCount = conceptSignals.all.filter((concept) => concept.demonstratedCount > 0).length;
+  const activeConceptCount = conceptSignals.all.filter((concept) => concept.activeCount > 0).length;
+  const reflectionQuality = reflectionJobs.map((job) => reflectionEvidenceStats_(job.studentReflection));
+  const meaningfulReflectionCount = reflectionQuality.filter((entry) => entry.qualityKey === "meaningful").length;
+  const genericReflectionCount = reflectionQuality.filter((entry) => entry.qualityKey === "generic").length;
   const evidenceLedger = [
     {
       label: "Concepts with live evidence",
@@ -1439,9 +1492,25 @@ function deriveStudentLearningProfile(jobs, yearLevel) {
       detail: "Concepts surfaced by issue history, ready-work evidence, or active machine pathways.",
     },
     {
-      label: "Saved reflections",
-      value: `${reflectionJobs.length}`,
-      detail: reflectionJobs.length > 0 ? latestReflectionEvidence.summary : "No reflection evidence recorded yet.",
+      label: "Demonstrated concepts",
+      value: `${demonstratedConceptCount}`,
+      detail: demonstratedConceptCount > 0
+        ? "These concepts have later ready work or saved reflection evidence, not just exposure through issues."
+        : "No concept has demonstrated evidence yet beyond exposure through workflow issues.",
+    },
+    {
+      label: "Active blockers",
+      value: `${activeConceptCount}`,
+      detail: activeConceptCount > 0
+        ? "These concepts are still active inside open revision loops, so they should shape the next study move."
+        : "No concept is currently blocked by an open revision loop.",
+    },
+    {
+      label: "Reflection quality",
+      value: reflectionJobs.length > 0 ? `${meaningfulReflectionCount} meaningful` : "0",
+      detail: reflectionJobs.length > 0
+        ? `${meaningfulReflectionCount} meaningful reflection record${meaningfulReflectionCount === 1 ? "" : "s"} and ${genericReflectionCount} quick note${genericReflectionCount === 1 ? "" : "s"} are visible right now.`
+        : "No reflection evidence recorded yet.",
     },
     {
       label: "Repeated misconception families",
@@ -1649,6 +1718,9 @@ function deriveClassLearningSignals(jobs) {
     developed: reflectionEvidence.filter((entry) => entry.stats.engagementKey === "developed").length,
     growing: reflectionEvidence.filter((entry) => entry.stats.engagementKey === "growing").length,
     started: reflectionEvidence.filter((entry) => entry.stats.engagementKey === "started").length,
+    meaningful: reflectionEvidence.filter((entry) => entry.stats.qualityKey === "meaningful").length,
+    developing: reflectionEvidence.filter((entry) => entry.stats.qualityKey === "developing").length,
+    generic: reflectionEvidence.filter((entry) => entry.stats.qualityKey === "generic").length,
   };
   const instructionalPriorities = (topConcepts[0] ? topConcepts : topFamilies).slice(0, 4).map((entry, index) => ({
     key: entry.key,
@@ -1656,6 +1728,8 @@ function deriveClassLearningSignals(jobs) {
     urgency: entry.openCount >= 3 || entry.studentsAffected >= 3 ? "High" : index === 0 ? "High" : "Medium",
     studentsAffected: entry.studentsAffected || 0,
     openCount: entry.openCount || 0,
+    reflectionCount: entry.reflectionCount || 0,
+    evidenceStageLabel: (entry.reflectionCount || 0) > 0 ? "Reflection-backed" : "Exposure-led",
     nextStudyStep: entry.nextStudyStep || entry.selfCheck || "Use this concept in the next reteach cycle.",
     whyItMatters: entry.whyItMatters || "",
   }));

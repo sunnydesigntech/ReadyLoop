@@ -50,6 +50,10 @@ test("deriveStudentLearningProfile: real student history surfaces current focus 
     "expected concept explorer groups for the student learning view");
   assert.ok(Array.isArray(profile.evidenceLedger) && profile.evidenceLedger.length > 0,
     "expected evidence ledger entries for the student learning view");
+  assert.ok(profile.masteryMap.some(concept => concept.evidenceStageLabel),
+    "expected evidence-stage labels on mastery-map concepts");
+  assert.ok(profile.evidenceLedger.some(entry => /Demonstrated concepts|Reflection quality/.test(entry.label)),
+    "expected phase 5 evidence-ledger entries for demonstration and reflection quality");
   const fileReadiness = profile.dimensions.find(dimension => dimension.id === "file_readiness");
   assert.ok(fileReadiness && fileReadiness.activeCount > 0,
     "file readiness should have an active signal for Maya's open laser revision");
@@ -69,6 +73,10 @@ test("deriveClassLearningSignals: class-level concept patterns are derived from 
     "expected instructional priorities derived from class patterns");
   assert.ok(signals.reflectionSignals && typeof signals.reflectionSignals.developed === "number",
     "expected reflection engagement counters in class learning signals");
+  assert.ok(typeof signals.reflectionSignals.meaningful === "number" && typeof signals.reflectionSignals.generic === "number",
+    "expected reflection quality counters in class learning signals");
+  assert.ok(signals.instructionalPriorities.some(priority => priority.evidenceStageLabel),
+    "expected instructional priorities to expose whether they are exposure-led or reflection-backed");
   assert.ok(typeof signals.progressNote === "string" && signals.progressNote.length > 0);
 });
 

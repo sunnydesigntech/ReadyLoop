@@ -418,6 +418,32 @@ test("askSidekick: next-step concept question uses concept sequencing context", 
     "fallback should use concept sequencing context when answering next-step concept questions");
 });
 
+test("askSidekick: CAD vs CAM question gets a clear compare response", async () => {
+  const r = await AI.askSidekick({
+    question: "What is the difference between CAD and CAM?",
+    yearLevel: "Y9",
+    locale: "en",
+    scopedContext: {},
+  });
+  assert.ok(/CAD|CAM|machine process|editable geometry/i.test(r.text),
+    "fallback should compare CAD and CAM in plain workflow language");
+});
+
+test("askSidekick: exposure vs demonstrated question explains evidence honestly", async () => {
+  const r = await AI.askSidekick({
+    question: "What counts as demonstrated understanding instead of just exposure?",
+    yearLevel: "Y10",
+    locale: "en",
+    scopedContext: {
+      progress: {
+        note: "These are learning signals, not grades.",
+      },
+    },
+  });
+  assert.ok(/exposure|demonstrated|evidence/i.test(r.text),
+    "fallback should explain exposure vs demonstrated understanding honestly");
+});
+
 // ════════════════════════════════════════════════════════════════════════════
 // 4. paraphraseIssues — pre-authored fallback
 // ════════════════════════════════════════════════════════════════════════════
