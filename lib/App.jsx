@@ -1,6 +1,8 @@
 // Main app shell — routes between views based on role + current screen.
 
 const App = () => {
+  const readDemoMode = () => String(window.__DT_DEMO_MODE).toLowerCase() === "true";
+
   // Tweakable defaults (persisted via Tweaks protocol)
   const TWEAKS = /*EDITMODE-BEGIN*/{
     "role": "student",
@@ -12,11 +14,11 @@ const App = () => {
 
   const [tweaks, setTweaks] = React.useState(() => {
     // In production (Apps Script), __DT_ROLE is server-injected; honour it.
-    const serverRole = (window.__DT_ROLE && !window.__DT_DEMO_MODE) ? window.__DT_ROLE : null;
+    const serverRole = (window.__DT_ROLE && !readDemoMode()) ? window.__DT_ROLE : null;
     if (serverRole) return { ...TWEAKS, role: serverRole };
     // In demo mode (competition / anonymous visitor) start as a student so the
     // landing feels like the real product. Presenters can switch POV via the top bar.
-    if (window.__DT_DEMO_MODE) return { ...TWEAKS, role: 'student' };
+    if (readDemoMode()) return { ...TWEAKS, role: 'student' };
     return TWEAKS;
   });
   const [tweaksVisible, setTweaksVisible] = React.useState(false);
@@ -25,7 +27,7 @@ const App = () => {
   const [screen, setScreen] = React.useState(() => {
     // In demo mode always start fresh on home — presenters shouldn't inherit
     // a stale detail screen from a previous session on the same browser.
-    if (window.__DT_DEMO_MODE) { localStorage.removeItem("vsa_dt_screen"); return { name: "home", jobId: null }; }
+    if (readDemoMode()) { localStorage.removeItem("vsa_dt_screen"); return { name: "home", jobId: null }; }
     try {
       const v = JSON.parse(localStorage.getItem("vsa_dt_screen"));
       // Guard against stale jobIds from earlier iterations.
@@ -101,7 +103,7 @@ const App = () => {
     window.__DT_ACTOR !== "anonymous@local" &&
     window.__DT_ACTOR !== "anonymous@public"
   ) ? window.__DT_ACTOR : null;
-  const demoMode = window.__DT_DEMO_MODE === true;
+  const demoMode = readDemoMode();
   const isAdmin = role === "admin";
   const demoJob = jobs.find(j => j.id === "J-2043");
 
@@ -313,7 +315,6 @@ const JudgeLanding = ({ jobs, onJumpTo, onOpenAsk }) => {
         </div>
       </div>
     </div>
-  </div>
   </div>
   );
 };

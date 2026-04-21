@@ -23,6 +23,11 @@ const SevChip = ({ kind, n }) => {
 const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit }) => {
   const safeIssues = Array.isArray(job.issues) ? job.issues : [];
   const [openIssue, setOpenIssue] = React.useState(safeIssues[0] || null);
+  const clinicEmail = job.reviewer_email || job.reviewer || "dt.workshop@vsa.edu";
+  const clinicSubject = encodeURIComponent(`DT workshop clinic request — ${job.id}`);
+  const clinicBody = encodeURIComponent(
+    `Hi,\n\nI would like help with the revisions on ${job.id} (${job.title}).\n\nThe issue I am most stuck on is:\n\nThanks,`
+  );
 
   // Persist checklist progress in localStorage keyed by job ID
   const storageKey = `vsa_dt_progress_${job.id}`;
@@ -330,12 +335,31 @@ const IssueCard = ({ issue, idx, open, onToggle, checked, setChecked, reviewerNo
           </div>
 
           <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <Button size="sm" variant="default" icon="book">{issue.learnLink}</Button>
+            <div style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "7px 10px",
+              borderRadius: 999,
+              background: "var(--ink-100)",
+              color: "var(--ink-700)",
+              fontSize: 11.5,
+              fontFamily: "var(--font-mono)",
+            }}>
+              Concept: {issue.learnLink}
+            </div>
             <Button size="sm" variant="ghost" icon="sparkles" onClick={onOpenAsk} style={{ color: "var(--ai-ink)" }}>
               Ask a follow-up
             </Button>
             {issue.severity === "hard" && (
-              <Button size="sm" variant="ghost" icon="mail">Book a clinic with the technician</Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon="mail"
+                onClick={() => window.open(`mailto:${clinicEmail}?subject=${clinicSubject}&body=${clinicBody}`)}
+              >
+                Book a clinic with the technician
+              </Button>
             )}
           </div>
         </div>

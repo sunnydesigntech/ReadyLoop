@@ -49,6 +49,15 @@ export default {
     assert.equal(after, before, `store grew from ${before} to ${after} — write guard failed`);
   },
 
+  async 'DEMO_MODE on: string "true" also activates the write guard'() {
+    const api = makeApi("true");
+    const before = (await api.listJobs()).length;
+    const result = await api.createJob({ title: "String demo", student: "x@test.com", year: "Y9" });
+    assert.equal(result.demo, true, "string demo flag should still enable guard");
+    const after = (await api.listJobs()).length;
+    assert.equal(after, before, "store should not grow when demo flag is injected as a string");
+  },
+
   async "DEMO_MODE on: updateJobState returns demo:true and does not mutate state"() {
     const api  = makeApi(true);
     const jobs = await api.listJobs();

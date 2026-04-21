@@ -194,6 +194,7 @@ const Segmented = ({ options, value, onChange, size = "md" }) => {
   return (
     <div style={{
       display: "inline-flex", padding: 3,
+      flexWrap: "wrap", gap: 3,
       background: "var(--ink-100)", borderRadius: 7,
       border: "1px solid var(--ink-150)",
     }}>
@@ -210,6 +211,7 @@ const Segmented = ({ options, value, onChange, size = "md" }) => {
               boxShadow: on ? "var(--shadow-1)" : "none",
               transition: "all 120ms",
               display: "inline-flex", alignItems: "center", gap: 6,
+              whiteSpace: "nowrap",
             }}>
             {opt.icon && <Icon name={opt.icon} size={14} />}
             {opt.label}

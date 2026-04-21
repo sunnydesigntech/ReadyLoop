@@ -26,6 +26,7 @@ import {
   loadClaspJson,
   loadClasprc,
   getValidToken,
+  ensureTokenScopes,
   callScriptFunction,
   formatPreflightReport,
   savePreflightReport,
@@ -40,6 +41,11 @@ async function main() {
   const claspJson = loadClaspJson(ROOT);
   const rc = loadClasprc(ROOT);
   const token = await getValidToken(rc);
+  await ensureTokenScopes(
+    token,
+    ['https://www.googleapis.com/auth/spreadsheets'],
+    'live:preflight'
+  );
 
   console.log('Running preflight() on script:', claspJson.scriptId);
 

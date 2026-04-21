@@ -103,6 +103,31 @@ export function httpsPost(hostname, path, headers, body) {
 }
 
 /**
+ * Low-level HTTPS GET — returns { status, body } (body is parsed JSON when possible).
+ * @param {string} hostname
+ * @param {string} path
+ * @param {Record<string,string>} headers
+ * @returns {Promise<{status:number, body:object}>}
+ */
+export function httpsGet(hostname, path, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      { hostname, path, method: 'GET', headers },
+      (res) => {
+        let data = '';
+        res.on('data', (c) => { data += c; });
+        res.on('end', () => {
+          try { resolve({ status: res.statusCode, body: JSON.parse(data) }); }
+          catch (e) { reject(new Error('Non-JSON response (' + res.statusCode + '): ' + data.slice(0, 200))); }
+        });
+      }
+    );
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+/**
  * Return a valid access token, refreshing automatically if within 60 s of expiry.
  *
  * Handles two credential formats written by different clasp versions:
@@ -154,6 +179,58 @@ export async function getValidToken(rc, postFn = httpsPost) {
   return res.body.access_token;
 }
 
+/**
+ * Resolve the scopes attached to the current access token.
+ * @param {string} accessToken
+ * @param {Function} [getFn] Injected httpsGet (for tests).
+ * @returns {Promise<string[]>}
+ */
+export async function getTokenScopes(accessToken, getFn = httpsGet) {
+  const res = await getFn(
+    'oauth2.googleapis.com',
+    '/tokeninfo?access_token=' + encodeURIComponent(accessToken),
+    {}
+  );
+
+  if (res.status !== 200) {
+    throw new LiveOpsError(
+      'Could not inspect the current access token scopes (' + res.status + ').\n' +
+      'Run:  npx clasp login'
+    );
+  }
+
+  return String(res.body.scope || '')
+    .split(/\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Ensure the active token carries the scopes needed by a live-ops command.
+ * Throws a clear LiveOpsError with an exact re-login command when scopes are missing.
+ *
+ * @param {string} accessToken
+ * @param {string[]} requiredScopes
+ * @param {string} label
+ * @param {Function} [getFn] Injected httpsGet (for tests).
+ * @returns {Promise<string[]>}
+ */
+export async function ensureTokenScopes(accessToken, requiredScopes, label, getFn = httpsGet) {
+  const currentScopes = await getTokenScopes(accessToken, getFn);
+  const missing = requiredScopes.filter((scope) => !currentScopes.includes(scope));
+  if (missing.length === 0) return currentScopes;
+
+  const merged = Array.from(new Set([...currentScopes, ...requiredScopes])).sort();
+  throw new LiveOpsError(
+    'The current clasp OAuth token is missing required scopes for ' + label + '.\n\n' +
+    'Missing:\n  ' + missing.join('\n  ') + '\n\n' +
+    'Must do:\n' +
+    '  npx clasp login --scopes "' + merged.join(' ') + '"\n\n' +
+    'If clasp keeps reusing stale credentials, run this once first:\n' +
+    '  npx clasp logout'
+  );
+}
+
 // ── Execution API ────────────────────────────────────────────────────────────
 
 /**
@@ -203,11 +280,11 @@ export function interpretApiResponse(res) {
 
   if (res.status === 403) {
     throw new LiveOpsError(
-      'Forbidden (403) — Google Apps Script API is not enabled.\n\n' +
-      'Fix (takes ~30 seconds):\n' +
-      '  1. Go to https://script.google.com/home/usersettings\n' +
-      '  2. Turn on "Google Apps Script API"\n' +
-      '  3. Run this script again.\n'
+      'Forbidden (403) — the Execution API rejected the call.\n\n' +
+      'Most common causes:\n' +
+      '  1. Google Apps Script API is not enabled at https://script.google.com/home/usersettings\n' +
+      '  2. Your clasp OAuth token is missing a required scope (for example spreadsheets)\n' +
+      '  3. Your Google account does not have permission to run this Apps Script project\n'
     );
   }
 

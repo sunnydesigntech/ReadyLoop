@@ -19,6 +19,8 @@ import {
   loadClaspJson,
   loadClasprc,
   getValidToken,
+  getTokenScopes,
+  ensureTokenScopes,
   interpretApiResponse,
   formatPreflightReport,
   savePreflightReport,
@@ -213,6 +215,29 @@ export default {
     );
   },
 
+  async 'getTokenScopes: returns scope list from tokeninfo response'() {
+    const scopes = await getTokenScopes('abc123', async () => ({
+      status: 200,
+      body: { scope: 'scope.one scope.two' },
+    }));
+    assert.deepEqual(scopes, ['scope.one', 'scope.two']);
+  },
+
+  async 'ensureTokenScopes: throws precise re-login guidance when a required scope is missing'() {
+    await assert.rejects(
+      () => ensureTokenScopes(
+        'abc123',
+        ['scope.one', 'scope.missing'],
+        'live:preflight',
+        async () => ({ status: 200, body: { scope: 'scope.one scope.two' } })
+      ),
+      (e) => e instanceof LiveOpsError &&
+             e.message.includes('missing required scopes') &&
+             e.message.includes('scope.missing') &&
+             e.message.includes('npx clasp login --scopes'),
+    );
+  },
+
   // ── interpretApiResponse ────────────────────────────────────────────────────
 
   'interpretApiResponse: returns result on success (200, no error)'() {
@@ -231,11 +256,12 @@ export default {
     );
   },
 
-  'interpretApiResponse: throws LiveOpsError on 403 with API-not-enabled message'() {
+  'interpretApiResponse: throws LiveOpsError on 403 with generic permission guidance'() {
     assert.throws(
       () => interpretApiResponse({ status: 403, body: {} }),
       (e) => e instanceof LiveOpsError &&
-             e.message.includes('script.google.com/home/usersettings'),
+             e.message.includes('Execution API rejected the call') &&
+             e.message.includes('missing a required scope'),
     );
   },
 

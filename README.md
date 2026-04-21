@@ -260,6 +260,7 @@ npm run live:preflight:save  # verify + save report to ops/
 ```
 
 If any step fails the script prints a clear error message with the exact fix.  
+Common real-world blocker: a generic `403 PERMISSION_DENIED` usually means the current `clasp` OAuth token is missing the `spreadsheets` scope, not that the Apps Script API itself is off. The script now tells you the exact re-login command when that happens.  
 Without this setup you can still trigger both functions from the Apps Script editor function picker.
 
 ### 7 — Provision users
@@ -298,4 +299,3 @@ Copy the deployment URL — that is your live dashboard.
 3. You should see the Admin view (because your email is in Users with role `admin`).
 4. Run `npm run live:preflight` to verify the live configuration, or select **preflight** in the Apps Script editor and click **▶ Run** (then View → Logs).
 5. Check `REAL-USE-CHECKLIST.md` and complete all items before going live.
-

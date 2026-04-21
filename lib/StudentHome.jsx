@@ -163,7 +163,9 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
               {(j.issues || []).length} thing{(j.issues || []).length === 1 ? "" : "s"} to fix: {(j.issues || []).map(code => (ISSUE_CODES[code] || {}).title || code).join(" · ")}
             </div>
           </div>
-          <Button variant="primary" iconRight="arrow-right">Open coaching</Button>
+          <Button variant="primary" iconRight="arrow-right" onClick={() => onOpenJob(j.id)}>
+            Open coaching
+          </Button>
         </div>
       ))}
 

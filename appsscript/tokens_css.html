@@ -286,8 +286,9 @@ input, textarea, select { font-family: inherit; }
   .dt-pathway-grid { grid-template-columns: 1fr !important; }
   /* Pipeline scrolls horizontally on phones instead of compressing */
   .dt-pipeline-grid {
-    grid-template-columns: repeat(7, minmax(90px, 1fr)) !important;
-    overflow-x: auto;
+    grid-template-columns: repeat(6, minmax(92px, 1fr)) !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
   }
   .dt-student-story-grid {
     grid-template-columns: 1fr !important;

@@ -73,8 +73,12 @@ This calls `preflight()` on the live project and prints a structured report.
 On success it exits 0; on any blocking problem it exits 1 with warnings listed.
 
 **If `npm run live:preflight` fails with "Forbidden (403)":**  
-The Google Apps Script API is not yet enabled.  
-Fix: <https://script.google.com/home/usersettings> → turn on **Google Apps Script API** → retry.
+Do not assume the Apps Script API is disabled. There are two common causes:
+1. The Google Apps Script API is off: <https://script.google.com/home/usersettings> → turn on **Google Apps Script API**
+2. The current `clasp` OAuth token is missing a required scope such as `spreadsheets`
+
+The script now checks for the second case and prints the exact `npx clasp login --scopes "..."`
+command to fix it.
 
 **If `npm run live:preflight` fails with "API error 404: Requested entity was not found":**  
 The project needs an "API executable" deployment (one-time, ~1 min):  

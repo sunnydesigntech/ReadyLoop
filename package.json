@@ -8,6 +8,7 @@
     "live:preflight:save": "node scripts/live-preflight.mjs --save"
   },
   "devDependencies": {
+    "@babel/parser": "^7.28.4",
     "@google/clasp": "^3.3.0"
   }
 }

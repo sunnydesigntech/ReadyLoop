@@ -831,6 +831,7 @@ const TeacherOverview = ({ jobs }) => {
   // Derive all unique class codes from job data
   const allClasses = [...new Set(jobs.map(j => j.class).filter(Boolean))].sort();
   const [selectedClass, setSelectedClass] = React.useState(null);
+  const [nudgeDismissed, setNudgeDismissed] = React.useState(false);
   const defaultClass = allClasses
     .slice()
     .sort((a, b) => {
@@ -1008,14 +1009,14 @@ const TeacherOverview = ({ jobs }) => {
       )}
 
       {/* AI nudge — only shown when a real pattern exists (≥2 students, same issue) */}
-      {topEntry && nudgeCount >= 2 && (
+      {topEntry && nudgeCount >= 2 && !nudgeDismissed && (
         <div style={{ marginTop: 22 }}>
           <AIExplainer label="class-wide pattern worth noting">
             {nudgeCount} students have had submissions bounced for{" "}
             <strong>{topEntry[0].replace(/_/g, " ").toLowerCase()}</strong> this week.
             Worth a quick 5-minute whole-class reminder before next lesson?
             <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
-              <Button size="sm" variant="ghost">Dismiss</Button>
+              <Button size="sm" variant="ghost" onClick={() => setNudgeDismissed(true)}>Dismiss</Button>
             </div>
           </AIExplainer>
         </div>

@@ -10,9 +10,9 @@
   <?!= include('tokens_css') ?>
   <script>
     // Bootstrap data injected server-side — never round-tripped through the URL
-    window.__DT_ACTOR    = "<?= actor ?>";
-    window.__DT_ROLE     = "<?= role ?>";
-    window.__DT_DEMO_MODE = <?= demoMode ?>;
+    window.__DT_ACTOR = <?!= JSON.stringify(actor) ?>;
+    window.__DT_ROLE = <?!= JSON.stringify(role) ?>;
+    window.__DT_DEMO_MODE = <?!= JSON.stringify(!!demoMode) ?>;
   </script>
 </head>
 <body>

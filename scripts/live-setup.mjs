@@ -27,6 +27,7 @@ import {
   loadClaspJson,
   loadClasprc,
   getValidToken,
+  ensureTokenScopes,
   callScriptFunction,
   LiveOpsError,
 } from './live-ops-lib.mjs';
@@ -37,6 +38,11 @@ async function main() {
   const claspJson = loadClaspJson(ROOT);
   const rc = loadClasprc(ROOT);
   const token = await getValidToken(rc);
+  await ensureTokenScopes(
+    token,
+    ['https://www.googleapis.com/auth/spreadsheets'],
+    'live:setup'
+  );
 
   console.log('Running setup() on script:', claspJson.scriptId);
 

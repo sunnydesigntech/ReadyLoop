@@ -12,13 +12,25 @@
 (function () {
   const IN_BROWSER = typeof window !== "undefined";
   const HAS_GSR = IN_BROWSER && typeof google !== "undefined" && google.script && google.script.run;
+  const readDemoMode_ = () =>
+    IN_BROWSER && String(window.__DT_DEMO_MODE).toLowerCase() === "true";
+
+  function nextIdFromStore_(jobs) {
+    return jobs.reduce((max, job) => {
+      const n = parseInt(String(job.id || "").replace(/^J-/, ""), 10);
+      return Number.isFinite(n) ? Math.max(max, n + 1) : max;
+    }, 2051);
+  }
+
+  function seedJobs_() {
+    return IN_BROWSER && Array.isArray(window.DEMO_JOBS)
+      ? window.DEMO_JOBS.slice().map(normalizeJob)
+      : [];
+  }
 
   // Local store (only used by the in-memory backend)
-  let store = IN_BROWSER && window.DEMO_JOBS ? window.DEMO_JOBS.slice().map(normalizeJob) : [];
-  let nextIdCounter = store.reduce((max, job) => {
-    const n = parseInt(String(job.id || "").replace(/^J-/, ""), 10);
-    return Number.isFinite(n) ? Math.max(max, n + 1) : max;
-  }, 2051);
+  let store = seedJobs_();
+  let nextIdCounter = nextIdFromStore_(store);
 
   const DEMO_AUDIT = [
     { ts: "2026-04-11T01:18:00.000Z", actor_email: "eva.wong@vsa.edu", job_id: "J-2060", action: "job_created", meta_json: { title: "Pattern divider insert" } },
@@ -89,7 +101,7 @@
   };
 
   // Runtime flags
-  let DEMO_MODE = IN_BROWSER && window.__DT_DEMO_MODE === true;
+  let DEMO_MODE = readDemoMode_();
   let BACKEND = HAS_GSR ? "apps-script" : "in-memory";
 
   function setBackend(name) { BACKEND = name; }
@@ -147,11 +159,26 @@
     });
   }
 
+  function ensureSeedStore_() {
+    if (store.length > 0) return;
+    const seeded = seedJobs_();
+    if (!seeded.length) return;
+    store = seeded;
+    nextIdCounter = nextIdFromStore_(store);
+  }
+
   // ── in-memory implementation ──
   const mem = {
-    listJobs: () => Promise.resolve(store.slice()),
-    getJob: (id) => Promise.resolve(store.find(j => j.id === id) || null),
+    listJobs: () => {
+      ensureSeedStore_();
+      return Promise.resolve(store.slice());
+    },
+    getJob: (id) => {
+      ensureSeedStore_();
+      return Promise.resolve(store.find(j => j.id === id) || null);
+    },
     createJob: (payload) => {
+      ensureSeedStore_();
       if (DEMO_MODE) return Promise.resolve({ ...payload, id: "J-DEMO", state: "submitted", demo: true });
       const id = `J-${nextIdCounter++}`;
       const nowIso = new Date().toISOString();
@@ -169,6 +196,7 @@
       return Promise.resolve(job);
     },
     updateJobState: (id, to, reason, actor) => {
+      ensureSeedStore_();
       if (DEMO_MODE) {
         const j = store.find(x => x.id === id);
         return Promise.resolve(j ? { ...j, state: to, demo: true } : null);
@@ -184,12 +212,14 @@
       return Promise.resolve(next);
     },
     setIssues: (id, issues, actor) => {
+      ensureSeedStore_();
       if (DEMO_MODE) return Promise.resolve({ id, issues, demo: true });
       store = store.map(j => j.id === id ? { ...j, issues } : j);
       window.Audit?.log({ action: "issues_set", jobId: id, actor, meta: { issues } });
       return Promise.resolve(store.find(j => j.id === id));
     },
     setNote: (id, note, actor) => {
+      ensureSeedStore_();
       if (DEMO_MODE) return Promise.resolve({ id, note, demo: true });
       store = store.map(j => j.id === id ? { ...j, note } : j);
       window.Audit?.log({ action: "note_set", jobId: id, actor, meta: { chars: note.length } });
@@ -200,11 +230,13 @@
       return Promise.resolve({ driveId: `local-${Date.now()}`, name });
     },
     listAudit: () => {
+      ensureSeedStore_();
       const local = window.Audit?.read() || [];
       return Promise.resolve(mergeAuditEntries_(local, DEMO_AUDIT));
     },
     listUsers: () => Promise.resolve(DEMO_USERS),
     opsContext: () => {
+      ensureSeedStore_();
       const local = window.Audit?.read() || [];
       const mergedAudit = mergeAuditEntries_(local, DEMO_AUDIT);
       return Promise.resolve({
