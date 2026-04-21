@@ -157,6 +157,36 @@ const AdminOps = ({ jobs }) => {
             <AdminMiniKpi label="Staff provisioned" value={String(provisionedStaff)} />
             <AdminMiniKpi label="Audit rows" value={String(auditRows)} />
           </div>
+          <div style={{ marginBottom: 16 }}>
+            <div className="small-caps" style={{ marginBottom: 8 }}>Integrations</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 8 }}>
+              <IntegrationStatus
+                label="Sheets + Jobs"
+                ready={!!ops?.integrations?.sheetsConnected}
+                detail={ops?.storage?.spreadsheetUrl ? "Live workbook linked" : "Demo workbook story loaded"}
+              />
+              <IntegrationStatus
+                label="Drive uploads"
+                ready={!!ops?.integrations?.driveConnected}
+                detail={ops?.storage?.driveFolderId || "Folder id missing"}
+              />
+              <IntegrationStatus
+                label="Mail notifications"
+                ready={!!ops?.integrations?.mailConnected}
+                detail="State-change emails enabled"
+              />
+              <IntegrationStatus
+                label="AI email drafting"
+                ready={!!ops?.integrations?.aiEnabled}
+                detail={ops?.integrations?.aiEnabled ? "Anthropic key present" : "Template fallback active"}
+              />
+              <IntegrationStatus
+                label="Google Site"
+                ready={!!ops?.integrations?.siteConnected}
+                detail={ops?.integrations?.googleSiteUrl || "Optional handoff link not configured"}
+              />
+            </div>
+          </div>
           <div style={{ fontSize: 12, color: "var(--ink-500)", lineHeight: 1.55 }}>
             {ops?.storage?.jobsSheet?.url
               ? "Live staff mode is active: the buttons above jump directly into the underlying Google Sheets workbook and Drive folder."
@@ -439,6 +469,31 @@ const AdminMiniKpi = ({ label, value }) => (
       {label}
     </div>
     <div style={{ fontSize: 20, fontFamily: "var(--font-serif)", color: "var(--ink-800)", lineHeight: 1 }}>{value}</div>
+  </div>
+);
+
+const IntegrationStatus = ({ label, ready, detail }) => (
+  <div style={{
+    border: "1px solid var(--ink-150)",
+    borderRadius: 8,
+    padding: "10px 12px",
+    background: ready ? "oklch(97% 0.03 145)" : "var(--ink-50)",
+  }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+      <span style={{
+        width: 8,
+        height: 8,
+        borderRadius: "50%",
+        background: ready ? "var(--s-approved)" : "var(--ink-300)",
+        flexShrink: 0,
+      }} />
+      <div style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+        {label}
+      </div>
+    </div>
+    <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.5 }}>
+      {detail}
+    </div>
   </div>
 );
 

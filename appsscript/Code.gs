@@ -302,6 +302,8 @@ function Ops_context(actor) {
   var auditSh = ss.getSheetByName(SHEET_NAMES.AUDIT);
   var usersSh = ss.getSheetByName(SHEET_NAMES.USERS);
   var driveFolderId = getConfig_('DRIVE_FOLDER_ID', '');
+  var dashboardUrl = getConfig_('DASHBOARD_URL', ScriptApp.getService().getUrl() || '');
+  var googleSiteUrl = getConfig_('GOOGLE_SITE_URL', '');
 
   function sheetInfo_(sh) {
     if (!sh) return null;
@@ -324,6 +326,15 @@ function Ops_context(actor) {
       usersSheet: sheetInfo_(usersSh),
       driveRootUrl: driveFolderId ? ('https://drive.google.com/drive/folders/' + driveFolderId) : '',
       driveFolderId: driveFolderId || '',
+    },
+    integrations: {
+      dashboardUrl: dashboardUrl,
+      googleSiteUrl: googleSiteUrl,
+      sheetsConnected: !!ss,
+      driveConnected: !!driveFolderId,
+      mailConnected: true,
+      aiEnabled: !!getConfig_('ANTHROPIC_API_KEY', ''),
+      siteConnected: !!googleSiteUrl,
     },
   };
 }

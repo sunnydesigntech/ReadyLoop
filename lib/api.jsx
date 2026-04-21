@@ -262,6 +262,15 @@
           driveFolderId: DEMO_STORAGE.driveFolderId,
           driveLayout: DEMO_STORAGE.driveLayout,
         },
+        integrations: {
+          dashboardUrl: null,
+          googleSiteUrl: null,
+          sheetsConnected: true,
+          driveConnected: true,
+          mailConnected: true,
+          aiEnabled: false,
+          siteConnected: false,
+        },
       });
     },
   };
