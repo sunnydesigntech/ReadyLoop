@@ -53,9 +53,35 @@ In the Apps Script editor, select **`setup`** in the function dropdown and click
 - For an **existing spreadsheet**: appends any missing column headers to each sheet without touching existing data or column order.  
 Safe to run again at any time — idempotent.
 
-After running, select **`preflight`** and click **▶ Run**.  
-The Apps Script log (`⌘+Enter` to open) will show a structured JSON report: which script properties are present, which sheets and headers exist, provisioning counts (admins, technicians, teachers), and whether any student rows are missing `year` or `class`.  
-Fix everything flagged as a problem before going live.
+**Or from the terminal (preferred — no editor needed):**
+
+```
+npm run live:setup
+```
+
+Requires a one-time setup (see "Live terminal ops" below).
+
+### Step 6a — Run the live preflight
+
+After `setup`, verify the configuration:
+
+```
+npm run live:preflight
+```
+
+This calls `preflight()` on the live project and prints a structured report.  
+On success it exits 0; on any blocking problem it exits 1 with warnings listed.
+
+**If `npm run live:preflight` fails with "Forbidden (403)":**  
+The Google Apps Script API is not yet enabled.  
+Fix: <https://script.google.com/home/usersettings> → turn on **Google Apps Script API** → retry.
+
+**If `npm run live:preflight` fails with "API error 404: Requested entity was not found":**  
+The project needs an "API executable" deployment (one-time, ~1 min):  
+1. `clasp open` → **Deploy → New deployment** → type: **API executable** → **Deploy**.  
+2. Retry `npm run live:preflight`.
+
+**If you prefer not to use the terminal**, select **`preflight`** in the Apps Script editor function dropdown → **▶ Run** → **View → Logs** — the JSON report is printed there.
 
 ### Step 7 — Provision users
 
@@ -291,22 +317,51 @@ Complete `REAL-USE-CHECKLIST.md` in full (~30 minutes). Key items:
 
 ---
 
+## Live terminal ops
+
+These commands run functions directly against the live Apps Script project from your terminal — no editor needed.
+
+```
+npm run live:setup               # migrate/create sheets (idempotent)
+npm run live:preflight           # verify full configuration, exit 0 if ready
+npm run live:preflight:save      # verify + save report to ops/live-preflight-<date>.json
+```
+
+**One-time prerequisites (per machine):**
+
+1. `npx clasp login` — browser OAuth, stores credentials in `~/.clasprc.json`
+2. Enable the Google Apps Script API:  
+   <https://script.google.com/home/usersettings> → **Google Apps Script API** → On
+3. Create an API executable deployment (project-level, once per script project):  
+   `clasp open` → **Deploy → New deployment** → type: **API executable** → **Deploy**
+
+| Error | Fix |
+|---|---|
+| "Forbidden (403)" | Enable the Apps Script API (step 2 above) |
+| "API error 404: Requested entity was not found" | Create API executable deployment (step 3 above) |
+| "Not logged in" | Run `npx clasp login` |
+| "Token refresh failed" | Run `npx clasp login` to refresh credentials |
+
+The scripts use no extra npm packages — they call the Execution API via Node's built-in `https` module and read the credentials that `clasp login` writes.
+
+---
+
 ## Development workflow
 
 ```
 # Make changes in lib/
-# Then sync + push:
-node scripts/sync-to-appsscript.mjs
-cd appsscript && npx clasp push -f
-
-# Run tests first:
-node tests/run.mjs
+# Then test, sync, and push:
+npm test                                          # run all 153 tests
+npm run push                                      # sync lib/ → appsscript/ then clasp push
 
 # Deploy:
-npx clasp deploy --description "v42: your description"
+cd appsscript && npx clasp deploy --description "v47: ..."
 
 # Commit:
-cd .. && git add -A && git commit -m "v42: ..."
+cd .. && git add -A && git commit -m "v47: ..."
+
+# Verify live:
+npm run live:preflight
 ```
 
 **Key rule:** Never edit `appsscript/*_jsx.html` files directly. They are generated from `lib/*.jsx` by `sync-to-appsscript.mjs`. Direct edits will be overwritten on next sync.

@@ -150,20 +150,41 @@ This is the column schema the code assumes. If the live v1 master sheet differs,
 ## Deployment
 
 ```
-cd appsscript
-clasp login          # browser OAuth
-clasp push           # syncs this folder to the Apps Script project
-clasp open           # opens the editor
+# From repo root:
+npm run push         # sync lib/ → appsscript/ then clasp push
 ```
 
-Script property setup (once):
+Or manually:
+```
+node scripts/sync-to-appsscript.mjs
+cd appsscript && npx clasp push -f
+```
+
+Script property setup (once, in Apps Script editor → Project Settings → Script properties):
 
 ```
-ANTHROPIC_API_KEY=sk-ant-...
 SHEET_ID_JOBS=<spreadsheet id>
 DRIVE_FOLDER_ID=<drive folder id>
 DEMO_MODE=false
+ANTHROPIC_API_KEY=sk-ant-...   # optional — fallback works without it
 ```
+
+## Live ops (terminal commands)
+
+After the one-time API setup below, run live diagnostics from the repo root:
+
+```
+npm run live:setup            # migrate/create sheets on the live project
+npm run live:preflight        # verify configuration (print report)
+npm run live:preflight:save   # verify + save report to ops/
+```
+
+**One-time prerequisites for these commands:**
+1. Run `npx clasp login` (browser OAuth — use the school Google account).
+2. Go to <https://script.google.com/home/usersettings> → turn on **Google Apps Script API**.
+3. In the Apps Script editor: **Deploy → New deployment → API executable → Deploy** (enables Execution API access).
+
+The scripts use the Execution API directly (no extra npm packages). They fail with a clear message if either prerequisite is missing.
 
 ## Step-by-step first deploy
 
@@ -217,8 +238,29 @@ This creates the `Jobs`, `Audit`, and `Users` sheets with the correct column hea
 For existing sheets it appends any missing column headers without touching existing data.  
 Safe to run again at any time — idempotent.
 
-After running, select **preflight** and click **▶ Run** to verify everything is configured correctly.  
-The log will show a structured report: script properties, sheet health, header status, and provisioning counts.
+### 6a — Enable live terminal ops (one-time, optional but recommended)
+
+To run `npm run live:preflight` or `npm run live:setup` from the terminal you need **two** one-time steps:
+
+**A. Enable the Google Apps Script API** (user-level, ~30 s):
+1. Go to <https://script.google.com/home/usersettings> → turn on **Google Apps Script API**.
+2. Run `npx clasp login` in the repo root (if not done yet).
+
+**B. Create an API executable deployment** (project-level, ~1 min):
+1. Open the Apps Script editor (`clasp open`).
+2. **Deploy** → **New deployment** → set the type to **API executable** → click **Deploy**.
+3. You don't need to note the deployment ID — `devMode: true` runs the current saved code regardless.
+
+After both steps, run the live ops from the terminal:
+
+```
+npm run live:setup           # migrate/create sheets (same as clicking ▶ Run on setup())
+npm run live:preflight       # verify configuration (prints a structured report)
+npm run live:preflight:save  # verify + save report to ops/
+```
+
+If any step fails the script prints a clear error message with the exact fix.  
+Without this setup you can still trigger both functions from the Apps Script editor function picker.
 
 ### 7 — Provision users
 
@@ -249,5 +291,6 @@ Copy the deployment URL — that is your live dashboard.
 1. Open the deployment URL.
 2. Log in with your Google account.
 3. You should see the Admin view (because your email is in Users with role `admin`).
-4. Check `REAL-USE-CHECKLIST.md` and complete all items before going live.
+4. Run `npm run live:preflight` to verify the live configuration, or select **preflight** in the Apps Script editor and click **▶ Run** (then View → Logs).
+5. Check `REAL-USE-CHECKLIST.md` and complete all items before going live.
 
