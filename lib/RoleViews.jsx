@@ -3,15 +3,101 @@
 // ============================================================
 // Technician queue
 // ============================================================
+const STAFF_STATE_PROGRESS = {
+  submitted: 18,
+  needs_fix: 32,
+  approved: 55,
+  in_queue: 72,
+  in_production: 88,
+  completed: 100,
+  rejected: 100,
+};
+
+const STAFF_TRANSITIONS = {
+  submitted: {
+    primary: { to: "approved", label: "Approve — ready for queue", success: "Approved — job cleared for queueing." },
+    canReturn: true,
+    canReject: true,
+    helper: "This is the technician decision point: verify the file, material, and year-group fit, then either approve or send back with specific issue codes.",
+  },
+  approved: {
+    primary: { to: "in_queue", label: "Move to machine queue", success: "Moved to machine queue." },
+    canReject: true,
+    helper: "Review is complete. The next operational step is to batch this job into the machine queue.",
+  },
+  in_queue: {
+    primary: { to: "in_production", label: "Start production", success: "Marked as in production." },
+    canReject: true,
+    helper: "This job is waiting for machine time. Start production once the file has been loaded and the batch is ready.",
+  },
+  in_production: {
+    primary: { to: "completed", label: "Mark completed", success: "Marked as completed." },
+    canReturn: true,
+    helper: "Production is underway. If the run exposed a file problem, you can still send it back with issues instead of marking it complete.",
+  },
+  needs_fix: {
+    helper: "This job is back with the student. No further action is needed until a resubmission arrives.",
+  },
+  completed: {
+    helper: "Production is complete. Use the storage and raw-data links below if you need to verify collection, evidence, or audit details.",
+  },
+  rejected: {
+    helper: "This job is closed. Keep the reason clear for audit and teacher follow-up.",
+  },
+};
+
+function staffJobProgress_(job) {
+  if (job.state === "in_production" && job.progress != null) {
+    return Math.max(0, Math.min(100, Math.round(Number(job.progress) * 100)));
+  }
+  return STAFF_STATE_PROGRESS[job.state] || 0;
+}
+
+function jobStudentEmail_(job) {
+  if (job.student_email) return job.student_email;
+  if (job.student) return `${job.student.toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "")}@student.demo`;
+  return "—";
+}
+
+function yearRuleSummary_(job) {
+  const rule = YEAR_RULES[job.year];
+  if (!rule) return "—";
+  if ((MACHINES[job.machine] || {}).kind === "3D printer") return rule.print_max;
+  return rule.laser_max;
+}
+
+function jobRecencyScore_(job) {
+  const ts = Date.parse(job.updated_at || job.submitted_at || "");
+  if (Number.isFinite(ts)) return ts;
+  const idNum = parseInt(String(job.id || "").replace(/\D/g, ""), 10);
+  return Number.isFinite(idNum) ? idNum : 0;
+}
+
 const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
   const [filter, setFilter] = React.useState("submitted");
   const [selectedId, setSelectedId] = React.useState(() => jobs.find(j => j.state === "submitted")?.id || jobs[0]?.id || null);
+  const [ops, setOps] = React.useState(null);
   const filtered = jobs.filter(j =>
     filter === "all" ? true :
     filter === "in_flight" ? ["submitted","approved","in_queue","in_production"].includes(j.state) :
     j.state === filter
   );
   const selected = jobs.find(j => j.id === selectedId) || filtered[0];
+  const workshopActive = jobs.filter(j => ["submitted", "approved", "in_queue", "in_production"].includes(j.state));
+  const machineHealth = Object.values(MACHINES).map(machine => {
+    const machineJobs = jobs.filter(j => j.machine === machine.id);
+    return {
+      machine,
+      review: machineJobs.filter(j => j.state === "submitted").length,
+      queue: machineJobs.filter(j => j.state === "in_queue").length,
+      running: machineJobs.filter(j => j.state === "in_production").length,
+      returned: machineJobs.filter(j => j.state === "needs_fix").length,
+    };
+  });
+
+  React.useEffect(() => {
+    API.opsContext().then(setOps).catch(() => setOps(null));
+  }, []);
 
   React.useEffect(() => {
     if (!selectedId || !jobs.some(j => j.id === selectedId)) {
@@ -53,37 +139,35 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
     return () => window.removeEventListener("keydown", handleKey);
   }, [onOpenJob]);
 
-  const handleApprove = React.useCallback((jobId) => {
+  const handleTransition = React.useCallback((jobId, to, extra = {}) => {
     const list = filteredRef.current;
     const idx = list.findIndex(j => j.id === jobId);
     const next = list[idx + 1] || list[idx - 1];
     const nextId = (next && next.id !== jobId) ? next.id : null;
-    const p = onJobUpdate ? onJobUpdate(jobId, "approved") : Promise.resolve();
+    const p = onJobUpdate ? onJobUpdate(jobId, to, extra) : Promise.resolve();
     return p.then(() => { if (nextId) setSelectedId(nextId); });
   }, [onJobUpdate]);
 
   const handleReturn = React.useCallback((jobId, codes, note) => {
-    const list = filteredRef.current;
-    const idx = list.findIndex(j => j.id === jobId);
-    const next = list[idx + 1] || list[idx - 1];
-    const nextId = (next && next.id !== jobId) ? next.id : null;
-    const p = onJobUpdate ? onJobUpdate(jobId, "needs_fix", { codes, note }) : Promise.resolve();
-    return p.then(() => { if (nextId) setSelectedId(nextId); });
-  }, [onJobUpdate]);
+    return handleTransition(jobId, "needs_fix", { codes, note });
+  }, [handleTransition]);
 
   const handleReject = React.useCallback((jobId, note) => {
-    const list = filteredRef.current;
-    const idx = list.findIndex(j => j.id === jobId);
-    const next = list[idx + 1] || list[idx - 1];
-    const nextId = (next && next.id !== jobId) ? next.id : null;
-    const p = onJobUpdate ? onJobUpdate(jobId, "rejected", { note }) : Promise.resolve();
-    return p.then(() => { if (nextId) setSelectedId(nextId); });
-  }, [onJobUpdate]);
+    return handleTransition(jobId, "rejected", { note });
+  }, [handleTransition]);
 
   return (
     <div className="dt-queue-grid" style={{ display: "grid", gridTemplateColumns: "280px 1fr 1.2fr", height: "calc(100vh - 56px)" }}>
       {/* Column 1 — filters */}
       <div style={{ borderRight: "var(--border)", background: "var(--ink-0)", padding: "18px 14px" }}>
+        <div className="small-caps" style={{ marginBottom: 10, padding: "0 6px" }}>Workshop status</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 18 }}>
+          <QueueStatCard label="Awaiting review" value={jobs.filter(j => j.state === "submitted").length} accent="var(--s-submitted)" />
+          <QueueStatCard label="Needs fix" value={jobs.filter(j => j.state === "needs_fix").length} accent="var(--s-needs-fix)" />
+          <QueueStatCard label="On machine" value={jobs.filter(j => j.state === "in_production").length} accent="var(--s-in-prod)" />
+          <QueueStatCard label="Active jobs" value={workshopActive.length} accent="var(--accent)" />
+        </div>
+
         <div className="small-caps" style={{ marginBottom: 10, padding: "0 6px" }}>Queue</div>
         {[
           { v: "submitted",     l: "Awaiting review", c: "submitted",   n: jobs.filter(j => j.state === "submitted").length },
@@ -109,14 +193,44 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
           </button>
         ))}
 
-        <div className="small-caps" style={{ margin: "20px 6px 10px" }}>Machines</div>
-        {Object.values(MACHINES).map(m => (
-          <div key={m.id} style={{ display: "flex", gap: 8, padding: "8px 10px", fontSize: 12.5, color: "var(--ink-700)" }}>
-            <Icon name={m.kind === "Laser cutter" ? "laser" : "printer"} size={14} style={{ color: "var(--ink-500)" }} />
-            <span style={{ flex: 1 }}>{m.name.replace("LaserPro ", "")}</span>
-            <span className="mono" style={{ fontSize: 11, color: "var(--s-approved)" }}>●</span>
+        <div className="small-caps" style={{ margin: "20px 6px 10px" }}>Machine load</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {machineHealth.map(({ machine, review, queue, running, returned }) => (
+            <MachineStatusCard
+              key={machine.id}
+              machine={machine}
+              review={review}
+              queue={queue}
+              running={running}
+              returned={returned}
+            />
+          ))}
+        </div>
+
+        <div className="small-caps" style={{ margin: "20px 6px 10px" }}>Storage</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => ops?.storage?.jobsSheet?.url && window.open(ops.storage.jobsSheet.url, "_blank")}
+            disabled={!ops?.storage?.jobsSheet?.url}
+          >
+            Open Jobs sheet
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => ops?.storage?.driveRootUrl && window.open(ops.storage.driveRootUrl, "_blank")}
+            disabled={!ops?.storage?.driveRootUrl}
+          >
+            Open uploads folder
+          </Button>
+          <div style={{ fontSize: 11.5, color: "var(--ink-500)", lineHeight: 1.5, padding: "0 6px" }}>
+            {ops?.storage?.jobsSheet?.url
+              ? "Live staff mode: direct links into Google Sheets and Google Drive are available."
+              : "Demo mode: seeded records are shown here. Live staff mode exposes direct Sheets and Drive links."}
           </div>
-        ))}
+        </div>
       </div>
 
       {/* Column 2 — list */}
@@ -151,8 +265,8 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
       {/* Column 3 — detail */}
       <div style={{ overflow: "auto", background: "var(--ink-0)" }}>
         {selected
-          ? <TechDetail job={selected}
-              onApprove={handleApprove} onReturn={handleReturn} onReject={handleReject} />
+          ? <TechDetail job={selected} ops={ops}
+              onTransition={handleTransition} onReturn={handleReturn} onReject={handleReject} />
           : (
             <div style={{
               height: "100%", display: "flex", flexDirection: "column",
@@ -194,15 +308,36 @@ const TechQueueRow = ({ job, selected, onClick }) => {
   );
 };
 
-const TechDetail = ({ job, onApprove, onReturn, onReject }) => {
+const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
   const m = MACHINES[job.machine] || { name: job.machine || "Unknown", kind: "", bed: "—", files: [] };
+  const actionConfig = STAFF_TRANSITIONS[job.state] || {};
+  const primaryAction = actionConfig.primary || null;
   const [mode, setMode] = React.useState("idle"); // idle | returning | rejecting
   const [selectedCodes, setSelectedCodes] = React.useState([]);
   const [noteText, setNoteText] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [flash, setFlash] = React.useState(null); // { type: 'success'|'error', msg }
+  const progressPct = staffJobProgress_(job);
+  const studentEmail = jobStudentEmail_(job);
+  const sheetLink = job.sheet_row_url || ops?.storage?.jobsSheet?.url || null;
+  const reviewIssues = (Array.isArray(job.issues) ? job.issues : [])
+    .map(issue => typeof issue === "string" ? issue : issue?.code)
+    .filter(Boolean)
+    .map(code => ISSUE_CODES[code] || { code, title: code.replace(/_/g, " "), short: "" });
+  const currentNote = String(job.note || "").trim();
+  const rawPairs = [
+    ["Job ID", job.id],
+    ["State", job.state],
+    ["Student email", studentEmail],
+    ["Teacher email", job.teacher_email || "—"],
+    ["Reviewer", job.reviewer || job.reviewer_email || "—"],
+    ["Sheet row", job.row_number || "—"],
+    ["Sheet", job.sheet_name || ops?.storage?.jobsSheet?.name || "Jobs"],
+    ["File Drive ID", job.file_drive_id || "—"],
+    ["Screenshot Drive ID", job.thumbnail_drive_id || "—"],
+    ["Updated", job.updated_at || "—"],
+  ];
 
-  // Reset local state when selected job changes
   React.useEffect(() => {
     setMode("idle");
     setSelectedCodes([]);
@@ -210,33 +345,33 @@ const TechDetail = ({ job, onApprove, onReturn, onReject }) => {
     setFlash(null);
   }, [job.id]);
 
-  // Keyboard shortcuts A / R / X when idle and not typing
-  React.useEffect(() => {
-    function onKey(e) {
-      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
-      if (mode !== "idle") return;
-      if (e.key === "a" || e.key === "A") doApprove();
-      else if (e.key === "r" || e.key === "R") setMode("returning");
-      else if (e.key === "x" || e.key === "X") setMode("rejecting");
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [mode, job.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const doApprove = () => {
-    if (!onApprove || busy) return;
+  const runTransition = (to, successMsg, extra = {}) => {
+    if (!onTransition || busy) return;
     setBusy(true);
-    onApprove(job.id)
-      .then(() => setFlash({ type: "success", msg: "Approved — job sent to machine queue." }))
-      .catch(err => setFlash({ type: "error", msg: err?.message || "Approval failed. Try again." }))
+    onTransition(job.id, to, extra)
+      .then(() => setFlash({ type: "success", msg: successMsg }))
+      .catch(err => setFlash({ type: "error", msg: err?.message || "Update failed. Try again." }))
       .finally(() => setBusy(false));
+  };
+
+  const doPrimary = () => {
+    if (!primaryAction) return;
+    runTransition(primaryAction.to, primaryAction.success);
   };
 
   const doReturn = () => {
     if (!onReturn || busy || selectedCodes.length === 0) return;
     setBusy(true);
     onReturn(job.id, selectedCodes, noteText)
-      .then(() => { setMode("idle"); setFlash({ type: "success", msg: "Sent back — student will be notified." }); })
+      .then(() => {
+        setMode("idle");
+        setFlash({
+          type: "success",
+          msg: job.state === "in_production"
+            ? "Returned to student after production check — issues recorded."
+            : "Sent back — student will be notified.",
+        });
+      })
       .catch(err => setFlash({ type: "error", msg: err?.message || "Failed. Try again." }))
       .finally(() => setBusy(false));
   };
@@ -245,7 +380,10 @@ const TechDetail = ({ job, onApprove, onReturn, onReject }) => {
     if (!onReject || busy || !noteText.trim()) return;
     setBusy(true);
     onReject(job.id, noteText)
-      .then(() => { setMode("idle"); setFlash({ type: "success", msg: "Rejected — student will be notified." }); })
+      .then(() => {
+        setMode("idle");
+        setFlash({ type: "success", msg: "Rejected — student will be notified." });
+      })
       .catch(err => setFlash({ type: "error", msg: err?.message || "Failed. Try again." }))
       .finally(() => setBusy(false));
   };
@@ -254,7 +392,18 @@ const TechDetail = ({ job, onApprove, onReturn, onReject }) => {
     setSelectedCodes(prev => prev.includes(code) ? prev.filter(c => c !== code) : [...prev, code]);
   };
 
-  // Issue codes relevant to this machine type
+  React.useEffect(() => {
+    function onKey(e) {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (mode !== "idle") return;
+      if ((e.key === "a" || e.key === "A") && primaryAction) doPrimary();
+      else if ((e.key === "r" || e.key === "R") && actionConfig.canReturn) setMode("returning");
+      else if ((e.key === "x" || e.key === "X") && actionConfig.canReject) setMode("rejecting");
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mode, job.id, primaryAction, actionConfig.canReturn, actionConfig.canReject]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const machineCodes = Object.values(ISSUE_CODES).filter(ic => {
     if (m.kind === "Laser cutter") return ic.code.startsWith("LC_") || ic.code.startsWith("GENERAL_");
     if (m.kind === "3D printer")   return ic.code.startsWith("P3_") || ic.code.startsWith("GENERAL_");
@@ -291,59 +440,232 @@ const TechDetail = ({ job, onApprove, onReturn, onReject }) => {
         {job.student} · {job.year} · {job.class}
       </div>
 
-      <PlaceholderImage label="file preview" height={220} />
-
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginTop: 18 }}>
-        <Detail label="Machine" value={m.name} />
-        <Detail label="Material" value={job.material} />
-        <Detail label="Bed size" value={m.bed} />
-        <Detail label="File" value={m.files.join(", ")} />
-        <Detail label="Submitted" value={job.submitted} />
-        <Detail label="Year rule" value={YEAR_RULES[job.year]?.laser_max || "—"} />
+      <div style={{
+        border: "var(--border)",
+        borderRadius: "var(--radius-lg)",
+        padding: "16px 18px",
+        background: "var(--ink-50)",
+        marginBottom: 18,
+      }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
+          <div className="small-caps" style={{ color: "var(--ink-500)" }}>Workflow progress</div>
+          <span className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>{progressPct}%</span>
+        </div>
+        <div style={{
+          width: "100%",
+          height: 8,
+          borderRadius: 999,
+          background: "var(--ink-100)",
+          overflow: "hidden",
+          marginBottom: 10,
+        }}>
+          <div style={{
+            width: `${progressPct}%`,
+            height: "100%",
+            background: job.state === "needs_fix" ? "var(--s-needs-fix)" : "var(--accent)",
+          }} />
+        </div>
+        <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55 }}>
+          {job.state === "submitted" && "Waiting for technician review. Check files, machine fit, and year-group limits before approving."}
+          {job.state === "needs_fix" && "Returned to the student. Review the linked files and existing issue codes before deciding whether the resubmission is ready."}
+          {job.state === "approved" && "Review completed. This job is ready to enter machine scheduling and batching."}
+          {job.state === "in_queue" && `Queued for production. Current queue position: ${job.queuePos || "—"}${job.queueTotal ? ` of ${job.queueTotal}` : ""}.`}
+          {job.state === "in_production" && `On machine now${job.progress != null ? ` — live progress ${Math.round(Number(job.progress) * 100)}%` : ""}.`}
+          {job.state === "completed" && "Production finished. This job should be ready for collection or hand-back."}
+          {job.state === "rejected" && "Closed without production. Keep the reason clear for audit and teacher follow-up."}
+        </div>
+        {actionConfig.helper && (
+          <div style={{ fontSize: 12, color: "var(--ink-500)", lineHeight: 1.55, marginTop: 8 }}>
+            {actionConfig.helper}
+          </div>
+        )}
       </div>
 
-      <div style={{ marginTop: 20 }}>
-        <AIExplainer label="submission summary">
-          <strong>{job.id}</strong> — {job.title}.
-          Submitted {job.submitted || "recently"} by {job.student} ({job.year}).
-          Machine: {m.name}{job.material ? `, ${job.material}` : ""}.
-          {" "}Check the file against the rules panel before deciding.
-        </AIExplainer>
+      <div className="dt-tech-detail-grid" style={{ display: "grid", gridTemplateColumns: "1.15fr 0.85fr", gap: 18 }}>
+        <div>
+          <PlaceholderImage label={job.file_url ? "design file stored in Drive" : "submission preview"} height={220} />
+
+          {job.brief && (
+            <Card padding={18} style={{ marginTop: 16 }}>
+              <div className="small-caps" style={{ marginBottom: 8 }}>Student brief</div>
+              <div style={{ fontSize: 13.5, color: "var(--ink-700)", lineHeight: 1.65 }}>{job.brief}</div>
+            </Card>
+          )}
+
+          <div style={{ marginTop: 16 }}>
+            <AIExplainer label="submission summary">
+              <strong>{job.id}</strong> — {job.title}. Submitted {job.submitted || "recently"} by {job.student} ({job.year}, {job.class}).
+              {" "}Machine: {m.name}{job.material ? `, ${job.material}` : ""}. Rule cap for this pathway: {yearRuleSummary_(job)}.
+              {job.pathway === "special" && job.teacher_email ? ` Special Request backed by ${job.teacher_email}.` : ""}
+              {" "}Use the raw storage links below if you need to inspect the exact sheet row or uploaded files.
+            </AIExplainer>
+          </div>
+
+          <Card padding={18} style={{ marginTop: 16 }}>
+            <div className="small-caps" style={{ marginBottom: 10 }}>Files and storage</div>
+            <div style={{ display: "grid", gap: 10 }}>
+              <StorageCard
+                label="Design file"
+                value={job.file_url || "Stored after live upload; no direct link in demo seed."}
+                meta={job.file_drive_id || "No Drive ID attached"}
+                action={job.file_url ? "Open file" : null}
+                onAction={() => job.file_url && window.open(job.file_url, "_blank")}
+              />
+              <StorageCard
+                label="Dimension screenshot"
+                value={job.thumbnail_url || "Only required for 3D print jobs; shown here when attached."}
+                meta={job.thumbnail_drive_id || "No screenshot attached"}
+                action={job.thumbnail_url ? "Open screenshot" : null}
+                onAction={() => job.thumbnail_url && window.open(job.thumbnail_url, "_blank")}
+              />
+              <StorageCard
+                label="Jobs sheet row"
+                value={sheetLink ? "Linked to the underlying Google Sheet row for this submission." : "Raw sheet link is only available in live staff mode."}
+                meta={job.row_number ? `Row ${job.row_number}` : (ops?.storage?.jobsSheet?.name || "Jobs")}
+                action={sheetLink ? "Open sheet row" : null}
+                onAction={() => sheetLink && window.open(sheetLink, "_blank")}
+              />
+            </div>
+          </Card>
+        </div>
+
+        <div>
+          <Card padding={18}>
+            <div className="small-caps" style={{ marginBottom: 10 }}>Submission details</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+              <Detail label="Machine" value={m.name} />
+              <Detail label="Material" value={job.material} />
+              <Detail label="Process" value={m.process} />
+              <Detail label="Bed size" value={m.bed} />
+              <Detail label="Submitted" value={job.submitted || job.submitted_at || "—"} />
+              <Detail label="Student email" value={studentEmail} />
+              <Detail label="Pathway" value={job.pathway || "dt"} />
+              <Detail label="Year rule" value={yearRuleSummary_(job)} />
+              <Detail label="Accepted files" value={m.files.join(", ")} />
+              <Detail label="Due back" value={job.dueBack || job.due_back || "—"} />
+            </div>
+          </Card>
+
+          {(reviewIssues.length > 0 || currentNote) && (
+            <Card padding={18} style={{ marginTop: 16 }}>
+              <div className="small-caps" style={{ marginBottom: 10 }}>Current review record</div>
+              {reviewIssues.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: currentNote ? 12 : 0 }}>
+                  {reviewIssues.map(issue => (
+                    <div key={issue.code} style={{
+                      border: "1px solid var(--ink-150)",
+                      borderRadius: 8,
+                      padding: "8px 10px",
+                      background: "var(--ink-50)",
+                      minWidth: 0,
+                    }}>
+                      <div style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-500)", marginBottom: 4 }}>{issue.code}</div>
+                      <div style={{ fontSize: 12.5, color: "var(--ink-800)", marginBottom: issue.short ? 3 : 0 }}>{issue.title}</div>
+                      {issue.short && <div style={{ fontSize: 11.5, color: "var(--ink-600)", lineHeight: 1.45 }}>{issue.short}</div>}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {currentNote && (
+                <div style={{
+                  fontSize: 12.5,
+                  color: "var(--ink-700)",
+                  lineHeight: 1.6,
+                  padding: "10px 12px",
+                  background: "var(--ink-50)",
+                  borderRadius: 8,
+                  border: "1px solid var(--ink-150)",
+                }}>
+                  {currentNote}
+                </div>
+              )}
+            </Card>
+          )}
+
+          <Card padding={18} style={{ marginTop: 16 }}>
+            <div className="small-caps" style={{ marginBottom: 10 }}>Raw data</div>
+            <div style={{ display: "grid", gap: 8 }}>
+              {rawPairs.map(([label, value]) => (
+                <div key={label} style={{
+                  display: "grid",
+                  gridTemplateColumns: "110px 1fr",
+                  gap: 10,
+                  alignItems: "start",
+                  fontSize: 12.5,
+                }}>
+                  <div style={{ color: "var(--ink-500)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                    {label}
+                  </div>
+                  <div style={{ color: "var(--ink-800)", fontFamily: label.includes("ID") || label.includes("row") ? "var(--font-mono)" : "inherit", wordBreak: "break-word" }}>
+                    {value || "—"}
+                  </div>
+                </div>
+              ))}
+              <div style={{
+                marginTop: 6,
+                paddingTop: 10,
+                borderTop: "1px solid var(--ink-100)",
+                fontSize: 12,
+                color: "var(--ink-500)",
+                lineHeight: 1.55,
+              }}>
+                Student attachments are stored in Google Drive. Submission metadata and state live in the Jobs sheet; state history is tracked separately in Audit.
+              </div>
+            </div>
+          </Card>
+        </div>
       </div>
 
       {/* ── Idle: show decision buttons ── */}
       {mode === "idle" && (
-        <>
-          <div className="small-caps" style={{ margin: "22px 0 10px" }}>Decide</div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <Button variant="primary" icon="check" size="lg" onClick={doApprove} disabled={busy}>
-              {busy ? "Approving…" : "Approve — send to queue"}
-            </Button>
-            <Button variant="default" icon="warn" size="lg"
-              style={{ color: "var(--s-needs-fix)" }}
-              onClick={() => setMode("returning")} disabled={busy}>
-              Send back with issues
-            </Button>
-            <Button variant="ghost" icon="x" size="lg"
-              style={{ color: "var(--s-rejected)" }}
-              onClick={() => setMode("rejecting")} disabled={busy}>
-              Reject
-            </Button>
+        <Card padding={18} style={{ marginTop: 22 }}>
+          <div className="small-caps" style={{ marginBottom: 8 }}>Next action</div>
+          <div style={{ fontSize: 13, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 14 }}>
+            {actionConfig.helper || "Use the controls below to advance the job or send it back with clear feedback."}
           </div>
-          <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center" }}>
-            <span style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)" }}>Shortcuts:</span>
-            <Kbd>A</Kbd><span style={{ fontSize: 11, color: "var(--ink-500)" }}>approve</span>
-            <Kbd>R</Kbd><span style={{ fontSize: 11, color: "var(--ink-500)" }}>return</span>
-            <Kbd>X</Kbd><span style={{ fontSize: 11, color: "var(--ink-500)" }}>reject</span>
-          </div>
-        </>
+          {(primaryAction || actionConfig.canReturn || actionConfig.canReject) ? (
+            <>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {primaryAction && (
+                  <Button variant="primary" icon="check" size="lg" onClick={doPrimary} disabled={busy}>
+                    {busy ? "Updating…" : primaryAction.label}
+                  </Button>
+                )}
+                {actionConfig.canReturn && (
+                  <Button variant="default" icon="warn" size="lg"
+                    style={{ color: "var(--s-needs-fix)" }}
+                    onClick={() => setMode("returning")} disabled={busy}>
+                    {job.state === "in_production" ? "Return to student" : "Send back with issues"}
+                  </Button>
+                )}
+                {actionConfig.canReject && (
+                  <Button variant="ghost" icon="x" size="lg"
+                    style={{ color: "var(--s-rejected)" }}
+                    onClick={() => setMode("rejecting")} disabled={busy}>
+                    Reject
+                  </Button>
+                )}
+              </div>
+              <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                <span style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)" }}>Shortcuts:</span>
+                {primaryAction && <><Kbd>A</Kbd><span style={{ fontSize: 11, color: "var(--ink-500)" }}>{primaryAction.to.replace(/_/g, " ")}</span></>}
+                {actionConfig.canReturn && <><Kbd>R</Kbd><span style={{ fontSize: 11, color: "var(--ink-500)" }}>return</span></>}
+                {actionConfig.canReject && <><Kbd>X</Kbd><span style={{ fontSize: 11, color: "var(--ink-500)" }}>reject</span></>}
+              </div>
+            </>
+          ) : (
+            <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>
+              No further workflow action is available from this state.
+            </div>
+          )}
+        </Card>
       )}
 
       {/* ── Send back: issue picker ── */}
       {mode === "returning" && (
         <div style={{ marginTop: 22 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-            <div className="small-caps">Select issue codes</div>
+            <div className="small-caps">{job.state === "in_production" ? "Production issue codes" : "Select issue codes"}</div>
             <span style={{ fontSize: 11, color: "var(--ink-500)" }}>({selectedCodes.length} selected)</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 16 }}>
@@ -446,6 +768,60 @@ const Detail = ({ label, value }) => (
   </div>
 );
 
+const QueueStatCard = ({ label, value, accent }) => (
+  <div style={{
+    border: "1px solid var(--ink-150)",
+    borderRadius: 8,
+    padding: "10px 12px",
+    background: "var(--ink-50)",
+  }}>
+    <div style={{ fontSize: 10.5, color: "var(--ink-500)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
+      {label}
+    </div>
+    <div style={{ fontSize: 24, fontFamily: "var(--font-serif)", color: accent, lineHeight: 1 }}>{value}</div>
+  </div>
+);
+
+const MachineStatusCard = ({ machine, review, queue, running, returned }) => (
+  <div style={{
+    border: "1px solid var(--ink-150)",
+    borderRadius: 8,
+    padding: "10px 12px",
+    background: running > 0 ? "var(--s-in-prod-bg)" : "var(--ink-50)",
+  }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+      <Icon name={machine.kind === "Laser cutter" ? "laser" : "printer"} size={14} style={{ color: "var(--ink-600)" }} />
+      <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--ink-800)" }}>{machine.name.replace("LaserPro ", "")}</div>
+    </div>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <span className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)" }}>review {review}</span>
+      <span className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)" }}>queue {queue}</span>
+      <span className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)" }}>running {running}</span>
+      <span className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)" }}>returned {returned}</span>
+    </div>
+  </div>
+);
+
+const StorageCard = ({ label, value, meta, action, onAction }) => (
+  <div style={{
+    border: "1px solid var(--ink-150)",
+    borderRadius: 8,
+    padding: "12px 14px",
+    background: "var(--ink-0)",
+  }}>
+    <div className="small-caps" style={{ marginBottom: 6 }}>{label}</div>
+    <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55, marginBottom: 6 }}>{value}</div>
+    <div style={{ fontSize: 11.5, color: "var(--ink-500)", fontFamily: "var(--font-mono)", wordBreak: "break-word", marginBottom: action ? 10 : 0 }}>
+      {meta}
+    </div>
+    {action && (
+      <Button size="sm" variant="ghost" onClick={onAction}>
+        {action}
+      </Button>
+    )}
+  </div>
+);
+
 // ============================================================
 // Teacher overview
 // ============================================================
@@ -479,8 +855,21 @@ const TeacherOverview = ({ jobs }) => {
   const stuckCount = students.filter(s =>
     classJobs.some(j => (j.student_email === s.email || j.student === s.name) && j.state === "needs_fix")
   ).length;
-  const inFlightCount = classJobs.filter(j => ["submitted", "approved", "in_queue", "in_production"].includes(j.state)).length;
+  const waitingReviewCount = classJobs.filter(j => j.state === "submitted").length;
+  const inFlightCount = classJobs.filter(j => ["approved", "in_queue", "in_production"].includes(j.state)).length;
   const completedCount = classJobs.filter(j => j.state === "completed").length;
+  const recentNeedsFix = classJobs
+    .filter(j => j.state === "needs_fix")
+    .slice()
+    .sort((a, b) => jobRecencyScore_(b) - jobRecencyScore_(a))
+    .slice(0, 4);
+  const stateCounts = [...STATE_ORDER, "rejected"]
+    .map(st => ({ st, count: classJobs.filter(j => j.state === st).length }))
+    .filter(entry => entry.count > 0);
+  const machineMix = Object.values(MACHINES)
+    .map(machine => ({ machine, count: classJobs.filter(j => j.machine === machine.id).length }))
+    .filter(entry => entry.count > 0)
+    .sort((a, b) => b.count - a.count);
 
   // Most common issue code across needs_fix jobs — drives the AI nudge
   const issueCounts = {};
@@ -524,14 +913,52 @@ const TeacherOverview = ({ jobs }) => {
         )}
       </div>
 
-      {/* 3 summary cards — all values derived from real job data */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 28 }}>
+      <div className="dt-teacher-summary-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginBottom: 22 }}>
         <SummaryCard label="Needs your attention" value={String(stuckCount)} accent="var(--s-needs-fix)"
           sub="students with open revisions" />
-        <SummaryCard label="In flight" value={String(inFlightCount)} accent="var(--accent)"
-          sub="submitted, approved, or in production" />
+        <SummaryCard label="Awaiting review" value={String(waitingReviewCount)} accent="var(--s-submitted)"
+          sub="jobs still in technician review" />
+        <SummaryCard label="Workshop active" value={String(inFlightCount)} accent="var(--accent)"
+          sub="approved, queued, or on machine" />
         <SummaryCard label="Completed this term" value={String(completedCount)} accent="var(--s-completed)"
           sub="ready for coursework evidence" />
+      </div>
+
+      <div className="dt-teacher-overview-grid" style={{ display: "grid", gridTemplateColumns: "1.1fr 0.9fr", gap: 14, marginBottom: 24 }}>
+        <Card padding={18}>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Follow-up today</div>
+          {recentNeedsFix.length > 0 ? (
+            <div style={{ display: "grid", gap: 10 }}>
+              {recentNeedsFix.map(job => (
+                <TeacherFollowUpRow key={job.id} job={job} />
+              ))}
+            </div>
+          ) : (
+            <div style={{ fontSize: 13, color: "var(--ink-500)", lineHeight: 1.55 }}>
+              No students are currently waiting on teacher follow-up. The queue is moving cleanly for this class.
+            </div>
+          )}
+        </Card>
+
+        <Card padding={18}>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Class workflow pulse</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
+            {stateCounts.map(({ st, count }) => (
+              <span key={st} className={`chip ${STATE_META[st]?.cls || "submitted"}`} style={{ padding: "3px 8px" }}>
+                {count} {(STATE_META[st]?.label || st).toLowerCase()}
+              </span>
+            ))}
+          </div>
+
+          <div className="small-caps" style={{ marginBottom: 8 }}>Machine mix</div>
+          <div style={{ display: "grid", gap: 8 }}>
+            {machineMix.length > 0 ? machineMix.map(({ machine, count }) => (
+              <MeterRow key={machine.id} label={machine.name.replace("GCC LaserPro ", "")} value={count} max={Math.max(...machineMix.map(entry => entry.count), 1)} />
+            )) : (
+              <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>No machine demand recorded yet for this class.</div>
+            )}
+          </div>
+        </Card>
       </div>
 
       {/* Class grid */}
@@ -581,6 +1008,72 @@ const SummaryCard = ({ label, value, sub, accent }) => (
     </div>
     <div style={{ fontSize: 12.5, color: "var(--ink-500)", marginTop: 8 }}>{sub}</div>
   </Card>
+);
+
+const TeacherFollowUpRow = ({ job }) => {
+  const issueCodes = (Array.isArray(job.issues) ? job.issues : [])
+    .map(issue => typeof issue === "string" ? issue : issue?.code)
+    .filter(Boolean);
+  const first = String(job.student || "").split(" ")[0] || "student";
+  const email = job.student_email || jobStudentEmail_(job);
+  const subj = encodeURIComponent("DT Workshop — quick revision check-in");
+  const body = encodeURIComponent(
+    `Hi ${first},\n\nI can see your fabrication submission still needs a revision.\n\nPlease check the dashboard feedback and let me know if you want to go through the next fix together before you resubmit.\n\nBest,`
+  );
+  return (
+    <div style={{
+      display: "grid",
+      gridTemplateColumns: "1fr auto",
+      gap: 12,
+      padding: "12px 14px",
+      border: "1px solid var(--ink-150)",
+      borderRadius: 10,
+      background: "var(--ink-50)",
+      alignItems: "center",
+    }}>
+      <div style={{ minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 600, color: "var(--ink-800)" }}>{job.student}</div>
+          <span className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>{job.id}</span>
+          <StateChip state={job.state} size="sm" />
+        </div>
+        <div style={{ fontSize: 12.5, color: "var(--ink-700)", marginBottom: issueCodes.length ? 6 : 0 }}>
+          {job.title}
+        </div>
+        {issueCodes.length > 0 && (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {issueCodes.slice(0, 3).map(code => (
+              <span key={code} style={{
+                fontSize: 10.5,
+                padding: "3px 6px",
+                borderRadius: 999,
+                background: "var(--ink-100)",
+                color: "var(--ink-700)",
+                fontFamily: "var(--font-mono)",
+              }}>
+                {code}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+      <Button size="sm" variant="default" icon="message" onClick={() => window.open(`mailto:${email}?subject=${subj}&body=${body}`)}>
+        Nudge
+      </Button>
+    </div>
+  );
+};
+
+const MeterRow = ({ label, value, max }) => (
+  <div>
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 5 }}>
+      <div style={{ fontSize: 12.5, color: "var(--ink-700)" }}>{label}</div>
+      <div className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>{value}</div>
+    </div>
+    <div style={{ height: 8, background: "var(--ink-100)", borderRadius: 999, overflow: "hidden" }}>
+      <div style={{ width: `${Math.max(8, Math.round((value / Math.max(max, 1)) * 100))}%`, height: "100%", background: "var(--accent)" }} />
+    </div>
+  </div>
 );
 
 const StudentRow = ({ s, jobs, first, last }) => {

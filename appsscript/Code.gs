@@ -97,6 +97,7 @@ function currentUser() {
   var actor = actorEmail_();
   return { email: actor, role: Auth_resolveRole(actor) };
 }
+function opsContext() { return Ops_context(actorEmail_()); }
 
 // ── AI shims ─────────────────────────────────────────────────────────────────
 function ai_paraphraseIssues(input) { return AI_paraphraseIssues(input, actorEmail_()); }
@@ -287,4 +288,38 @@ function preflight() {
   }
 
   return report;
+}
+
+function Ops_context(actor) {
+  Auth_requireRole_(actor, 'technician', 'admin');
+
+  var ss = openSpreadsheet_();
+  var jobsSh = ss.getSheetByName(SHEET_NAMES.JOBS);
+  var auditSh = ss.getSheetByName(SHEET_NAMES.AUDIT);
+  var usersSh = ss.getSheetByName(SHEET_NAMES.USERS);
+  var driveFolderId = getConfig_('DRIVE_FOLDER_ID', '');
+
+  function sheetInfo_(sh) {
+    if (!sh) return null;
+    return {
+      name: sh.getName(),
+      url: ss.getUrl() + '#gid=' + sh.getSheetId(),
+      rows: Math.max(sh.getLastRow() - 1, 0),
+      headers: sh.getLastColumn(),
+    };
+  }
+
+  return {
+    actor: actor,
+    role: Auth_resolveRole(actor),
+    demoMode: isDemoMode_(),
+    storage: {
+      spreadsheetUrl: ss.getUrl(),
+      jobsSheet: sheetInfo_(jobsSh),
+      auditSheet: sheetInfo_(auditSh),
+      usersSheet: sheetInfo_(usersSh),
+      driveRootUrl: driveFolderId ? ('https://drive.google.com/drive/folders/' + driveFolderId) : '',
+      driveFolderId: driveFolderId || '',
+    },
+  };
 }

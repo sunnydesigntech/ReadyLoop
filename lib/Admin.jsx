@@ -2,13 +2,13 @@
 // Read-only in demo mode; writes go through API.* so swap-out is trivial.
 
 const AdminOverview = ({ jobs }) => {
-  const [tab, setTab] = React.useState("rules");
+  const [tab, setTab] = React.useState("ops");
   return (
     <div style={{ maxWidth: 1200, margin: "0 auto", padding: "32px 32px 80px" }}>
       <div style={{ marginBottom: 20 }}>
         <div className="small-caps" style={{ marginBottom: 6 }}>Admin</div>
         <h1 style={{ margin: 0, fontSize: 30, fontFamily: "var(--font-serif)", fontWeight: 500, letterSpacing: -0.6 }}>
-          System configuration
+          System operations
         </h1>
       </div>
       <div style={{ marginBottom: 18 }}>
@@ -17,6 +17,7 @@ const AdminOverview = ({ jobs }) => {
           onChange={setTab}
           size="sm"
           options={[
+            { value: "ops",      label: "Ops & storage",   icon: "eye" },
             { value: "rules",    label: "Year-group rules", icon: "book" },
             { value: "users",    label: "Users & roles",    icon: "user" },
             { value: "machines", label: "Machines",         icon: "settings" },
@@ -24,11 +25,157 @@ const AdminOverview = ({ jobs }) => {
           ]}
         />
       </div>
+      {tab === "ops"      && <AdminOps jobs={jobs} />}
       {tab === "rules"    && <AdminRules />}
       {tab === "users"    && <AdminUsers />}
       {tab === "machines" && <AdminMachines />}
       {tab === "audit"    && <AdminAudit />}
     </div>
+  );
+};
+
+const AdminOps = ({ jobs }) => {
+  const [ops, setOps] = React.useState(null);
+  const [users, setUsers] = React.useState([]);
+
+  React.useEffect(() => {
+    API.opsContext().then(setOps).catch(() => setOps(null));
+    API.listUsers().then(setUsers).catch(() => setUsers([]));
+  }, []);
+
+  const activeJobs = jobs.filter(j => ["submitted", "approved", "in_queue", "in_production"].includes(j.state)).length;
+  const filesLinked = jobs.filter(j => j.file_drive_id || j.file_url).length;
+  const screenshotsLinked = jobs.filter(j => j.thumbnail_drive_id || j.thumbnail_url).length;
+  const stateCounts = ["submitted", "needs_fix", "approved", "in_queue", "in_production", "completed", "rejected"]
+    .map(st => ({ st, count: jobs.filter(j => j.state === st).length }))
+    .filter(entry => entry.count > 0);
+  const machineMix = Object.values(MACHINES)
+    .map(machine => ({ machine, count: jobs.filter(j => j.machine === machine.id).length }))
+    .filter(entry => entry.count > 0)
+    .sort((a, b) => b.count - a.count);
+  const maxMachineCount = Math.max(...machineMix.map(entry => entry.count), 1);
+  const activeUsers = users.filter(u => String(u.active || "true").toLowerCase() !== "false");
+  const roleCounts = ["student", "teacher", "technician", "admin"].map(role => ({
+    role,
+    count: activeUsers.filter(u => u.role === role).length,
+  }));
+  const studentsMissingProfile = activeUsers.filter(u => u.role === "student" && (!u.year || !u.class)).length;
+
+  return (
+    <>
+      <div className="dt-admin-stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginBottom: 22 }}>
+        <AdminStatCard label="Total submissions" value={String(jobs.length)} accent="var(--accent)" sub="all jobs visible in this deployment" />
+        <AdminStatCard label="Active workflow" value={String(activeJobs)} accent="var(--s-submitted)" sub="submitted, queued, or on machine" />
+        <AdminStatCard label="Files in Drive" value={String(filesLinked)} accent="var(--s-approved)" sub="jobs linked to uploaded design files" />
+        <AdminStatCard label="Print screenshots" value={String(screenshotsLinked)} accent="var(--s-in-prod)" sub="dimension captures attached for 3D prints" />
+      </div>
+
+      <div className="dt-admin-ops-grid" style={{ display: "grid", gridTemplateColumns: "1.05fr 0.95fr", gap: 14, marginBottom: 22 }}>
+        <Card padding={18}>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Data stores</div>
+          <div style={{ display: "grid", gap: 10, marginBottom: 16 }}>
+            <AdminLinkRow
+              label="Spreadsheet"
+              value={ops?.storage?.spreadsheetUrl ? "Master workbook for jobs, audit, and users." : "Live spreadsheet link appears here in staff mode."}
+              meta={ops?.storage?.spreadsheetUrl || "Demo mode"}
+              action="Open spreadsheet"
+              href={ops?.storage?.spreadsheetUrl}
+            />
+            <AdminLinkRow
+              label="Jobs sheet"
+              value={ops?.storage?.jobsSheet ? `${ops.storage.jobsSheet.rows} rows · ${ops.storage.jobsSheet.headers} headers` : "No Jobs sheet metadata yet."}
+              meta={ops?.storage?.jobsSheet?.url || "Sheet URL unavailable in demo mode"}
+              action="Open Jobs sheet"
+              href={ops?.storage?.jobsSheet?.url}
+            />
+            <AdminLinkRow
+              label="Audit sheet"
+              value={ops?.storage?.auditSheet ? `${ops.storage.auditSheet.rows} rows · ${ops.storage.auditSheet.headers} headers` : "No Audit sheet metadata yet."}
+              meta={ops?.storage?.auditSheet?.url || "Sheet URL unavailable in demo mode"}
+              action="Open Audit sheet"
+              href={ops?.storage?.auditSheet?.url}
+            />
+            <AdminLinkRow
+              label="Users sheet"
+              value={ops?.storage?.usersSheet ? `${ops.storage.usersSheet.rows} rows · ${ops.storage.usersSheet.headers} headers` : "No Users sheet metadata yet."}
+              meta={ops?.storage?.usersSheet?.url || "Sheet URL unavailable in demo mode"}
+              action="Open Users sheet"
+              href={ops?.storage?.usersSheet?.url}
+            />
+            <AdminLinkRow
+              label="Uploads folder"
+              value={ops?.storage?.driveRootUrl ? "Student files and screenshots are stored in Google Drive." : "Drive root link appears here in live staff mode."}
+              meta={ops?.storage?.driveFolderId || "Drive folder id unavailable in demo mode"}
+              action="Open uploads folder"
+              href={ops?.storage?.driveRootUrl}
+            />
+          </div>
+          <div style={{ fontSize: 12, color: "var(--ink-500)", lineHeight: 1.55 }}>
+            {ops?.storage?.jobsSheet?.url
+              ? "Live staff mode is active: the buttons above jump directly into the underlying Google Sheets workbook and Drive folder."
+              : "Demo mode is active: the operator layout is populated with seeded records, while direct storage links stay disabled."}
+          </div>
+        </Card>
+
+        <Card padding={18}>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Workflow distribution</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 18 }}>
+            {stateCounts.map(({ st, count }) => (
+              <span key={st} className={`chip ${STATE_META[st]?.cls || "submitted"}`}>
+                {count} {(STATE_META[st]?.label || st).toLowerCase()}
+              </span>
+            ))}
+          </div>
+
+          <div className="small-caps" style={{ marginBottom: 8 }}>Machine demand</div>
+          <div style={{ display: "grid", gap: 8 }}>
+            {machineMix.length > 0 ? machineMix.map(({ machine, count }) => (
+              <AdminMeterRow
+                key={machine.id}
+                label={machine.name.replace("GCC LaserPro ", "")}
+                value={count}
+                max={maxMachineCount}
+              />
+            )) : (
+              <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>No jobs yet.</div>
+            )}
+          </div>
+        </Card>
+      </div>
+
+      <div className="dt-admin-ops-grid" style={{ display: "grid", gridTemplateColumns: "1.05fr 0.95fr", gap: 14 }}>
+        <Card padding={18}>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Provisioning</div>
+          <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>
+            {roleCounts.map(entry => (
+              <AdminCountRow key={entry.role} label={entry.role} value={entry.count} />
+            ))}
+          </div>
+          <div style={{
+            padding: "10px 12px",
+            border: "1px solid var(--ink-150)",
+            borderRadius: 8,
+            background: studentsMissingProfile > 0 ? "var(--s-needs-fix-bg)" : "var(--ink-50)",
+            fontSize: 12.5,
+            color: studentsMissingProfile > 0 ? "var(--s-needs-fix)" : "var(--ink-600)",
+          }}>
+            {studentsMissingProfile > 0
+              ? `${studentsMissingProfile} student account(s) are missing year or class. Those students will be rejected when they try to submit.`
+              : "All active student accounts shown here have year and class information, so teacher scoping and submission validation will work cleanly."}
+          </div>
+        </Card>
+
+        <Card padding={18}>
+          <div className="small-caps" style={{ marginBottom: 10 }}>System path</div>
+          <div style={{ display: "grid", gap: 10 }}>
+            <AdminFlowStep num="01" title="Student submits" body="Working file and form data enter the dashboard. 3D prints also require a dimension screenshot." />
+            <AdminFlowStep num="02" title="Files go to Drive" body="Attachments are stored in the configured Google Drive folder, grouped for workshop operations." />
+            <AdminFlowStep num="03" title="Metadata goes to Jobs" body="Submission data, state, reviewer notes, queue position, and Drive ids are written to the Jobs sheet." />
+            <AdminFlowStep num="04" title="History goes to Audit" body="Every state change, issue assignment, note update, and AI call is written to the Audit sheet." />
+          </div>
+        </Card>
+      </div>
+    </>
   );
 };
 
@@ -165,5 +312,87 @@ const AdminAudit = () => {
     </Card>
   );
 };
+
+const AdminStatCard = ({ label, value, accent, sub }) => (
+  <Card>
+    <div style={{ fontSize: 11, fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--ink-500)", marginBottom: 6 }}>
+      {label}
+    </div>
+    <div style={{ fontSize: 40, fontFamily: "var(--font-serif)", fontWeight: 500, letterSpacing: -1, color: accent, lineHeight: 1 }}>
+      {value}
+    </div>
+    <div style={{ fontSize: 12.5, color: "var(--ink-500)", marginTop: 8 }}>{sub}</div>
+  </Card>
+);
+
+const AdminLinkRow = ({ label, value, meta, action, href }) => (
+  <div style={{
+    border: "1px solid var(--ink-150)",
+    borderRadius: 10,
+    padding: "12px 14px",
+    background: "var(--ink-50)",
+  }}>
+    <div className="small-caps" style={{ marginBottom: 6 }}>{label}</div>
+    <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55, marginBottom: 6 }}>{value}</div>
+    <div style={{ fontSize: 11.5, color: "var(--ink-500)", fontFamily: "var(--font-mono)", wordBreak: "break-word", marginBottom: action ? 10 : 0 }}>
+      {meta}
+    </div>
+    {action && (
+      <Button size="sm" variant="ghost" onClick={() => href && window.open(href, "_blank")} disabled={!href}>
+        {action}
+      </Button>
+    )}
+  </div>
+);
+
+const AdminCountRow = ({ label, value }) => (
+  <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
+    <div style={{ fontSize: 12.5, color: "var(--ink-700)", textTransform: "capitalize" }}>{label}</div>
+    <div className="mono" style={{ fontSize: 12, color: "var(--ink-500)" }}>{value}</div>
+  </div>
+);
+
+const AdminMeterRow = ({ label, value, max }) => (
+  <div>
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 5 }}>
+      <div style={{ fontSize: 12.5, color: "var(--ink-700)" }}>{label}</div>
+      <div className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>{value}</div>
+    </div>
+    <div style={{ height: 8, background: "var(--ink-100)", borderRadius: 999, overflow: "hidden" }}>
+      <div style={{ width: `${Math.max(8, Math.round((value / Math.max(max, 1)) * 100))}%`, height: "100%", background: "var(--accent)" }} />
+    </div>
+  </div>
+);
+
+const AdminFlowStep = ({ num, title, body }) => (
+  <div style={{
+    display: "grid",
+    gridTemplateColumns: "44px 1fr",
+    gap: 12,
+    padding: "12px 14px",
+    border: "1px solid var(--ink-150)",
+    borderRadius: 10,
+    background: "var(--ink-50)",
+  }}>
+    <div style={{
+      width: 30,
+      height: 30,
+      borderRadius: "50%",
+      background: "var(--accent-soft)",
+      color: "var(--accent-ink)",
+      display: "grid",
+      placeItems: "center",
+      fontSize: 11,
+      fontFamily: "var(--font-mono)",
+      fontWeight: 600,
+    }}>
+      {num}
+    </div>
+    <div>
+      <div style={{ fontSize: 13.5, fontWeight: 600, color: "var(--ink-800)", marginBottom: 4 }}>{title}</div>
+      <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55 }}>{body}</div>
+    </div>
+  </div>
+);
 
 Object.assign(window, { AdminOverview });

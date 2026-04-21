@@ -15,7 +15,43 @@
 
   // Local store (only used by the in-memory backend)
   let store = IN_BROWSER && window.DEMO_JOBS ? window.DEMO_JOBS.slice().map(normalizeJob) : [];
-  let nextIdCounter = 2051;
+  let nextIdCounter = store.reduce((max, job) => {
+    const n = parseInt(String(job.id || "").replace(/^J-/, ""), 10);
+    return Number.isFinite(n) ? Math.max(max, n + 1) : max;
+  }, 2051);
+
+  const DEMO_AUDIT = [
+    { ts: "2026-04-18T08:42:00.000Z", actor_email: "ms.tan@vsa.edu", job_id: "J-2052", action: "job_created", meta_json: { title: "Robotics competition mount" } },
+    { ts: "2026-04-18T09:10:00.000Z", actor_email: "mr.okafor@vsa.edu", job_id: "J-2055", action: "issues_set", meta_json: { issues: ["LC_PIXEL_LAYER_FOUND", "LC_OPEN_PATHS"] } },
+    { ts: "2026-04-18T09:14:00.000Z", actor_email: "mr.okafor@vsa.edu", job_id: "J-2055", action: "state_change", before_json: { state: "submitted" }, after_json: { state: "needs_fix" }, meta_json: { reason: "Raster layer and open outer path." } },
+    { ts: "2026-04-18T10:06:00.000Z", actor_email: "maya.iqbal@vsa.edu", job_id: "J-2054", action: "job_created", meta_json: { title: "Desk organiser front panel" } },
+    { ts: "2026-04-18T10:11:00.000Z", actor_email: "system", job_id: "J-2054", action: "file_upload", meta_json: { name: "desk-organiser-panel.af", driveId: "demo-drive-2054" } },
+    { ts: "2026-04-18T10:38:00.000Z", actor_email: "ms.tan@vsa.edu", job_id: "J-2048", action: "state_change", before_json: { state: "in_queue" }, after_json: { state: "in_production" }, meta_json: { reason: "Loaded onto Spirit LS Pro." } },
+    { ts: "2026-04-18T11:02:00.000Z", actor_email: "system", job_id: "J-2043", action: "ai_call", meta_json: { promptId: "paraphrase_issues", promptVersion: "2.0", model: "pre-authored-v2", refused: false } },
+  ];
+
+  const DEMO_USERS = [
+    { email: "maya.iqbal@vsa.edu", display_name: "Maya Iqbal", role: "student", year: "Y9", class: "9D-DT" },
+    { email: "ethan.lau@vsa.edu", display_name: "Ethan Lau", role: "student", year: "Y9", class: "9D-DT" },
+    { email: "grace.liu@vsa.edu", display_name: "Grace Liu", role: "student", year: "Y9", class: "9D-DT" },
+    { email: "alia.chen@vsa.edu", display_name: "Alia Chen", role: "student", year: "Y9", class: "9D-DT" },
+    { email: "noah.park@vsa.edu", display_name: "Noah Park", role: "student", year: "Y9", class: "9D-DT" },
+    { email: "jordan.mwangi@vsa.edu", display_name: "Jordan Mwangi", role: "student", year: "Y10", class: "10A-DT" },
+    { email: "zoe.nakamura@vsa.edu", display_name: "Zoe Nakamura", role: "student", year: "Y10", class: "10A-DT" },
+    { email: "priya.shah@vsa.edu", display_name: "Priya Shah", role: "student", year: "Y11", class: "11B-DT" },
+    { email: "soren.andersen@vsa.edu", display_name: "Soren Andersen", role: "student", year: "Y11", class: "11B-DT" },
+    { email: "omar.aziz@vsa.edu", display_name: "Omar Aziz", role: "student", year: "Y11", class: "11B-DT" },
+    { email: "theo.lind@vsa.edu", display_name: "Theo Lind", role: "student", year: "Y12", class: "12-DT" },
+    { email: "hannah.kovacs@vsa.edu", display_name: "Hannah Kovacs", role: "student", year: "Y8", class: "8C-DT" },
+    { email: "mila.costa@vsa.edu", display_name: "Mila Costa", role: "student", year: "Y8", class: "8C-DT" },
+    { email: "luca.ferreira@vsa.edu", display_name: "Luca Ferreira", role: "student", year: "Y6", class: "6A-DT" },
+    { email: "mr.okafor@vsa.edu", display_name: "Mr Okafor", role: "technician" },
+    { email: "ms.tan@vsa.edu", display_name: "Ms Tan", role: "technician" },
+    { email: "ms.ng@vsa.edu", display_name: "Ms Ng", role: "teacher", class: "9D-DT" },
+    { email: "mr.chan@vsa.edu", display_name: "Mr Chan", role: "teacher", class: "10A-DT" },
+    { email: "ms.ellis@vsa.edu", display_name: "Ms Ellis", role: "teacher", class: "11B-DT" },
+    { email: "wcchun@vsa.edu", display_name: "WC Chun", role: "admin" },
+  ];
 
   // Runtime flags
   let DEMO_MODE = IN_BROWSER && window.__DT_DEMO_MODE === true;
@@ -117,14 +153,24 @@
       if (DEMO_MODE) return Promise.resolve({ driveId: "demo-id", name, demo: true });
       return Promise.resolve({ driveId: `local-${Date.now()}`, name });
     },
-    listAudit: () => Promise.resolve(window.Audit?.read() || []),
-    listUsers: () => Promise.resolve([
-      { email: "maya.iqbal@vsa.edu", name: "Maya Iqbal", role: "student", year: "Y9", class: "9D-DT" },
-      { email: "jordan.mwangi@vsa.edu", name: "Jordan Mwangi", role: "student", year: "Y10", class: "10A-DT" },
-      { email: "okafor@vsa.edu", name: "Mr Okafor", role: "technician" },
-      { email: "tan@vsa.edu", name: "Ms Tan", role: "technician" },
-      { email: "wcchun@vsa.edu", name: "WC Chun", role: "admin" },
-    ]),
+    listAudit: () => {
+      const local = window.Audit?.read() || [];
+      return Promise.resolve(local.length ? local : DEMO_AUDIT);
+    },
+    listUsers: () => Promise.resolve(DEMO_USERS),
+    opsContext: () => Promise.resolve({
+      actor: window.__DT_ACTOR || "anonymous@public",
+      role: window.__DT_ROLE || "technician",
+      demoMode: true,
+      storage: {
+        spreadsheetUrl: null,
+        jobsSheet: { name: "Jobs", url: null, rows: store.length, headers: 23 },
+        auditSheet: { name: "Audit", url: null, rows: DEMO_AUDIT.length, headers: 7 },
+        usersSheet: { name: "Users", url: null, rows: DEMO_USERS.length, headers: 6 },
+        driveRootUrl: null,
+        driveFolderId: null,
+      },
+    }),
   };
 
   // ── apps-script implementation ──
@@ -137,8 +183,8 @@
     });
   }
   const as = {
-    listJobs: () => gsr("listJobs").then(jobs => (jobs || []).map(normalizeJob)),
-    getJob: (id) => gsr("getJob", id).then(normalizeJob),
+    listJobs: () => DEMO_MODE ? mem.listJobs() : gsr("listJobs").then(jobs => (jobs || []).map(normalizeJob)),
+    getJob: (id) => DEMO_MODE ? mem.getJob(id) : gsr("getJob", id).then(normalizeJob),
     createJob: (payload) => DEMO_MODE ? mem.createJob(payload) : gsr("createJob", payload).then(normalizeJob),
     updateJobState: (id, to, reason, actor) => DEMO_MODE
       ? mem.updateJobState(id, to, reason, actor)
@@ -146,8 +192,9 @@
     setIssues: (id, issues, actor) => DEMO_MODE ? mem.setIssues(id, issues, actor) : gsr("setIssues", id, issues, actor),
     setNote: (id, note, actor) => DEMO_MODE ? mem.setNote(id, note, actor) : gsr("setNote", id, note, actor),
     uploadFile: (base64, name) => DEMO_MODE ? mem.uploadFile(base64, name) : gsr("uploadFile", base64, name),
-    listAudit: () => gsr("listAudit"),
-    listUsers: () => gsr("listUsers"),
+    listAudit: () => DEMO_MODE ? mem.listAudit() : gsr("listAudit"),
+    listUsers: () => DEMO_MODE ? mem.listUsers() : gsr("listUsers"),
+    opsContext: () => DEMO_MODE ? mem.opsContext() : gsr("opsContext"),
   };
 
   function pick() { return BACKEND === "apps-script" ? as : mem; }
@@ -163,6 +210,7 @@
     uploadFile:     (...a) => pick().uploadFile(...a),
     listAudit:      (...a) => pick().listAudit(...a),
     listUsers:      (...a) => pick().listUsers(...a),
+    opsContext:     (...a) => pick().opsContext(...a),
   };
 
   if (IN_BROWSER) window.API = API;

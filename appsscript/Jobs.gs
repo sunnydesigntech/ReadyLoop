@@ -12,6 +12,34 @@ function rowToJob_(row) {
   return job;
 }
 
+function colToA1_(n) {
+  var s = '';
+  while (n > 0) {
+    var m = (n - 1) % 26;
+    s = String.fromCharCode(65 + m) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+function Jobs_attachOpsMeta_(job, rowIdx, sh, role) {
+  if (role !== 'technician' && role !== 'admin') return job;
+
+  var ss = sh.getParent();
+  var sheetUrl = ss.getUrl() + '#gid=' + sh.getSheetId();
+  var lastColA1 = colToA1_(JOB_COLS.length);
+  var driveFolderId = getConfig_('DRIVE_FOLDER_ID', '');
+
+  return Object.assign({}, job, {
+    row_number: rowIdx,
+    sheet_name: sh.getName(),
+    spreadsheet_url: ss.getUrl(),
+    sheet_url: sheetUrl,
+    sheet_row_url: sheetUrl + '&range=A' + rowIdx + ':' + lastColA1 + rowIdx,
+    drive_root_url: driveFolderId ? ('https://drive.google.com/drive/folders/' + driveFolderId) : '',
+  });
+}
+
 function jobToRow_(job) {
   return JOB_COLS.map(function (c) {
     if (c === 'issues_json') return JSON.stringify(job.issues || []);
@@ -44,7 +72,9 @@ function Jobs_list(actor) {
   var lastRow = sh.getLastRow();
   if (lastRow < 2) return [];
   var values = sh.getRange(2, 1, lastRow - 1, JOB_COLS.length).getValues();
-  var all = values.map(rowToJob_);
+  var all = values.map(function (row, idx) {
+    return Jobs_attachOpsMeta_(rowToJob_(row), idx + 2, sh, role);
+  });
 
   if (role === 'student') {
     // Students see only their own submissions.
@@ -209,7 +239,7 @@ function Jobs_setIssues(id, issues, actor) {
   var col = JOB_COLS.indexOf('issues_json') + 1;
   sh.getRange(rowIdx, col).setValue(JSON.stringify(issues || []));
   Audit_append({ action: 'issues_set', jobId: id, actor: actor, meta: { issues: issues } }, actor);
-  return Jobs_get(id);
+  return Jobs_get(id, actor);
 }
 
 function Jobs_setNote(id, note, actor) {
@@ -221,5 +251,5 @@ function Jobs_setNote(id, note, actor) {
   var col = JOB_COLS.indexOf('note') + 1;
   sh.getRange(rowIdx, col).setValue(note || '');
   Audit_append({ action: 'note_set', jobId: id, meta: { chars: (note || '').length } }, actor);
-  return Jobs_get(id);
+  return Jobs_get(id, actor);
 }

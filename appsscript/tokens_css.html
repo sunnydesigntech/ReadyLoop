@@ -181,6 +181,31 @@ input, textarea, select { font-family: inherit; }
   grid-template-columns: 1.3fr 1fr;
   gap: 24px;
 }
+.dt-tech-detail-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 18px;
+}
+.dt-teacher-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.dt-teacher-overview-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 14px;
+}
+.dt-admin-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.dt-admin-ops-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 14px;
+}
 
 @media (max-width: 640px) {
   .dt-form-grid    { grid-template-columns: 1fr; gap: 0; }
@@ -188,7 +213,12 @@ input, textarea, select { font-family: inherit; }
   .dt-student-hero-grid,
   .dt-student-guide-grid,
   .dt-student-main-grid,
-  .dt-student-story-grid {
+  .dt-student-story-grid,
+  .dt-tech-detail-grid,
+  .dt-teacher-summary-grid,
+  .dt-teacher-overview-grid,
+  .dt-admin-stats-grid,
+  .dt-admin-ops-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -229,6 +259,15 @@ input, textarea, select { font-family: inherit; }
   .dt-student-main-grid {
     grid-template-columns: 1fr !important;
   }
+  .dt-tech-detail-grid,
+  .dt-teacher-overview-grid,
+  .dt-admin-ops-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .dt-teacher-summary-grid,
+  .dt-admin-stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
   .dt-student-story-grid {
     grid-template-columns: repeat(2, 1fr) !important;
   }
@@ -255,6 +294,10 @@ input, textarea, select { font-family: inherit; }
   }
   /* Admin machine cards: 2-col → 1-col */
   .dt-admin-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .dt-teacher-summary-grid,
+  .dt-admin-stats-grid {
     grid-template-columns: 1fr !important;
   }
   /* Reduce page horizontal padding on phone */
