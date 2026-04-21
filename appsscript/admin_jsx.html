@@ -135,20 +135,28 @@ const AdminAudit = () => {
             )}
             {entries.map((e, i) => (
               <tr key={i} style={{ borderBottom: "1px solid var(--ink-100)" }}>
-                <td style={{ padding: "8px 10px", fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-600)" }}>{e.ts.replace("T", " ").slice(0, 19)}</td>
-                <td style={{ padding: "8px 10px", fontSize: 11.5 }}>{e.actor}</td>
-                <td style={{ padding: "8px 10px", fontFamily: "var(--font-mono)", fontSize: 11 }}>{e.jobId || "—"}</td>
+                <td style={{ padding: "8px 10px", fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-600)" }}>{String(e.ts || "").replace("T", " ").slice(0, 19)}</td>
+                <td style={{ padding: "8px 10px", fontSize: 11.5 }}>{e.actor_email || e.actor || "—"}</td>
+                <td style={{ padding: "8px 10px", fontFamily: "var(--font-mono)", fontSize: 11 }}>{e.job_id || e.jobId || "—"}</td>
                 <td style={{ padding: "8px 10px" }}>
                   <span className={`chip`} style={{
                     background: e.action === "ai_call" ? "var(--ai-bg)" : "var(--ink-100)",
                     color:      e.action === "ai_call" ? "var(--ai-ink)" : "var(--ink-700)",
-                  }}>{e.action}</span>
+                  }}>{e.action || "—"}</span>
                 </td>
                 <td style={{ padding: "8px 10px", fontSize: 11.5, color: "var(--ink-600)" }}>
-                  {e.before && e.after && `${e.before.state} → ${e.after.state}`}
-                  {e.meta?.reason && ` · ${e.meta.reason}`}
-                  {e.meta?.promptId && ` · ${e.meta.promptId} v${e.meta.promptVersion} · ${e.meta.model}`}
-                  {e.meta?.refused && <span style={{ color: "var(--s-rejected)" }}> · refused</span>}
+                  {(() => {
+                    const before = e.before_json || e.before;
+                    const after  = e.after_json  || e.after;
+                    const meta   = e.meta_json   || e.meta;
+                    return <>
+                      {before && after && typeof before === "object" && typeof after === "object" && before.state && after.state
+                        ? `${before.state} → ${after.state}` : null}
+                      {meta?.reason && ` · ${meta.reason}`}
+                      {meta?.promptId && ` · ${meta.promptId} v${meta.promptVersion} · ${meta.model}`}
+                      {meta?.refused && <span style={{ color: "var(--s-rejected)" }}> · refused</span>}
+                    </>;
+                  })()}
                 </td>
               </tr>
             ))}

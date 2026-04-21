@@ -78,20 +78,52 @@ function Jobs_get(id, actor) {
 }
 
 function Jobs_create(payload, actor) {
+  // ── Auth guard ───────────────────────────────────────────────────────────
   if (!actor || actor === 'anonymous@public') {
     throw new Error('You must be signed in to submit a job.');
   }
+
+  // ── Server-side required-field validation ────────────────────────────────
+  // Never trust the client to enforce these; re-validate here so the sheet
+  // can never receive a structurally invalid row.
+  if (!payload || !String(payload.title || '').trim()) {
+    throw new Error('Validation: title is required.');
+  }
+  if (!payload.machine) {
+    throw new Error('Validation: machine is required.');
+  }
+  if (!String(payload.material || '').trim()) {
+    throw new Error('Validation: material is required.');
+  }
+  if (!payload.file_drive_id) {
+    throw new Error('Validation: a design file must be uploaded before submitting.');
+  }
+  if (payload.pathway === 'special' && !String(payload.teacher_email || '').trim()) {
+    throw new Error('Validation: teacher_email is required for special-pathway requests.');
+  }
+  // Machine IDs that start with 'printer_' are 3D printers (see MACHINES in data.jsx)
+  if (String(payload.machine).indexOf('printer_') === 0 && !payload.thumbnail_drive_id) {
+    throw new Error('Validation: a dimension screenshot (thumbnail_drive_id) is required for 3D print jobs.');
+  }
+
+  // ── Identity resolution ──────────────────────────────────────────────────
+  // Never trust client-sent student_name / year / class.  Resolve from the
+  // Users sheet so teacher filtering (class scoping) is always authoritative.
+  var user = Auth_findUser_(actor);
+  var resolvedName  = user ? (user.display_name || '') : '';
+  var resolvedYear  = user ? (user.year          || '') : '';
+  var resolvedClass = user ? (user['class']       || '') : '';  // 'class' is a reserved word
+
   var sh = getSheet_(SHEET_NAMES.JOBS);
   var id = 'J-' + (sh.getLastRow() + 1000);
   var now = new Date().toISOString();
-  var job = Object.assign({
-    id: id,
-    state: 'submitted',
-    issues: [],
-    note: '',
-    submitted_at: now,
-    updated_at: now,
-  }, payload);
+  var job = Object.assign(
+    { id: id, state: 'submitted', issues: [], note: '', submitted_at: now, updated_at: now },
+    payload,
+    // These three fields always win — client values are silently discarded.
+    { student_email: actor, student_name: resolvedName, year: resolvedYear, class: resolvedClass }
+  );
+
   sh.appendRow(jobToRow_(job));
   Audit_append({ action: 'job_created', jobId: id, after: { state: 'submitted' }, meta: { title: job.title } }, actor);
   Mail_notifyStateChange(job, null, 'submitted');

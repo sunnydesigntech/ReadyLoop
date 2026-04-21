@@ -59,9 +59,8 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
         file_drive_id: driveId || null,
         file_url: driveUrl || null,
         thumbnail_drive_id: thumbDriveId || null,
-        year,
-        student_name: window.__DT_ACTOR_NAME || null,
-        student_email: window.__DT_ACTOR || null,
+        // student_email / student_name / year / class are resolved server-side
+        // from the authenticated actor's Users sheet row — never sent by the client.
       };
       API.createJob(payload)
         .then(() => { setSubmitting(false); onSubmit(); })

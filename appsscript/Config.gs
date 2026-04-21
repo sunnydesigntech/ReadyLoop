@@ -11,6 +11,8 @@ var SHEET_NAMES = {
 };
 
 // Column order in the Jobs sheet. Must match row layout exactly.
+// IMPORTANT: only append new columns at the end — inserting mid-list
+// shifts every cell in every existing row and corrupts live data.
 var JOB_COLS = [
   'id',
   'student_email',
@@ -32,6 +34,10 @@ var JOB_COLS = [
   'progress',
   'due_back',
   'updated_at',
+  // v44 additions — appended so existing rows keep working (empty string for old rows)
+  'brief',          // student's design brief / intention
+  'teacher_email',  // required for pathway === 'special'
+  'file_url',       // public Drive URL shown as a hyperlink
 ];
 
 var AUDIT_COLS = ['ts', 'actor_email', 'job_id', 'action', 'before_json', 'after_json', 'meta_json'];
