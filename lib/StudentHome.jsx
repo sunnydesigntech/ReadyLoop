@@ -94,6 +94,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
   const [showProgressDetails, setShowProgressDetails] = React.useState(false);
   const [showDeepStudy, setShowDeepStudy] = React.useState(false);
   const [showCoachPrep, setShowCoachPrep] = React.useState(false);
+  const [showSupportRoutes, setShowSupportRoutes] = React.useState(false);
   const startRef = React.useRef(null);
   const studioRef = React.useRef(null);
   const mistakesRef = React.useRef(null);
@@ -256,10 +257,13 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
     ? commonMistakes.slice(0, compact ? 4 : 6)
     : commonMistakes.slice(0, compact ? 1 : 2);
   const compactDimensions = (learningProfile.dimensions || []).slice(0, compact ? 2 : 3);
-  const previewPathways = showDeepStudy ? studyPathways : studyPathways.slice(0, compact ? 2 : 3);
+  const previewPathways = showDeepStudy ? studyPathways : studyPathways.slice(0, compact ? 1 : 2);
   const startHereCards = [
     {
       id: "foundations",
+      icon: foundationsPath?.icon || "book",
+      lane: "project",
+      eyebrow: "Design communication",
       title: "Learn DT foundations",
       body: "Start with design communication, file readiness, and the difference between CAD thinking and machine-ready work.",
       points: foundationsPath?.whatYouWillLearn?.slice(0, 2) || [
@@ -271,6 +275,9 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
     },
     {
       id: "laser",
+      icon: laserPath?.icon || "laser",
+      lane: "project",
+      eyebrow: "Laser pathway",
       title: "Learn laser cutting",
       body: "Practise vector logic, cut vs engrave choices, and laser-specific file hygiene before you upload.",
       points: laserPath?.whatYouWillLearn?.slice(0, 2) || [
@@ -282,6 +289,9 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
     },
     {
       id: "print",
+      icon: printPath?.icon || "printer",
+      lane: "project",
+      eyebrow: "3D print pathway",
       title: "Learn 3D printing",
       body: "Study printability, scale proof, supports, and wall thickness before you trust the model on screen.",
       points: printPath?.whatYouWillLearn?.slice(0, 2) || [
@@ -293,6 +303,9 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
     },
     {
       id: "coach",
+      icon: "check",
+      lane: "support",
+      eyebrow: "Submission support",
       title: "Check before submission",
       body: "Run a guided mini-check before you upload, so the workshop catches fewer preventable issues later.",
       points: [
@@ -307,6 +320,9 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
     },
     {
       id: "revision",
+      icon: "warn",
+      lane: "support",
+      eyebrow: "Revision support",
       title: "Fix and improve returned work",
       body: needsFix[0]
         ? "You already have a live coaching loop. Open it and work through one issue at a time."
@@ -325,6 +341,9 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
     },
     {
       id: "progress",
+      icon: "history",
+      lane: "support",
+      eyebrow: "Learning evidence",
       title: "Track your learning progress",
       body: "See which DT ideas are just surfacing, which ones you are practising, and which ones now show real evidence.",
       points: [
@@ -338,6 +357,8 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
       },
     },
   ];
+  const primaryPathCards = startHereCards.filter(card => card.lane === "project");
+  const supportPathCards = startHereCards.filter(card => card.lane === "support");
   const submissionPrepCards = [
     {
       key: "laser",
@@ -390,6 +411,41 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
       ? `Next likely review target: ${recommendedFocus.title}`
       : "The next focus will appear once enough real evidence exists.",
   ].filter(Boolean);
+  const journeySteps = [
+    {
+      label: "Understand",
+      body: myJobs.length === 0
+        ? "Start with the DT idea before you start worrying about upload rules."
+        : (spotlightConcept?.title || "Choose one concept to strengthen"),
+      active: !myJobs.length && !needsFix.length && !active.length,
+    },
+    {
+      label: "Check",
+      body: "Run one calm self-check so the machine logic makes sense before review starts.",
+      active: !needsFix.length && showCoachPrep,
+    },
+    {
+      label: "Submit",
+      body: active.length > 0
+        ? `${active.length} live workflow step${active.length === 1 ? "" : "s"} in motion.`
+        : "Upload only when the reasoning feels clear in your own words.",
+      active: active.length > 0 && needsFix.length === 0,
+    },
+    {
+      label: "Improve",
+      body: needsFix.length > 0
+        ? `${needsFix.length} revision loop${needsFix.length === 1 ? "" : "s"} open right now.`
+        : "Turn common mistakes into reusable workshop habits.",
+      active: needsFix.length > 0,
+    },
+    {
+      label: "Reflect",
+      body: latestReflection
+        ? `Latest note: ${latestReflection.conceptLearned || latestReflection.whatChanged || "Reflection saved."}`
+        : "Save what changed so the next submission starts stronger.",
+      active: !needsFix.length && !!latestReflection,
+    },
+  ];
 
   React.useEffect(() => {
     if (studyPathways.length === 0) return;
@@ -466,29 +522,12 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
           </div>
         </Card>
 
-        <Card padding={22} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-          <div>
-            <div className="small-caps" style={{ marginBottom: 8 }}>Learning snapshot</div>
-            <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 12 }}>
-              Scan this first, then move down into the guided sections.
-            </div>
-            <div style={{ display: "grid", gap: 10 }}>
-              {heroSnapshot.map(item => (
-                <ChecklistRow key={item.label} label={item.label} value={item.value} />
-              ))}
-            </div>
-          </div>
-          <div style={{
-            marginTop: 18,
-            paddingTop: 14,
-            borderTop: "1px solid var(--ink-100)",
-            fontSize: 12.5,
-            color: "var(--ink-500)",
-            lineHeight: 1.6,
-          }}>
-            Special requests are still possible, but they need a sponsoring teacher because teachers and technicians remain the human decision-makers.
-          </div>
-        </Card>
+        <StudioJourneyCard
+          steps={journeySteps}
+          snapshot={heroSnapshot}
+          nextStep={primaryQuickStart}
+          boundedNote="Teachers and technicians still decide what gets approved, queued, and produced."
+        />
       </div>
 
       <AIExplainer label="how support stays bounded" style={{ marginBottom: 28 }}>
@@ -505,7 +544,54 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
         <SectionLead
           step="1"
           title="Start here"
-          intro="Begin with one clear next step, then choose a study direction only if you want more. The page should guide you before it asks you to decide."
+          intro="Start with the calmest possible entry. Learn one idea first, then open deeper detail only when you need it."
+        />
+        <Card padding={18} style={{ background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
+          <div className="small-caps" style={{ marginBottom: 8 }}>Choose a pathway, not a dashboard mode</div>
+          <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14 }}>
+            Pick the kind of project you are making first. Support routes stay tucked away until you need them, so the page does not shout everything at once.
+          </div>
+          <div className="dt-studio-path-grid" style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+            gap: 14,
+          }}>
+            {primaryPathCards.map(card => (
+              <StartPathCard key={card.id} card={card} />
+            ))}
+          </div>
+          <div style={{ marginTop: 14 }}>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={showSupportRoutes ? "chevron-down" : "chevron-right"}
+              onClick={() => setShowSupportRoutes(!showSupportRoutes)}
+            >
+              {showSupportRoutes ? "Hide support routes" : "Open support routes"}
+            </Button>
+          </div>
+          {showSupportRoutes && (
+            <div style={{ marginTop: 14 }}>
+              <div className="small-caps" style={{ marginBottom: 8 }}>Support routes</div>
+              <div className="dt-studio-support-grid" style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: 12,
+              }}>
+                {supportPathCards.map(card => (
+                  <SecondaryActionCard key={card.id} card={card} />
+                ))}
+              </div>
+            </div>
+          )}
+        </Card>
+      </div>
+
+      <div style={{ marginBottom: 30 }}>
+        <SectionLead
+          step="2"
+          title="My next step"
+          intro="This block narrows the page down to the single most helpful move right now, plus one or two optional follow-ups."
         />
         {primaryQuickStart && (
           <div style={{ marginBottom: 16 }}>
@@ -514,8 +600,8 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
         )}
         {secondaryQuickStarts.length > 0 && (
           <div style={{ marginBottom: 16 }}>
-            <div className="small-caps" style={{ marginBottom: 10 }}>Also useful now</div>
-            <div className="dt-learning-progress-grid" style={{
+            <div className="small-caps" style={{ marginBottom: 10 }}>Only if useful right now</div>
+            <div className="dt-studio-support-grid" style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
               gap: 12,
@@ -526,26 +612,11 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
             </div>
           </div>
         )}
-        <Card padding={18} style={{ background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
-          <div className="small-caps" style={{ marginBottom: 8 }}>What do you want to learn today?</div>
-          <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14 }}>
-            These are study routes, not dashboard modes. Pick one route and move down the page calmly.
-          </div>
-          <div className="dt-learning-focus-grid" style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-            gap: 12,
-          }}>
-            {startHereCards.map(card => (
-              <StartPathCard key={card.id} card={card} />
-            ))}
-          </div>
-        </Card>
       </div>
 
       <div ref={studioRef} style={{ marginBottom: 30 }}>
         <SectionLead
-          step="2"
+          step="3"
           title="Study studio"
           intro="Study one pathway at a time. Each pathway is organised as short DT chapters so you can learn the idea, why it matters, and how to check it yourself."
           action={(
@@ -734,7 +805,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
 
       <div ref={mistakesRef} style={{ marginBottom: 30 }}>
         <SectionLead
-          step="3"
+          step="4"
           title="Common mistakes gallery"
           intro="Use these as mini DT lessons. Each one shows what students often do, why it fails, which concept sits behind it, and how to catch it earlier next time."
           action={commonMistakes.length > visibleMistakes.length ? (
@@ -773,7 +844,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
 
       <div ref={submissionPrepRef} style={{ marginBottom: 30 }}>
         <SectionLead
-          step="4"
+          step="5"
           title="Check before submission"
           intro="Submission is a checkpoint after learning, not the start of the learning journey. Open one self-check first, then upload when the reasoning makes sense to you."
           action={(
@@ -812,7 +883,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
 
       <div ref={progressRef}>
       <SectionLead
-        step="5"
+        step="6"
         title="My learning progress"
         intro="Start with the summary. Open the deeper evidence view only when you want to inspect the record behind the progress labels."
         action={(
@@ -1259,6 +1330,80 @@ const BulletList = ({ items, color = "var(--ink-700)", fontSize = 13.5 }) => (
   </ul>
 );
 
+const StudioJourneyCard = ({ steps, snapshot, nextStep, boundedNote }) => (
+  <Card padding={22} style={{ display: "flex", flexDirection: "column", gap: 16, justifyContent: "space-between" }}>
+    <div>
+      <div className="small-caps" style={{ marginBottom: 8 }}>Studio journey</div>
+      <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 12 }}>
+        Read this top to bottom. The highlighted step is the one the studio is trying to help with right now.
+      </div>
+      <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>
+        {steps.map((step, index) => (
+          <div key={step.label} style={{
+            display: "grid",
+            gridTemplateColumns: "30px 1fr",
+            gap: 10,
+            alignItems: "start",
+            padding: "10px 12px",
+            borderRadius: 12,
+            background: step.active ? "linear-gradient(135deg, rgba(92,128,214,0.14), rgba(255,255,255,0.92))" : "var(--ink-50)",
+            border: step.active ? "1px solid color-mix(in oklab, var(--accent) 28%, white)" : "1px solid var(--ink-150)",
+          }}>
+            <div style={{
+              width: 30,
+              height: 30,
+              borderRadius: 10,
+              display: "grid",
+              placeItems: "center",
+              background: step.active ? "var(--ink-900)" : "var(--ink-100)",
+              color: step.active ? "#fff" : "var(--ink-700)",
+              fontSize: 10.5,
+              fontFamily: "var(--font-mono)",
+              fontWeight: 700,
+            }}>
+              {index + 1}
+            </div>
+            <div>
+              <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 3 }}>{step.label}</div>
+              <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55 }}>{step.body}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      {nextStep && (
+        <div style={{
+          padding: "12px 14px",
+          borderRadius: 12,
+          background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))",
+          border: "1px solid var(--ink-150)",
+        }}>
+          <div className="small-caps" style={{ marginBottom: 6 }}>Next helpful move</div>
+          <div style={{ fontSize: 15.5, fontWeight: 600, marginBottom: 4 }}>{nextStep.title}</div>
+          <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55 }}>{nextStep.body}</div>
+        </div>
+      )}
+    </div>
+    <div>
+      <div className="small-caps" style={{ marginBottom: 8 }}>Quick snapshot</div>
+      <div style={{ display: "grid", gap: 8 }}>
+        {snapshot.map(item => (
+          <ChecklistRow key={item.label} label={item.label} value={item.value} />
+        ))}
+      </div>
+      <div style={{
+        marginTop: 16,
+        paddingTop: 14,
+        borderTop: "1px solid var(--ink-100)",
+        fontSize: 12.5,
+        color: "var(--ink-500)",
+        lineHeight: 1.6,
+      }}>
+        {boundedNote}
+      </div>
+    </div>
+  </Card>
+);
+
 const TodayActionCard = ({ card }) => {
   const tone = {
     warn: { bg: "var(--s-needs-fix-bg)", border: "1px solid oklch(86% 0.09 45)" },
@@ -1289,9 +1434,25 @@ const TodayActionCard = ({ card }) => {
 
 const SecondaryActionCard = ({ card }) => (
   <Card padding={16}>
-    <div className="small-caps" style={{ marginBottom: 6 }}>{card.eyebrow}</div>
-    <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4, lineHeight: 1.35 }}>{card.title}</div>
-    <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 10 }}>{card.body}</div>
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+      <div style={{
+        width: 34,
+        height: 34,
+        borderRadius: 12,
+        background: "var(--ink-100)",
+        color: "var(--ink-700)",
+        display: "grid",
+        placeItems: "center",
+        flexShrink: 0,
+      }}>
+        <Icon name={card.icon || "book"} size={16} />
+      </div>
+      <div style={{ minWidth: 0 }}>
+        <div className="small-caps" style={{ marginBottom: 6 }}>{card.eyebrow}</div>
+        <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4, lineHeight: 1.35 }}>{card.title}</div>
+        <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 10 }}>{card.body}</div>
+      </div>
+    </div>
     <Button size="sm" variant="ghost" icon="arrow-right" onClick={card.onAction}>
       {card.actionLabel}
     </Button>
@@ -1299,9 +1460,28 @@ const SecondaryActionCard = ({ card }) => (
 );
 
 const StartPathCard = ({ card }) => (
-  <Card padding={16} interactive onClick={card.onAction} style={{ background: "var(--ink-0)" }}>
-    <div className="small-caps" style={{ marginBottom: 6, color: "var(--accent-ink)" }}>Learning route</div>
-    <div style={{ fontSize: 15.5, fontWeight: 600, marginBottom: 6, lineHeight: 1.35 }}>{card.title}</div>
+  <Card padding={18} interactive onClick={card.onAction} style={{
+    background: "linear-gradient(180deg, rgba(255,255,255,1) 0%, rgba(247,247,245,1) 100%)",
+    boxShadow: "var(--shadow-2)",
+  }}>
+    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
+      <div>
+        <div className="small-caps" style={{ marginBottom: 6, color: "var(--accent-ink)" }}>{card.eyebrow || "Learning route"}</div>
+        <div style={{ fontSize: 16.5, fontWeight: 600, lineHeight: 1.35 }}>{card.title}</div>
+      </div>
+      <div style={{
+        width: 40,
+        height: 40,
+        borderRadius: 14,
+        background: "linear-gradient(135deg, rgba(92,128,214,0.16), rgba(245,247,250,1))",
+        color: "var(--accent-ink)",
+        display: "grid",
+        placeItems: "center",
+        flexShrink: 0,
+      }}>
+        <Icon name={card.icon || "book"} size={18} />
+      </div>
+    </div>
     <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 10 }}>{card.body}</div>
     <BulletList items={card.points} fontSize={12} color="var(--ink-700)" />
     <div style={{ marginTop: 12 }}>
@@ -1386,11 +1566,26 @@ const ProgressPulseCard = ({ dimension, onAsk }) => {
 const SubmissionCoachPreviewCard = ({ card, expanded, onAsk, onSubmit }) => {
   const visibleChecks = expanded ? (card.coach.checks || []).slice(0, 3) : (card.coach.checks || []).slice(0, 2);
   const visibleMistake = (card.coach.commonMistakes || [])[0] || null;
+  const machinePerspective = card.coach.machinePerspective || null;
   return (
     <Card padding={18}>
       <div className="small-caps" style={{ marginBottom: 8, color: "var(--accent-ink)" }}>{card.label}</div>
       <div style={{ fontSize: 16.5, fontWeight: 600, marginBottom: 6, lineHeight: 1.35 }}>{card.title}</div>
       <div style={{ fontSize: 13, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 12 }}>{card.body}</div>
+      {machinePerspective && (
+        <div style={{
+          padding: "10px 12px",
+          borderRadius: 10,
+          background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))",
+          border: "1px solid var(--ink-150)",
+          marginBottom: 12,
+        }}>
+          <div className="small-caps" style={{ marginBottom: 6 }}>{machinePerspective.label}</div>
+          <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55 }}>
+            {(machinePerspective.reads || []).slice(0, 1).join(" ")}
+          </div>
+        </div>
+      )}
       <div style={{ display: "grid", gap: 8, marginBottom: 12 }}>
         {visibleChecks.map(check => (
           <div key={check.title} style={{
@@ -1438,7 +1633,26 @@ const StudyPathwayFocusCard = ({ pathway, onAsk, onOpenStudio }) => (
       <div className="small-caps" style={{ color: "var(--accent-ink)" }}>{pathway.stageLabel}</div>
       <div className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)" }}>{pathway.entryLabel}</div>
     </div>
-    <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 6 }}>{pathway.title}</div>
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBottom: 8 }}>
+      <div style={{
+        width: 36,
+        height: 36,
+        borderRadius: 12,
+        background: "var(--accent-soft)",
+        color: "var(--accent-ink)",
+        display: "grid",
+        placeItems: "center",
+        flexShrink: 0,
+      }}>
+        <Icon name={pathway.icon || "book"} size={18} />
+      </div>
+      <div>
+        <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 4 }}>{pathway.title}</div>
+        {pathway.visualCue && (
+          <div className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)" }}>{pathway.visualCue}</div>
+        )}
+      </div>
+    </div>
     <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14 }}>
       {pathway.body}
     </div>
@@ -1545,7 +1759,26 @@ const StudyPathwayCard = ({ pathway, onAsk, active, onSelect }) => (
         {pathway.entryLabel}
       </span>
     </div>
-    <div style={{ fontSize: 17, fontWeight: 600, marginBottom: 6, lineHeight: 1.35 }}>{pathway.title}</div>
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBottom: 8 }}>
+      <div style={{
+        width: 34,
+        height: 34,
+        borderRadius: 12,
+        background: active ? "var(--ink-900)" : "var(--accent-soft)",
+        color: active ? "#fff" : "var(--accent-ink)",
+        display: "grid",
+        placeItems: "center",
+        flexShrink: 0,
+      }}>
+        <Icon name={pathway.icon || "book"} size={16} />
+      </div>
+      <div>
+        <div style={{ fontSize: 17, fontWeight: 600, marginBottom: 4, lineHeight: 1.35 }}>{pathway.title}</div>
+        {pathway.visualCue && (
+          <div className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)" }}>{pathway.visualCue}</div>
+        )}
+      </div>
+    </div>
     <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 10 }}>{pathway.body}</div>
     {pathway.entryQuestion && (
       <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55, marginBottom: 10 }}>

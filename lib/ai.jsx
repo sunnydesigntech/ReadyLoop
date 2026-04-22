@@ -22,7 +22,7 @@
   const PROMPT_VERSIONS = {
     paraphrase_issues: "1.0",
     explain_rule:      "1.0",
-    ask_sidekick:      "5.0",
+    ask_sidekick:      "5.1",
   };
 
   // Off-topic guardrail for the Ask sidekick

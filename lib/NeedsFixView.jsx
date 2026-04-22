@@ -131,6 +131,8 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
   const conceptLinks = Array.from(new Set(issues.map(issue => issue.learnLink).filter(Boolean)));
   const familyLinks = Array.from(new Set(issues.map(issue => issue.familyTitle).filter(Boolean)));
   const activeIssueInfo = issues.find(issue => issue.code === openIssue) || issues[0] || null;
+  const issuePinMap = React.useMemo(() => buildIssuePinMap_(issues, job.issuePins), [issues, job.issuePins]);
+  const activeIssuePin = activeIssueInfo ? issuePinMap[activeIssueInfo.code] : null;
   const clinicSteps = [
     {
       key: "understand",
@@ -299,6 +301,30 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
         </div>
       </div>
 
+      {activeIssueInfo && (
+        <Card padding={16} style={{ marginBottom: 18, background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
+          <div className="small-caps" style={{ marginBottom: 8 }}>How the technician marked this</div>
+          <div className="dt-learning-progress-grid" style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gap: 12,
+          }}>
+            <IssueMetaTile
+              label="Preview marker"
+              value={activeIssuePin ? `Look for badge ${activeIssuePin.label} on the preview below.` : "This issue is explained in the card below."}
+            />
+            <IssueMetaTile
+              label="Fix first"
+              value={activeIssueInfo.title}
+            />
+            <IssueMetaTile
+              label="Why it matters"
+              value={activeIssueInfo.conceptTitle || activeIssueInfo.learnLink || activeIssueInfo.familyTitle || "Workshop practice"}
+            />
+          </div>
+        </Card>
+      )}
+
       <div style={{ marginBottom: 24 }}>
         <div className="small-caps" style={{ marginBottom: 10 }}>How to fix it</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -315,6 +341,7 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
               reviewerNote={idx === 0 ? job.note : null}
               reviewerName={job.reviewer}
               jobTitle={job.title}
+              pinLabel={issuePinMap[iss.code]?.label || null}
               clinicEmail={clinicEmail}
               clinicSubject={clinicSubject}
               clinicBody={clinicBody}
@@ -557,6 +584,7 @@ const IssueCard = ({
   reviewerNote,
   reviewerName,
   jobTitle,
+  pinLabel,
   clinicEmail,
   clinicSubject,
   clinicBody,
@@ -600,6 +628,11 @@ const IssueCard = ({
           <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>
             {issue.short}
           </div>
+          {pinLabel && (
+            <div className="mono" style={{ fontSize: 10.5, color: "var(--accent-ink)", marginTop: 4 }}>
+              preview marker {pinLabel}
+            </div>
+          )}
         </div>
         <span style={{ fontSize: 10.5, padding: "2px 6px", borderRadius: 3, background: sevColor, color: "#fff", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.04em", fontWeight: 500, marginRight: 4 }}>
           {issue.severity || "fix"}
@@ -688,6 +721,23 @@ const IssueCard = ({
                   </div>
                 )}
               </div>
+
+              {pinLabel && (
+                <div style={{
+                  padding: "10px 12px",
+                  borderRadius: "var(--radius)",
+                  border: "1px solid var(--ink-150)",
+                  background: "var(--ink-0)",
+                  marginBottom: 14,
+                  display: "grid",
+                  gap: 4,
+                }}>
+                  <div className="small-caps">Look for this on the preview</div>
+                  <div style={{ fontSize: 13, color: "var(--ink-700)", lineHeight: 1.55 }}>
+                    Badge <strong>{pinLabel}</strong> marks the place the technician wants you to inspect in the submitted file preview.
+                  </div>
+                </div>
+              )}
 
               <details style={{
                 padding: "10px 12px",

@@ -113,6 +113,11 @@ const App = () => {
   const isAdmin = role === "admin";
   const demoJob = jobs.find(j => j.id === "J-2043");
   const currentAskJob = (screen.jobId && jobs.find(x => x.id === screen.jobId)) || demoJob || null;
+  const defaultAskSeed = role === "student"
+    ? (screen.name === "needsfix" && currentAskJob
+        ? `Help me understand the next fix for ${currentAskJob.title}.`
+        : "What should I learn next before I upload?")
+    : "";
   const askContext = React.useMemo(() => {
     const actorKey = actorEmail ? actorEmail.toLowerCase() : "";
     const recency = (job) => Date.parse(job.updated_at || job.submitted_at || "") || 0;
@@ -341,7 +346,7 @@ const App = () => {
     <>
       <AppBar
         role={role} setRole={handleRoleChange}
-        onOpenAsk={openAsk}
+        onOpenAsk={() => openAsk(defaultAskSeed)}
         demoState={tweaks.demoState} setDemoState={(v) => setTweak("demoJobState", v)}
         genaiLevel={tweaks.genaiLevel} setGenaiLevel={(v) => setTweak("genaiLevel", v)}
         year={tweaks.year} setYear={(v) => setTweak("year", v)}

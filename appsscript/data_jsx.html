@@ -1042,6 +1042,8 @@ const STUDY_PATHWAYS = [
     id: "dt_foundations",
     title: "Learn DT foundations",
     body: "Start with how DT ideas are communicated, sized, and prepared before you think about machine settings.",
+    icon: "book",
+    visualCue: "Design communication",
     recommendedYears: YEAR_SEQUENCE,
     conceptIds: ["cad_foundations", "technical_representation", "orthographic_and_dimensioning", "file_formats_and_exports"],
     stageLabel: "Best place to begin",
@@ -1057,6 +1059,8 @@ const STUDY_PATHWAYS = [
     id: "cam_and_fabrication",
     title: "Learn CAD and CAM logic",
     body: "Understand how editable design decisions become machine-readable processes, and why precision matters before production starts.",
+    icon: "grid",
+    visualCue: "CAD -> CAM",
     recommendedYears: YEAR_SEQUENCE,
     conceptIds: ["cad_foundations", "cam_foundations", "machine_constraints", "scale_and_dimension_proof"],
     stageLabel: "Best before your first machine job",
@@ -1072,6 +1076,8 @@ const STUDY_PATHWAYS = [
     id: "laser_cutting_essentials",
     title: "Learn laser cutting essentials",
     body: "Study vector geometry, cut vs engrave choices, artboard setup, and kerf before you upload a laser job.",
+    icon: "laser",
+    visualCue: "Vector file habits",
     recommendedYears: YEAR_SEQUENCE,
     conceptIds: ["vector_vs_raster", "layer_logic", "cut_vs_engrave", "kerf_and_tolerance"],
     machineFamily: "laser",
@@ -1088,6 +1094,8 @@ const STUDY_PATHWAYS = [
     id: "print_essentials",
     title: "Learn 3D printing essentials",
     body: "Learn what makes a model printable before you ask the machine to prove you wrong.",
+    icon: "printer",
+    visualCue: "Printability",
     recommendedYears: ["Y7", "Y8", "Y9", "Y10", "Y11", "Y12"],
     conceptIds: ["print_geometry", "wall_thickness", "supports_and_overhangs", "scale_and_dimension_proof"],
     machineFamily: "print",
@@ -1104,6 +1112,8 @@ const STUDY_PATHWAYS = [
     id: "materials_and_making_logic",
     title: "Learn materials and making logic",
     body: "Connect geometry to material behaviour, tolerance, and fabrication constraints so the design holds up in the real world.",
+    icon: "ruler",
+    visualCue: "Tolerance and fit",
     recommendedYears: YEAR_SEQUENCE,
     conceptIds: ["machine_constraints", "kerf_and_tolerance", "wall_thickness", "workflow_and_queue_planning"],
     machineFamily: "workflow",
@@ -1120,6 +1130,8 @@ const STUDY_PATHWAYS = [
     id: "drawing_and_representation",
     title: "Learn drawing and representation",
     body: "Use DT drawing language to communicate form, size, assembly, and intent before the fabrication file does the final technical work.",
+    icon: "compass",
+    visualCue: "Views and drawing",
     recommendedYears: YEAR_SEQUENCE,
     conceptIds: ["technical_representation", "orthographic_and_dimensioning", "isometric_and_visualisation", "exploded_and_net_views"],
     machineFamily: "workflow",
@@ -1136,6 +1148,8 @@ const STUDY_PATHWAYS = [
     id: "common_mistakes_and_revision",
     title: "Learn common mistakes and revision habits",
     body: "Turn frequent workshop issues into reusable self-checks so the next submission is stronger before review starts.",
+    icon: "warn",
+    visualCue: "Fix and improve",
     recommendedYears: YEAR_SEQUENCE,
     conceptIds: ["revision_and_self_check", "workflow_and_queue_planning", "machine_constraints", "file_formats_and_exports"],
     machineFamily: "workflow",
@@ -1250,6 +1264,56 @@ function derivePreSubmissionCoach_(yearLevel, machineId, pathway) {
   const rules = YEAR_RULES[yearLevel] || YEAR_RULES.Y9;
   const machine = machineId ? MACHINES[machineId] : null;
   const machineFamily = machine ? machineFamilyForJob_({ machine: machineId }) : "workflow";
+  const machinePerspective = machineFamily === "laser"
+    ? {
+        label: "What the laser sees",
+        reads: [
+          "Vector paths, node connections, stroke logic, and artboard size.",
+          "Whether a line is cut geometry or only visual decoration.",
+          "Whether duplicated or open paths will make the cut unreliable.",
+        ],
+        ignores: [
+          "How neat the file looks if the geometry underneath is messy.",
+          "Pretty screenshots or placed bitmap images pretending to be cut paths.",
+        ],
+        prove: [
+          "A clean vector working file with clear cut and engrave logic.",
+          `A layout that stays inside the ${rules.laser_max} curriculum cap.`,
+        ],
+      }
+    : machineFamily === "print"
+    ? {
+        label: "What the printer sees",
+        reads: [
+          "A printable volume, wall thickness, orientation risk, and slicing reality.",
+          "Whether the size proof matches the real X, Y, and Z dimensions.",
+          "Whether supports and print time are realistic for a school workflow.",
+        ],
+        ignores: [
+          "Surface appearance alone if the mesh or thickness is not fabrication-ready.",
+          "Screen scale if no dimension proof is attached.",
+        ],
+        prove: [
+          "A watertight model with realistic thickness and orientation choices.",
+          `A clear scale screenshot that stays inside the ${rules.print_max} curriculum cap.`,
+        ],
+      }
+    : {
+        label: "What the review workflow sees",
+        reads: [
+          "A working file, a clear title, and enough evidence for another person to understand the job.",
+          "Whether the chosen pathway and machine match the design intention.",
+          "Whether the submission pack is complete enough to review without guessing.",
+        ],
+        ignores: [
+          "Private assumptions that only the student knows but the file does not show.",
+          "A good idea if the supporting evidence is missing or unclear.",
+        ],
+        prove: [
+          "A complete submission pack with the right working file and any required screenshots.",
+          "A short explanation of what the student is making and what they are learning.",
+        ],
+      };
   const commonChecks = [
     {
       title: "Name the process before you upload",
@@ -1386,6 +1450,7 @@ function derivePreSubmissionCoach_(yearLevel, machineId, pathway) {
       : "Learn before you submit",
     checks: [...commonChecks, ...machineChecks, ...specialCheck],
     commonMistakes,
+    machinePerspective,
   };
 }
 

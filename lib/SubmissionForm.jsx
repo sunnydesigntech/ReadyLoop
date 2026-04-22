@@ -29,6 +29,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
   const coachQuickQuestions = (coach.checks || []).flatMap(check => check.quickChecks || []).slice(0, 4);
   const coachTerms = Array.from(new Set((coach.checks || []).flatMap(check => check.terms || []))).slice(0, 6);
   const coachMistakePreview = (coach.commonMistakes || [])[0] || null;
+  const machinePerspective = coach.machinePerspective || null;
   const whyBullets = selectedMachine
     ? isLaser
       ? [
@@ -41,10 +42,27 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
           "Printability matters more than surface appearance alone.",
           "Long prints and fragile geometry become workshop problems, not only slicer problems.",
         ]
-    : [
+      : [
         "Pick the machine first so the coach can show the right checks.",
         "The page will then narrow the file rules and common mistakes for that workflow.",
       ];
+  const submitSteps = [
+    {
+      num: "01",
+      title: "Choose the workflow",
+      body: "Pick the pathway, machine, and material so the coach can talk about the right process.",
+    },
+    {
+      num: "02",
+      title: "Run one calm check",
+      body: "Use the coach to understand what the machine reads before you worry about uploading.",
+    },
+    {
+      num: "03",
+      title: "Upload with confidence",
+      body: "Submit only when you can explain what you checked and why it matters.",
+    },
+  ];
 
   // Allowed machines by pathway
   const allowedMachines = pathway === "dt"
@@ -128,16 +146,20 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
         This starts a feedback loop. Rules appear live so you can understand the constraint before a human review happens.
       </div>
 
-      <Card padding={16} style={{ marginBottom: 22, background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
+      <Card padding={18} style={{ marginBottom: 22, background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
         <div className="small-caps" style={{ marginBottom: 8, color: "var(--accent-ink)" }}>Learn before you submit</div>
-        <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 10 }}>
-          Use this page in three short passes, not all at once.
+        <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 14 }}>
+          Treat this page like a short studio checkpoint. Move through it in order so the upload feels like the result of understanding, not the start of the learning.
         </div>
-        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.6, display: "grid", gap: 6 }}>
-          <li>Pick the right machine and material.</li>
-          <li>Run the pre-submit coach checks for that workflow.</li>
-          <li>Upload only when you understand what you checked.</li>
-        </ul>
+        <div className="dt-submission-step-grid" style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+          gap: 12,
+        }}>
+          {submitSteps.map(step => (
+            <SubmitStepCard key={step.num} step={step} />
+          ))}
+        </div>
       </Card>
 
       {/* Pathway */}
@@ -357,6 +379,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                   options={[
                     { value: "why", label: "Why it matters", icon: "book" },
                     { value: "check", label: "Check now", icon: "check" },
+                    { value: "machine", label: "Machine sees", icon: selectedMachine ? (isLaser ? "laser" : "printer") : "eye" },
                     { value: "avoid", label: "Avoid this", icon: "warn" },
                   ]}
                 />
@@ -461,6 +484,58 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                 </>
               )}
 
+              {coachPanel === "machine" && (
+                <>
+                  <div className="small-caps" style={{ marginBottom: 8 }}>
+                    {machinePerspective?.label || "What the machine sees"}
+                  </div>
+                  <div style={{ display: "grid", gap: 10 }}>
+                    <CoachLensCard
+                      label="It reads"
+                      items={(machinePerspective?.reads || whyBullets).slice(0, 3)}
+                      tone="accent"
+                    />
+                    <CoachLensCard
+                      label="It ignores"
+                      items={(machinePerspective?.ignores || [
+                        "A neat-looking screen preview if the underlying file logic is wrong.",
+                        "Private assumptions that only you know but the submission does not show.",
+                      ]).slice(0, 2)}
+                      tone="soft"
+                    />
+                    <CoachLensCard
+                      label="Best proof to show"
+                      items={(machinePerspective?.prove || coachQuickQuestions).slice(0, 3)}
+                      tone="plain"
+                    />
+                  </div>
+                  {coachTerms.length > 0 && (
+                    <div style={{ marginTop: 12 }}>
+                      <div className="small-caps" style={{ marginBottom: 6 }}>DT terms in this check</div>
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                        {coachTerms.map(term => (
+                          <span key={term} style={{
+                            fontSize: 10.5,
+                            padding: "3px 8px",
+                            borderRadius: 999,
+                            background: "var(--ink-100)",
+                            color: "var(--ink-700)",
+                            fontFamily: "var(--font-mono)",
+                          }}>
+                            {term}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <div style={{ marginTop: 12 }}>
+                    <Button size="sm" variant="ghost" icon="sparkles" onClick={onOpenAsk} style={{ color: "var(--ai-ink)" }}>
+                      Ask what this machine checks
+                    </Button>
+                  </div>
+                </>
+              )}
+
               {coachPanel === "avoid" && (
                 <>
                   <div className="small-caps" style={{ marginBottom: 8 }}>Mistakes students often miss</div>
@@ -529,6 +604,41 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
           </div>
         </aside>
       </div>
+    </div>
+  );
+};
+
+const SubmitStepCard = ({ step }) => (
+  <div style={{
+    padding: "12px 14px",
+    borderRadius: 12,
+    background: "var(--ink-0)",
+    border: "1px solid var(--ink-150)",
+  }}>
+    <div className="mono" style={{ fontSize: 10.5, color: "var(--accent-ink)", marginBottom: 6 }}>{step.num}</div>
+    <div style={{ fontSize: 14.5, fontWeight: 600, marginBottom: 4, lineHeight: 1.35 }}>{step.title}</div>
+    <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55 }}>{step.body}</div>
+  </div>
+);
+
+const CoachLensCard = ({ label, items, tone = "plain" }) => {
+  const palette = {
+    accent: { bg: "linear-gradient(135deg, rgba(92,128,214,0.10), rgba(255,255,255,1))", border: "1px solid color-mix(in oklab, var(--accent) 22%, white)" },
+    soft: { bg: "var(--ink-50)", border: "1px solid var(--ink-150)" },
+    plain: { bg: "var(--ink-0)", border: "1px solid var(--ink-150)" },
+  }[tone] || { bg: "var(--ink-0)", border: "1px solid var(--ink-150)" };
+
+  return (
+    <div style={{
+      padding: "12px 14px",
+      borderRadius: 10,
+      background: palette.bg,
+      border: palette.border,
+    }}>
+      <div className="small-caps" style={{ marginBottom: 6 }}>{label}</div>
+      <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55, display: "grid", gap: 5 }}>
+        {(items || []).filter(Boolean).map(item => <li key={item}>{item}</li>)}
+      </ul>
     </div>
   );
 };
