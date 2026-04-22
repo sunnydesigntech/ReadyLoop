@@ -66,6 +66,18 @@ test("deriveStudentLearningProfile: real student history surfaces current focus 
     "file readiness should have an active signal for Maya's open laser revision");
   assert.ok(profile.masteryMap.some(concept => concept.masteryBandLabel),
     "expected mastery-band labels on mastery-map concepts");
+  assert.ok(profile.studyPathways.some(pathway =>
+    typeof pathway.entryQuestion === "string" &&
+    pathway.entryQuestion.length > 0 &&
+    Array.isArray(pathway.whatYouWillLearn) &&
+    pathway.whatYouWillLearn.length > 0
+  ), "expected study pathways to expose entry questions and learning outcomes");
+  assert.ok(profile.commonMistakes.some(item =>
+    typeof item.whatStudentsOftenDo === "string" &&
+    item.whatStudentsOftenDo.length > 0 &&
+    Array.isArray(item.howToCheckNextTime) &&
+    item.howToCheckNextTime.length > 0
+  ), "expected common mistake cards to expose richer teaching structure");
 });
 
 test("deriveClassLearningSignals: class-level concept patterns are derived from current jobs", () => {
@@ -95,6 +107,12 @@ test("derivePreSubmissionCoach_: laser submissions get vector and kerf checks", 
   assert.ok(coach.checks.some(check => /kerf|artboard|stroke/i.test(`${check.title} ${check.body}`)),
     "expected laser coaching to include file setup or kerf checking");
   assert.ok(Array.isArray(coach.commonMistakes), "expected common mistakes list");
+  assert.ok(coach.checks.some(check =>
+    Array.isArray(check.quickChecks) &&
+    check.quickChecks.length > 0 &&
+    Array.isArray(check.terms) &&
+    check.terms.length > 0
+  ), "expected structured self-check bullets and DT terms for the coach");
 });
 
 test("derivePreSubmissionCoach_: print submissions get printability and scale checks", () => {

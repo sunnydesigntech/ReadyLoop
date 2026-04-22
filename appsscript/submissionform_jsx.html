@@ -27,6 +27,9 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
     : { headline: "Learn before you submit", checks: [], commonMistakes: [] };
   const visibleChecks = showAllCoachChecks ? (coach.checks || []) : (coach.checks || []).slice(0, 3);
   const visibleMistakes = showMoreMistakes ? (coach.commonMistakes || []) : (coach.commonMistakes || []).slice(0, 2);
+  const coachQuickQuestions = (coach.checks || []).flatMap(check => check.quickChecks || []).slice(0, 4);
+  const coachTerms = Array.from(new Set((coach.checks || []).flatMap(check => check.terms || []))).slice(0, 6);
+  const coachMistakePreview = (coach.commonMistakes || [])[0] || null;
   const whyBullets = selectedMachine
     ? isLaser
       ? [
@@ -224,6 +227,36 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
             </div>
           )}
 
+          {selectedMachine && (
+            <Card padding={16} style={{ marginBottom: 20, background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
+              <div className="small-caps" style={{ marginBottom: 8 }}>
+                Before you upload this {isLaser ? "laser" : "3D print"} file
+              </div>
+              <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 10 }}>
+                Treat this as a calm self-check, not a warning. If you can answer these questions, the submission usually becomes much smoother.
+              </div>
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.6, display: "grid", gap: 6 }}>
+                {coachQuickQuestions.slice(0, 3).map(question => <li key={question}>{question}</li>)}
+              </ul>
+              {coachTerms.length > 0 && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
+                  {coachTerms.map(term => (
+                    <span key={term} style={{
+                      fontSize: 10.5,
+                      padding: "3px 8px",
+                      borderRadius: 999,
+                      background: "var(--ink-100)",
+                      color: "var(--ink-700)",
+                      fontFamily: "var(--font-mono)",
+                    }}>
+                      {term}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </Card>
+          )}
+
           <div style={{ marginBottom: 20 }}>
             <FieldLabel hint="A sentence or two helps the reviewer">What are you making, and what are you trying to learn?</FieldLabel>
             <textarea value={brief} onChange={e => setBrief(e.target.value)} rows={3}
@@ -389,9 +422,30 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                         border: "1px solid var(--ink-150)",
                       }}>
                         <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 4 }}>{check.title}</div>
-                        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, display: "grid", gap: 5, marginBottom: 8 }}>
-                          <li>{check.body}</li>
-                        </ul>
+                        <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 8 }}>
+                          {check.whyItMatters || check.body}
+                        </div>
+                        {(check.quickChecks || []).length > 0 && (
+                          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: "var(--ink-700)", lineHeight: 1.55, display: "grid", gap: 5, marginBottom: 8 }}>
+                            {(check.quickChecks || []).slice(0, 2).map(point => <li key={point}>{point}</li>)}
+                          </ul>
+                        )}
+                        {(check.terms || []).length > 0 && (
+                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+                            {(check.terms || []).slice(0, 4).map(term => (
+                              <span key={term} style={{
+                                fontSize: 10.5,
+                                padding: "3px 8px",
+                                borderRadius: 999,
+                                background: "var(--ink-100)",
+                                color: "var(--ink-700)",
+                                fontFamily: "var(--font-mono)",
+                              }}>
+                                {term}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                         <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk(check.prompt)} style={{ color: "var(--ai-ink)" }}>
                           Open walkthrough
                         </Button>
@@ -423,16 +477,46 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                           <div style={{ fontSize: 13.5, fontWeight: 600 }}>{item.title}</div>
                           <span className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)" }}>{item.code}</span>
                         </div>
-                        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, display: "grid", gap: 5, marginBottom: 8 }}>
-                          <li>{item.summary}</li>
-                          {item.relatedChecks?.[0] && <li>{item.relatedChecks[0]}</li>}
-                        </ul>
+                        <div style={{ display: "grid", gap: 8, marginBottom: 8 }}>
+                          <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55 }}>
+                            <strong>What students often do:</strong> {item.whatStudentsOftenDo || item.summary}
+                          </div>
+                          <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55 }}>
+                            <strong>Why it fails:</strong> {item.whyItFails || item.whyItMatters}
+                          </div>
+                          {item.howToCheckNextTime?.[0] && (
+                            <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55 }}>
+                              <strong>Check next time:</strong> {item.howToCheckNextTime[0]}
+                            </div>
+                          )}
+                        </div>
+                        {(item.dtTerms || []).length > 0 && (
+                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+                            {(item.dtTerms || []).slice(0, 4).map(term => (
+                              <span key={term} style={{
+                                fontSize: 10.5,
+                                padding: "3px 8px",
+                                borderRadius: 999,
+                                background: "var(--ink-100)",
+                                color: "var(--ink-700)",
+                                fontFamily: "var(--font-mono)",
+                              }}>
+                                {term}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                         <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk(item.askPrompt)} style={{ color: "var(--ai-ink)" }}>
                           Why this happens
                         </Button>
                       </div>
                     ))}
                   </div>
+                  {coachMistakePreview?.nextLearningStep && (
+                    <div style={{ marginTop: 12, fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55 }}>
+                      <strong>What this teaches you about DT:</strong> {coachMistakePreview.nextLearningStep}
+                    </div>
+                  )}
                   {(coach.commonMistakes || []).length > visibleMistakes.length && (
                     <div style={{ marginTop: 12 }}>
                       <Button size="sm" variant="ghost" onClick={() => setShowMoreMistakes(!showMoreMistakes)}>

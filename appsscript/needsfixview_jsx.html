@@ -623,6 +623,7 @@ const IssueCard = ({
                 { value: "understand", label: "Understand", icon: "book" },
                 { value: "fix", label: "Fix it", icon: "check" },
                 { value: "help", label: "Need help", icon: "sparkles" },
+                { value: "reflect", label: "Reflect", icon: "message" },
               ]}
             />
           </div>
@@ -857,6 +858,72 @@ const IssueCard = ({
                     Book a clinic with the technician
                   </Button>
                 )}
+              </div>
+            </>
+          )}
+
+          {issuePanel === "reflect" && (
+            <>
+              <div style={{
+                padding: "12px 14px",
+                borderRadius: "var(--radius)",
+                background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))",
+                border: "1px solid var(--ink-150)",
+                marginBottom: 14,
+              }}>
+                <div className="small-caps" style={{ marginBottom: 4 }}>What this issue teaches you</div>
+                <div style={{ fontSize: 13.5, color: "var(--ink-700)", lineHeight: 1.6 }}>
+                  {issue.conceptTitle || issue.learnLink || issue.title} matters because {issue.whyItMatters}
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
+                <MistakeStep
+                  label="What changed in the file"
+                  body={(issue.fix || []).slice(0, 2).join(" · ") || "Describe the exact geometry, dimensions, or setup change you made."}
+                />
+                <MistakeStep
+                  label="What to check earlier next time"
+                  body={(issue.relatedChecks || [issue.selfCheck || issue.nextStudyStep]).filter(Boolean).slice(0, 2).join(" · ")}
+                />
+                <MistakeStep
+                  label="What good looks like now"
+                  body={issue.whatGoodLooksLike || issue.nextStudyStep}
+                />
+              </div>
+
+              {(issue.dtTerms || []).length > 0 && (
+                <div style={{ marginBottom: 14 }}>
+                  <div className="small-caps" style={{ marginBottom: 6 }}>Terms you should now be able to use</div>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {(issue.dtTerms || []).map(term => (
+                      <span key={term} style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        padding: "5px 9px",
+                        borderRadius: 999,
+                        background: "var(--ink-100)",
+                        color: "var(--ink-700)",
+                        fontSize: 10.5,
+                        fontFamily: "var(--font-mono)",
+                      }}>
+                        {term}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon="sparkles"
+                  onClick={() => onOpenAsk && onOpenAsk(`Help me phrase a reflection for ${issue.conceptTitle || issue.learnLink || issue.title}. I changed: ${(issue.fix || []).slice(0, 2).join("; ")}. What should I say I learned?`)}
+                  style={{ color: "var(--ai-ink)" }}
+                >
+                  Ask how to phrase this reflection
+                </Button>
               </div>
             </>
           )}
