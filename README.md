@@ -10,6 +10,19 @@ A GenAI-supported guidance and feedback environment for design-to-fabrication le
 | `Design Notes.html` | Design-canvas: thesis, information architecture, state machine, AI integration map |
 | `appsscript/` | Apps Script project for production deployment (Google Sheets + Drive + Mail backend) |
 
+## Competition submission: MakeReady
+
+- Entry title: **MakeReady: Learn Before You Submit**
+- Platform name: **DT Learning Studio**
+- Stream: **AIREA 2026 · Stream 1 · Use of GenAI Tools**
+- Public demo: https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec
+- Final checklist: `MAKE_READY_FINAL_SUBMISSION_CHECKLIST.md`
+- Submission form copy: `SUBMISSION-FORM-ANSWERS-MAKEREADY.md`
+- Pitch script: `PITCH-SCRIPT-3-MINUTES.md`
+- Slide outline: `SLIDE-DECK-OUTLINE-15-SLIDES.md`
+- Demo click path: `FINAL-DEMO-CLICK-PATH.md`
+- Responsible AI and privacy: `FINAL-RESPONSIBLE-AI-AND-PRIVACY.md`
+
 ## Quick start
 
 ```
