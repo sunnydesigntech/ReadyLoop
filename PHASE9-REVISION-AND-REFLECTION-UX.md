@@ -13,7 +13,7 @@
 
 ## What changed
 
-### `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/NeedsFixView.jsx`
+### `./lib/NeedsFixView.jsx`
 
 - Added a fourth issue-card tab:
   - `Reflect`

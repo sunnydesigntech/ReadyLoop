@@ -530,7 +530,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                 {pathway === "special" ? (
                   <div>
                     <FieldLabel required hint="They'll get an email to confirm">Teacher / sponsor email</FieldLabel>
-                    <TextInput type="email" placeholder="j.okafor@vsa.sch" value={teacher} onChange={e => setTeacher(e.target.value)} />
+                    <TextInput type="email" placeholder="j.okafor@demo.school" value={teacher} onChange={e => setTeacher(e.target.value)} />
                   </div>
                 ) : (
                   <div style={{

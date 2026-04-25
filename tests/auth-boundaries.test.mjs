@@ -159,7 +159,7 @@ export default {
   "Auth_resolveRole: unknown email defaults to student"() {
     const ctx = makeCtx([], []);
     run(AUTH_SRC, ctx);
-    assert.equal(ctx.Auth_resolveRole("nobody@vsa.edu"), "student");
+    assert.equal(ctx.Auth_resolveRole("nobody@demo.school"), "student");
   },
 
   "Auth_resolveRole: null / undefined email defaults to student"() {
@@ -177,27 +177,27 @@ export default {
   },
 
   "Auth_resolveRole: resolves known technician"() {
-    const ctx = makeCtx([makeUserRow("tech@vsa.edu", "technician")], []);
+    const ctx = makeCtx([makeUserRow("tech@demo.school", "technician")], []);
     run(AUTH_SRC, ctx);
-    assert.equal(ctx.Auth_resolveRole("tech@vsa.edu"), "technician");
+    assert.equal(ctx.Auth_resolveRole("tech@demo.school"), "technician");
   },
 
   "Auth_resolveRole: resolves known admin"() {
-    const ctx = makeCtx([makeUserRow("admin@vsa.edu", "admin")], []);
+    const ctx = makeCtx([makeUserRow("admin@demo.school", "admin")], []);
     run(AUTH_SRC, ctx);
-    assert.equal(ctx.Auth_resolveRole("admin@vsa.edu"), "admin");
+    assert.equal(ctx.Auth_resolveRole("admin@demo.school"), "admin");
   },
 
   "Auth_resolveRole: inactive user resolves to student"() {
-    const ctx = makeCtx([makeUserRow("gone@vsa.edu", "technician", "", false)], []);
+    const ctx = makeCtx([makeUserRow("gone@demo.school", "technician", "", false)], []);
     run(AUTH_SRC, ctx);
-    assert.equal(ctx.Auth_resolveRole("gone@vsa.edu"), "student");
+    assert.equal(ctx.Auth_resolveRole("gone@demo.school"), "student");
   },
 
   "Auth_resolveRole: unrecognised role string defaults to student"() {
-    const ctx = makeCtx([["weird@vsa.edu", "Weird", "superadmin", "Y9", "", "true"]], []);
+    const ctx = makeCtx([["weird@demo.school", "Weird", "superadmin", "Y9", "", "true"]], []);
     run(AUTH_SRC, ctx);
-    assert.equal(ctx.Auth_resolveRole("weird@vsa.edu"), "student");
+    assert.equal(ctx.Auth_resolveRole("weird@demo.school"), "student");
   },
 
   // ── Auth_requireRole_ ─────────────────────────────────────────────────────
@@ -206,21 +206,21 @@ export default {
     const ctx = makeCtx([], []);
     run(AUTH_SRC, ctx);
     assert.throws(
-      () => ctx.Auth_requireRole_("nobody@vsa.edu", "admin"),
+      () => ctx.Auth_requireRole_("nobody@demo.school", "admin"),
       /Forbidden/
     );
   },
 
   "Auth_requireRole_: admin passes admin check"() {
-    const ctx = makeCtx([makeUserRow("admin@vsa.edu", "admin")], []);
+    const ctx = makeCtx([makeUserRow("admin@demo.school", "admin")], []);
     run(AUTH_SRC, ctx);
-    assert.doesNotThrow(() => ctx.Auth_requireRole_("admin@vsa.edu", "admin"));
+    assert.doesNotThrow(() => ctx.Auth_requireRole_("admin@demo.school", "admin"));
   },
 
   "Auth_requireRole_: technician passes technician|admin check"() {
-    const ctx = makeCtx([makeUserRow("tech@vsa.edu", "technician")], []);
+    const ctx = makeCtx([makeUserRow("tech@demo.school", "technician")], []);
     run(AUTH_SRC, ctx);
-    assert.doesNotThrow(() => ctx.Auth_requireRole_("tech@vsa.edu", "technician", "admin"));
+    assert.doesNotThrow(() => ctx.Auth_requireRole_("tech@demo.school", "technician", "admin"));
   },
 
   "Auth_requireRole_: anonymous public cannot pass any privileged check"() {
@@ -239,7 +239,7 @@ export default {
 
   "Jobs_list: anonymous@public sees empty list"() {
     const users = [];
-    const jobs  = [makeJobRow("J-1", "maya@vsa.edu", "9D-DT", "submitted")];
+    const jobs  = [makeJobRow("J-1", "maya@demo.school", "9D-DT", "submitted")];
     const ctx = makeCtx(users, jobs);
     run(AUTH_SRC, ctx);
     run(JOBS_SRC, ctx);
@@ -248,78 +248,78 @@ export default {
   },
 
   "Jobs_list: student sees only their own jobs"() {
-    const users = [makeUserRow("maya@vsa.edu", "student", "9D-DT")];
+    const users = [makeUserRow("maya@demo.school", "student", "9D-DT")];
     const jobs  = [
-      makeJobRow("J-1", "maya@vsa.edu",  "9D-DT", "submitted"),
-      makeJobRow("J-2", "other@vsa.edu", "9D-DT", "submitted"),
+      makeJobRow("J-1", "maya@demo.school",  "9D-DT", "submitted"),
+      makeJobRow("J-2", "other@demo.school", "9D-DT", "submitted"),
     ];
     const ctx = makeCtx(users, jobs);
     run(AUTH_SRC, ctx);
     run(JOBS_SRC, ctx);
-    const result = ctx.Jobs_list("maya@vsa.edu");
+    const result = ctx.Jobs_list("maya@demo.school");
     assert.equal(result.length, 1);
     assert.equal(result[0].id, "J-1");
   },
 
   "Jobs_list: student cannot see other students' jobs"() {
     const users = [
-      makeUserRow("maya@vsa.edu",  "student", "9D-DT"),
-      makeUserRow("other@vsa.edu", "student", "9D-DT"),
+      makeUserRow("maya@demo.school",  "student", "9D-DT"),
+      makeUserRow("other@demo.school", "student", "9D-DT"),
     ];
     const jobs = [
-      makeJobRow("J-1", "maya@vsa.edu",  "9D-DT", "submitted"),
-      makeJobRow("J-2", "other@vsa.edu", "9D-DT", "submitted"),
-      makeJobRow("J-3", "other@vsa.edu", "9D-DT", "needs_fix"),
+      makeJobRow("J-1", "maya@demo.school",  "9D-DT", "submitted"),
+      makeJobRow("J-2", "other@demo.school", "9D-DT", "submitted"),
+      makeJobRow("J-3", "other@demo.school", "9D-DT", "needs_fix"),
     ];
     const ctx = makeCtx(users, jobs);
     run(AUTH_SRC, ctx);
     run(JOBS_SRC, ctx);
-    const result = ctx.Jobs_list("maya@vsa.edu");
+    const result = ctx.Jobs_list("maya@demo.school");
     assert.equal(result.length, 1);
-    assert.ok(result.every(j => j.student_email === "maya@vsa.edu"));
+    assert.ok(result.every(j => j.student_email === "maya@demo.school"));
   },
 
   "Jobs_list: teacher sees only their class"() {
     const users = [
-      makeUserRow("teacher@vsa.edu", "teacher", "9D-DT"),
-      makeUserRow("maya@vsa.edu",    "student", "9D-DT"),
-      makeUserRow("other@vsa.edu",   "student", "10A-DT"),
+      makeUserRow("teacher@demo.school", "teacher", "9D-DT"),
+      makeUserRow("maya@demo.school",    "student", "9D-DT"),
+      makeUserRow("other@demo.school",   "student", "10A-DT"),
     ];
     const jobs = [
-      makeJobRow("J-1", "maya@vsa.edu",  "9D-DT",  "submitted"),
-      makeJobRow("J-2", "other@vsa.edu", "10A-DT", "submitted"),
+      makeJobRow("J-1", "maya@demo.school",  "9D-DT",  "submitted"),
+      makeJobRow("J-2", "other@demo.school", "10A-DT", "submitted"),
     ];
     const ctx = makeCtx(users, jobs);
     run(AUTH_SRC, ctx);
     run(JOBS_SRC, ctx);
-    const result = ctx.Jobs_list("teacher@vsa.edu");
+    const result = ctx.Jobs_list("teacher@demo.school");
     assert.equal(result.length, 1);
     assert.equal(result[0].class, "9D-DT");
   },
 
   "Jobs_list: technician sees all jobs"() {
-    const users = [makeUserRow("tech@vsa.edu", "technician")];
+    const users = [makeUserRow("tech@demo.school", "technician")];
     const jobs  = [
-      makeJobRow("J-1", "maya@vsa.edu",  "9D-DT",  "submitted"),
-      makeJobRow("J-2", "other@vsa.edu", "10A-DT", "needs_fix"),
+      makeJobRow("J-1", "maya@demo.school",  "9D-DT",  "submitted"),
+      makeJobRow("J-2", "other@demo.school", "10A-DT", "needs_fix"),
     ];
     const ctx = makeCtx(users, jobs);
     run(AUTH_SRC, ctx);
     run(JOBS_SRC, ctx);
-    const result = ctx.Jobs_list("tech@vsa.edu");
+    const result = ctx.Jobs_list("tech@demo.school");
     assert.equal(result.length, 2);
   },
 
   "Jobs_list: admin sees all jobs"() {
-    const users = [makeUserRow("admin@vsa.edu", "admin")];
+    const users = [makeUserRow("admin@demo.school", "admin")];
     const jobs  = [
-      makeJobRow("J-1", "maya@vsa.edu",  "9D-DT",  "submitted"),
-      makeJobRow("J-2", "other@vsa.edu", "10A-DT", "completed"),
+      makeJobRow("J-1", "maya@demo.school",  "9D-DT",  "submitted"),
+      makeJobRow("J-2", "other@demo.school", "10A-DT", "completed"),
     ];
     const ctx = makeCtx(users, jobs);
     run(AUTH_SRC, ctx);
     run(JOBS_SRC, ctx);
-    const result = ctx.Jobs_list("admin@vsa.edu");
+    const result = ctx.Jobs_list("admin@demo.school");
     assert.equal(result.length, 2);
   },
 
@@ -327,24 +327,24 @@ export default {
 
   "Jobs_get: student cannot retrieve another student's job by ID"() {
     const users = [
-      makeUserRow("maya@vsa.edu",  "student", "9D-DT"),
-      makeUserRow("other@vsa.edu", "student", "9D-DT"),
+      makeUserRow("maya@demo.school",  "student", "9D-DT"),
+      makeUserRow("other@demo.school", "student", "9D-DT"),
     ];
-    const jobs = [makeJobRow("J-2", "other@vsa.edu", "9D-DT", "submitted")];
+    const jobs = [makeJobRow("J-2", "other@demo.school", "9D-DT", "submitted")];
     const ctx = makeCtx(users, jobs);
     run(AUTH_SRC, ctx);
     run(JOBS_SRC, ctx);
-    const result = ctx.Jobs_get("J-2", "maya@vsa.edu");
+    const result = ctx.Jobs_get("J-2", "maya@demo.school");
     assert.equal(result, null, "cross-student job lookup must return null");
   },
 
   "Jobs_get: student can retrieve their own job by ID"() {
-    const users = [makeUserRow("maya@vsa.edu", "student", "9D-DT")];
-    const jobs  = [makeJobRow("J-1", "maya@vsa.edu", "9D-DT", "needs_fix")];
+    const users = [makeUserRow("maya@demo.school", "student", "9D-DT")];
+    const jobs  = [makeJobRow("J-1", "maya@demo.school", "9D-DT", "needs_fix")];
     const ctx = makeCtx(users, jobs);
     run(AUTH_SRC, ctx);
     run(JOBS_SRC, ctx);
-    const result = ctx.Jobs_get("J-1", "maya@vsa.edu");
+    const result = ctx.Jobs_get("J-1", "maya@demo.school");
     assert.ok(result !== null);
     assert.equal(result.id, "J-1");
   },

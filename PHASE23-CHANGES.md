@@ -10,7 +10,7 @@ Phase 23 focused on three completion areas:
 
 ### Student UI
 
-Updated [lib/StudentStudio.jsx](/Users/wcchun/Documents/DT%20Fabrication%20Dashboard/lib/StudentStudio.jsx):
+Updated [lib/StudentStudio.jsx](./lib/StudentStudio.jsx):
 
 - Added richer shared coach prompt helpers for concept lessons, misconceptions, and support questions.
 - Added `HELP_GUIDE_CHIPS` with structured prompts instead of generic next-move strings.
@@ -22,13 +22,13 @@ Updated [lib/StudentStudio.jsx](/Users/wcchun/Documents/DT%20Fabrication%20Dashb
   - concept tiles now show `Open concept card` / `Concept open below`
 - Rewired multiple coach entry points so they open structured concept or support prompts rather than scattered raw text.
 
-Updated [lib/SubmissionForm.jsx](/Users/wcchun/Documents/DT%20Fabrication%20Dashboard/lib/SubmissionForm.jsx):
+Updated [lib/SubmissionForm.jsx](./lib/SubmissionForm.jsx):
 
 - Submission coach prompts remain wired, but now align with the richer structured sidekick style introduced in Phase 23.
 
 ### AI / learning guide
 
-Updated [lib/ai.jsx](/Users/wcchun/Documents/DT%20Fabrication%20Dashboard/lib/ai.jsx):
+Updated [lib/ai.jsx](./lib/ai.jsx):
 
 - `ask_sidekick` prompt version bumped to `5.5`
 - Added:
@@ -39,19 +39,19 @@ Updated [lib/ai.jsx](/Users/wcchun/Documents/DT%20Fabrication%20Dashboard/lib/ai
 - Added shared render helpers so fallback answers are more consistent and mini-lesson shaped.
 - Expanded fallback coverage so common DT terms, support questions, reflection prompts, and quiz requests use richer pre-authored content first.
 
-Updated [prompts/ask-sidekick.md](/Users/wcchun/Documents/DT%20Fabrication%20Dashboard/prompts/ask-sidekick.md):
+Updated [prompts/ask-sidekick.md](./prompts/ask-sidekick.md):
 
 - Version `5.5`
 - Added explicit guidance for short mini-lessons when the system recognises known DT concepts, support questions, or reflection prompts.
 
 ## Tests
 
-Updated [tests/student-ui-interactions.test.mjs](/Users/wcchun/Documents/DT%20Fabrication%20Dashboard/tests/student-ui-interactions.test.mjs):
+Updated [tests/student-ui-interactions.test.mjs](./tests/student-ui-interactions.test.mjs):
 
 - Updated prompt version assertions
 - Added checks that FAQ follow-up actions and concept/issue Learn-more surfaces are wired
 
-Added [tests/ai-content-library.test.mjs](/Users/wcchun/Documents/DT%20Fabrication%20Dashboard/tests/ai-content-library.test.mjs):
+Added [tests/ai-content-library.test.mjs](./tests/ai-content-library.test.mjs):
 
 - Guards the presence of the new AI content libraries
 - Guards key DT topics, support banks, reflection banks, and prompt spec drift

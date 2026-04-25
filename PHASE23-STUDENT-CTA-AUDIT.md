@@ -1,8 +1,8 @@
 # Phase 23 Student CTA Audit
 
-Phase 23 focused on a student-POV sweep of the active student shell in [lib/StudentStudio.jsx](/Users/wcchun/Documents/DT%20Fabrication%20Dashboard/lib/StudentStudio.jsx) and the guided upload flow in [lib/SubmissionForm.jsx](/Users/wcchun/Documents/DT%20Fabrication%20Dashboard/lib/SubmissionForm.jsx).
+Phase 23 focused on a student-POV sweep of the active student shell in [lib/StudentStudio.jsx](./lib/StudentStudio.jsx) and the guided upload flow in [lib/SubmissionForm.jsx](./lib/SubmissionForm.jsx).
 
-Legacy [lib/StudentHome.jsx](/Users/wcchun/Documents/DT%20Fabrication%20Dashboard/lib/StudentHome.jsx) was re-checked as fallback only. The live student route remains `StudentStudio`.
+Legacy [lib/StudentHome.jsx](./lib/StudentHome.jsx) was re-checked as fallback only. The live student route remains `StudentStudio`.
 
 ## CTA Inventory Highlights
 

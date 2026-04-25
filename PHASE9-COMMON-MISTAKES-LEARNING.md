@@ -6,7 +6,7 @@ Turn “common mistakes” from a warning list into a student-readable DT teachi
 
 ## What changed
 
-### `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/data.jsx`
+### `./lib/data.jsx`
 
 - Expanded the concept model around design communication and representation:
   - `orthographic_and_dimensioning`
@@ -21,7 +21,7 @@ Turn “common mistakes” from a warning list into a student-readable DT teachi
   - drawing and representation
   - common mistakes and revision
 
-### `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/StudentHome.jsx`
+### `./lib/StudentHome.jsx`
 
 - Rebuilt the common mistakes section into a gallery of mini-lessons.
 - Each visible card now teaches:

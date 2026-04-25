@@ -132,7 +132,7 @@ export default {
 
   "Jobs_create: accepts authenticated actor"() {
     const ctx = makeAnonCtx();
-    const result = ctx.Jobs_create({ title: "test" }, "student@vsa.edu");
+    const result = ctx.Jobs_create({ title: "test" }, "student@demo.school");
     assert.equal(result.state, "submitted");
   },
 
@@ -154,7 +154,7 @@ export default {
 
   "Files_upload: accepts authenticated actor"() {
     const ctx = makeAnonCtx();
-    const result = ctx.Files_upload("base64data", "design.svg", "student@vsa.edu");
+    const result = ctx.Files_upload("base64data", "design.svg", "student@demo.school");
     assert.equal(result.name, "design.svg");
   },
 
@@ -182,7 +182,7 @@ export default {
       false
     );
     assert.equal(
-      canSubmit({ title: "T", machine: "laser", material: "3mm Birch ply", file: {}, pathway: "special", teacher: "j.okafor@vsa.sch" }),
+      canSubmit({ title: "T", machine: "laser", material: "3mm Birch ply", file: {}, pathway: "special", teacher: "j.okafor@demo.school" }),
       true
     );
   },
@@ -212,8 +212,8 @@ export default {
   },
 
   "normalizeJob: maps reviewer_email → reviewer"() {
-    const job = normalizeJob({ id: "J-1", state: "submitted", reviewer_email: "okafor@vsa.edu", issues: [] });
-    assert.equal(job.reviewer, "okafor@vsa.edu");
+    const job = normalizeJob({ id: "J-1", state: "submitted", reviewer_email: "okafor@demo.school", issues: [] });
+    assert.equal(job.reviewer, "okafor@demo.school");
   },
 
   "normalizeJob: maps student_name → student"() {

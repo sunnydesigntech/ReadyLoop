@@ -10,7 +10,7 @@
 
 ## What changed
 
-### `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/data.jsx`
+### `./lib/data.jsx`
 
 - Expanded structured study-pathway metadata with:
   - `entryQuestion`
@@ -27,7 +27,7 @@
   - `quickChecks`
   - `terms`
 
-### `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/SubmissionForm.jsx`
+### `./lib/SubmissionForm.jsx`
 
 - Added a calmer “Before you upload this…” self-check card inside the form.
 - Converted coach content toward short questions, terms, and visible self-check bullets.

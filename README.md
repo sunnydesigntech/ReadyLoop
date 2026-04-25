@@ -335,7 +335,7 @@ https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpN
 
 Apps Script editor project:
 
-https://script.google.com/home/projects/1klJEk_uepgEF7nqceMDnSNS0zFGSmKbXlWhQZm7olMq8UjvajevqZm0f/edit
+The Apps Script editor project ID is intentionally not published in this public README. Maintainers should connect their own local `.clasp.json` or request access through the school Google Workspace account.
 
 Required script properties for a real deployment:
 

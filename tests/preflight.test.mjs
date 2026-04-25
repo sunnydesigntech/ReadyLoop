@@ -261,10 +261,10 @@ const HEALTHY_PROPS = {
 };
 
 const HEALTHY_USERS = [
-  userRow("admin@vsa.edu",     "admin",      "",   ""),
-  userRow("tech@vsa.edu",      "technician", "",   ""),
-  userRow("teacher@vsa.edu",   "teacher",    "",   "9D-DT"),
-  userRow("student@vsa.edu",   "student",    "Y9", "9D-DT"),
+  userRow("admin@demo.school",     "admin",      "",   ""),
+  userRow("tech@demo.school",      "technician", "",   ""),
+  userRow("teacher@demo.school",   "teacher",    "",   "9D-DT"),
+  userRow("student@demo.school",   "student",    "Y9", "9D-DT"),
 ];
 
 function run(ctx) {
@@ -402,8 +402,8 @@ export default {
 
   "preflight: no admins → not ready, warning present"() {
     const users = [
-      userRow("tech@vsa.edu", "technician", "", ""),
-      userRow("student@vsa.edu", "student", "Y9", "9D-DT"),
+      userRow("tech@demo.school", "technician", "", ""),
+      userRow("student@demo.school", "student", "Y9", "9D-DT"),
     ];
     const ctx = makeCtx({ scriptProps: HEALTHY_PROPS, existingSheets: HEALTHY_SHEETS, userDataRows: users });
     const r = run(ctx);
@@ -414,9 +414,9 @@ export default {
 
   "preflight: no active technicians → warning (not a hard blocker)"() {
     const users = [
-      userRow("admin@vsa.edu",   "admin",      "", ""),
-      userRow("teacher@vsa.edu", "teacher",    "", "9D-DT"),
-      userRow("student@vsa.edu", "student",    "Y9", "9D-DT"),
+      userRow("admin@demo.school",   "admin",      "", ""),
+      userRow("teacher@demo.school", "teacher",    "", "9D-DT"),
+      userRow("student@demo.school", "student",    "Y9", "9D-DT"),
     ];
     const ctx = makeCtx({ scriptProps: HEALTHY_PROPS, existingSheets: HEALTHY_SHEETS, userDataRows: users });
     const r = run(ctx);
@@ -428,9 +428,9 @@ export default {
 
   "preflight: inactive admin is not counted as active admin"() {
     const users = [
-      userRow("admin@vsa.edu",   "admin",      "", "", "false"),  // inactive
-      userRow("tech@vsa.edu",    "technician", "", ""),
-      userRow("student@vsa.edu", "student",    "Y9", "9D-DT"),
+      userRow("admin@demo.school",   "admin",      "", "", "false"),  // inactive
+      userRow("tech@demo.school",    "technician", "", ""),
+      userRow("student@demo.school", "student",    "Y9", "9D-DT"),
     ];
     const ctx = makeCtx({ scriptProps: HEALTHY_PROPS, existingSheets: HEALTHY_SHEETS, userDataRows: users });
     const r = run(ctx);
@@ -441,11 +441,11 @@ export default {
 
   "preflight: students missing year → counted, warning present"() {
     const users = [
-      userRow("admin@vsa.edu",    "admin",   "", ""),
-      userRow("tech@vsa.edu",     "technician", "", ""),
-      userRow("s1@vsa.edu",       "student", "",   "9D-DT"),  // missing year
-      userRow("s2@vsa.edu",       "student", "Y9", "9D-DT"),  // ok
-      userRow("s3@vsa.edu",       "student", "",   "10A-DT"), // missing year
+      userRow("admin@demo.school",    "admin",   "", ""),
+      userRow("tech@demo.school",     "technician", "", ""),
+      userRow("s1@demo.school",       "student", "",   "9D-DT"),  // missing year
+      userRow("s2@demo.school",       "student", "Y9", "9D-DT"),  // ok
+      userRow("s3@demo.school",       "student", "",   "10A-DT"), // missing year
     ];
     const ctx = makeCtx({ scriptProps: HEALTHY_PROPS, existingSheets: HEALTHY_SHEETS, userDataRows: users });
     const r = run(ctx);
@@ -455,10 +455,10 @@ export default {
 
   "preflight: students missing class → counted, warning present"() {
     const users = [
-      userRow("admin@vsa.edu",  "admin",      "", ""),
-      userRow("tech@vsa.edu",   "technician", "", ""),
-      userRow("s1@vsa.edu",     "student",    "Y9", ""),  // missing class
-      userRow("s2@vsa.edu",     "student",    "Y9", "9D-DT"),
+      userRow("admin@demo.school",  "admin",      "", ""),
+      userRow("tech@demo.school",   "technician", "", ""),
+      userRow("s1@demo.school",     "student",    "Y9", ""),  // missing class
+      userRow("s2@demo.school",     "student",    "Y9", "9D-DT"),
     ];
     const ctx = makeCtx({ scriptProps: HEALTHY_PROPS, existingSheets: HEALTHY_SHEETS, userDataRows: users });
     const r = run(ctx);
@@ -476,11 +476,11 @@ export default {
 
   "preflight: counts active technicians and teachers correctly"() {
     const users = [
-      userRow("admin@vsa.edu",  "admin",      "", ""),
-      userRow("t1@vsa.edu",     "technician", "", ""),
-      userRow("t2@vsa.edu",     "technician", "", "",       "false"),  // inactive
-      userRow("tc1@vsa.edu",    "teacher",    "", "9D-DT"),
-      userRow("tc2@vsa.edu",    "teacher",    "", "10A-DT"),
+      userRow("admin@demo.school",  "admin",      "", ""),
+      userRow("t1@demo.school",     "technician", "", ""),
+      userRow("t2@demo.school",     "technician", "", "",       "false"),  // inactive
+      userRow("tc1@demo.school",    "teacher",    "", "9D-DT"),
+      userRow("tc2@demo.school",    "teacher",    "", "10A-DT"),
     ];
     const ctx = makeCtx({ scriptProps: HEALTHY_PROPS, existingSheets: HEALTHY_SHEETS, userDataRows: users });
     const r = run(ctx);

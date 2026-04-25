@@ -14,7 +14,7 @@
 
 File:
 
-- `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/StudentHome.jsx`
+- `./lib/StudentHome.jsx`
 
 Changes:
 
@@ -28,7 +28,7 @@ Changes:
 
 File:
 
-- `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/SubmissionForm.jsx`
+- `./lib/SubmissionForm.jsx`
 
 Changes:
 
@@ -43,7 +43,7 @@ Changes:
 
 File:
 
-- `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/NeedsFixView.jsx`
+- `./lib/NeedsFixView.jsx`
 
 Changes:
 

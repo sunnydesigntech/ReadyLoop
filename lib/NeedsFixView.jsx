@@ -77,7 +77,7 @@ function openSubmissionReference_(job, kind) {
 const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) => {
   const safeIssues = Array.isArray(job.issues) ? job.issues : [];
   const [openIssue, setOpenIssue] = React.useState(safeIssues[0] || null);
-  const clinicEmail = job.reviewer_email || job.reviewer || "dt.workshop@vsa.edu";
+  const clinicEmail = job.reviewer_email || job.reviewer || "dt.workshop@demo.school";
   const clinicSubject = encodeURIComponent(`DT workshop clinic request — ${job.id}`);
   const clinicBody = encodeURIComponent(
     `Hi,\n\nI would like help with the revisions on ${job.id} (${job.title}).\n\nThe issue I am most stuck on is:\n\nThanks,`

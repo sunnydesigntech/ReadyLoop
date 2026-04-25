@@ -18,7 +18,7 @@ Final student-reading and demo-flow refinement:
 
 ## Code changes
 
-### `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/StudentHome.jsx`
+### `./lib/StudentHome.jsx`
 
 - removed the mode-switcher-first feel
 - turned the page into a single long-scroll learning sequence
@@ -32,14 +32,14 @@ Final student-reading and demo-flow refinement:
 - added more point-form support copy
 - moved advanced detail behind toggles
 
-### `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/SubmissionForm.jsx`
+### `./lib/SubmissionForm.jsx`
 
 - added a short “learn before you submit” guidance strip
 - converted coach content toward point-form checks
 - limited visible checks and common mistakes by default
 - hid deeper explanation behind explicit reveal
 
-### `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/NeedsFixView.jsx`
+### `./lib/NeedsFixView.jsx`
 
 - changed the page from a competing two-column feel to a clearer sequential flow
 - added a clearer “what happened / what to fix first / what you learned / re-upload” order

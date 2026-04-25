@@ -1,6 +1,6 @@
 # Phase 6 UX Verification Check
 
-Repository inspected: `/Users/wcchun/Documents/DT Fabrication Dashboard`
+Repository inspected: `local repo`
 
 Verification date: 2026-04-21
 

@@ -12,7 +12,7 @@ Make the student-facing product behave more like a DT self-study studio and less
 
 ## Code changes
 
-### `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/data.jsx`
+### `./lib/data.jsx`
 
 - expanded design-communication concepts:
   - orthographic views and dimensioning
@@ -23,7 +23,7 @@ Make the student-facing product behave more like a DT self-study studio and less
 - strengthened common mistake teaching structure
 - strengthened pre-submit coach structure with quick checks and DT term support
 
-### `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/StudentHome.jsx`
+### `./lib/StudentHome.jsx`
 
 - rebuilt the page into a clearer long-scroll learning studio
 - added explicit learning-route entry cards
@@ -32,18 +32,18 @@ Make the student-facing product behave more like a DT self-study studio and less
 - added a dedicated “check before submission” learning section
 - improved scroll behavior for study-route actions
 
-### `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/SubmissionForm.jsx`
+### `./lib/SubmissionForm.jsx`
 
 - made pre-submit coaching more educational and less warning-driven
 - surfaced short self-check bullets and DT terms inside the form
 - improved mistake-prevention cards to teach cause, fix, and self-check
 
-### `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/NeedsFixView.jsx`
+### `./lib/NeedsFixView.jsx`
 
 - added per-issue reflection support through a new `Reflect` tab
 - made returned issues read more clearly as learning loops
 
-### `/Users/wcchun/Documents/DT Fabrication Dashboard/tests/learning-model.test.mjs`
+### `./tests/learning-model.test.mjs`
 
 - added guardrails for:
   - richer pathway learning metadata

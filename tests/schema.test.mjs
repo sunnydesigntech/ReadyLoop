@@ -207,7 +207,7 @@ export default {
   "Jobs_create: rejects missing title"() {
     const ctx = makeJobsCtx();
     assert.throws(
-      () => ctx.Jobs_create(validPayload({ title: "" }), "s@vsa.edu"),
+      () => ctx.Jobs_create(validPayload({ title: "" }), "s@demo.school"),
       /title is required/
     );
   },
@@ -215,7 +215,7 @@ export default {
   "Jobs_create: rejects missing machine"() {
     const ctx = makeJobsCtx();
     assert.throws(
-      () => ctx.Jobs_create(validPayload({ machine: "" }), "s@vsa.edu"),
+      () => ctx.Jobs_create(validPayload({ machine: "" }), "s@demo.school"),
       /machine is required/
     );
   },
@@ -223,7 +223,7 @@ export default {
   "Jobs_create: rejects missing material"() {
     const ctx = makeJobsCtx();
     assert.throws(
-      () => ctx.Jobs_create(validPayload({ material: "" }), "s@vsa.edu"),
+      () => ctx.Jobs_create(validPayload({ material: "" }), "s@demo.school"),
       /material is required/
     );
   },
@@ -231,7 +231,7 @@ export default {
   "Jobs_create: rejects missing file_drive_id"() {
     const ctx = makeJobsCtx();
     assert.throws(
-      () => ctx.Jobs_create(validPayload({ file_drive_id: null }), "s@vsa.edu"),
+      () => ctx.Jobs_create(validPayload({ file_drive_id: null }), "s@demo.school"),
       /design file must be uploaded/
     );
   },
@@ -239,109 +239,109 @@ export default {
   "Jobs_create: rejects special pathway without teacher_email"() {
     const ctx = makeJobsCtx();
     assert.throws(
-      () => ctx.Jobs_create(validPayload({ pathway: "special", teacher_email: "" }), "s@vsa.edu"),
+      () => ctx.Jobs_create(validPayload({ pathway: "special", teacher_email: "" }), "s@demo.school"),
       /teacher_email is required for special/
     );
   },
 
   "Jobs_create: accepts special pathway with teacher_email"() {
-    const rows = [userRow("s@vsa.edu", "Sam", "student", "Y9", "9D-DT")];
+    const rows = [userRow("s@demo.school", "Sam", "student", "Y9", "9D-DT")];
     const appended = [];
     const ctx = makeJobsCtx(rows, appended);
-    const job = ctx.Jobs_create(validPayload({ pathway: "special", teacher_email: "t@vsa.edu" }), "s@vsa.edu");
-    assert.equal(job.teacher_email, "t@vsa.edu");
+    const job = ctx.Jobs_create(validPayload({ pathway: "special", teacher_email: "t@demo.school" }), "s@demo.school");
+    assert.equal(job.teacher_email, "t@demo.school");
     assert.equal(appended.length, 1);
   },
 
   "Jobs_create: rejects 3D printer without thumbnail_drive_id"() {
     const ctx = makeJobsCtx();
     assert.throws(
-      () => ctx.Jobs_create(validPayload({ machine: "printer_k2", thumbnail_drive_id: null }), "s@vsa.edu"),
+      () => ctx.Jobs_create(validPayload({ machine: "printer_k2", thumbnail_drive_id: null }), "s@demo.school"),
       /dimension screenshot.*required/
     );
   },
 
   "Jobs_create: accepts 3D printer with thumbnail_drive_id"() {
-    const rows = [userRow("s@vsa.edu", "Sam", "student", "Y9", "9D-DT")];
+    const rows = [userRow("s@demo.school", "Sam", "student", "Y9", "9D-DT")];
     const appended = [];
     const ctx = makeJobsCtx(rows, appended);
     const job = ctx.Jobs_create(
       validPayload({ machine: "printer_k2", thumbnail_drive_id: "thumb-id" }),
-      "s@vsa.edu"
+      "s@demo.school"
     );
     assert.equal(job.thumbnail_drive_id, "thumb-id");
   },
 
   // ── Identity resolution ─────────────────────────────────────────────────────
   "Jobs_create: resolves student_name from Users sheet, not client payload"() {
-    const rows = [userRow("maya@vsa.edu", "Maya Iqbal", "student", "Y9", "9D-DT")];
+    const rows = [userRow("maya@demo.school", "Maya Iqbal", "student", "Y9", "9D-DT")];
     const ctx = makeJobsCtx(rows);
     const job = ctx.Jobs_create(
       validPayload({ student_name: "TAMPERED", student_email: "attacker@evil.com" }),
-      "maya@vsa.edu"
+      "maya@demo.school"
     );
     assert.equal(job.student_name, "Maya Iqbal");
-    assert.equal(job.student_email, "maya@vsa.edu");
+    assert.equal(job.student_email, "maya@demo.school");
   },
 
   "Jobs_create: resolves year from Users sheet"() {
-    const rows = [userRow("j@vsa.edu", "Jordan", "student", "Y10", "10A-DT")];
+    const rows = [userRow("j@demo.school", "Jordan", "student", "Y10", "10A-DT")];
     const ctx = makeJobsCtx(rows);
-    const job = ctx.Jobs_create(validPayload({ year: "Y7" }), "j@vsa.edu");
+    const job = ctx.Jobs_create(validPayload({ year: "Y7" }), "j@demo.school");
     // Client sent Y7 but Users sheet says Y10
     assert.equal(job.year, "Y10");
   },
 
   "Jobs_create: resolves class from Users sheet (enables teacher filtering)"() {
-    const rows = [userRow("j@vsa.edu", "Jordan", "student", "Y10", "10A-DT")];
+    const rows = [userRow("j@demo.school", "Jordan", "student", "Y10", "10A-DT")];
     const ctx = makeJobsCtx(rows);
-    const job = ctx.Jobs_create(validPayload(), "j@vsa.edu");
+    const job = ctx.Jobs_create(validPayload(), "j@demo.school");
     assert.equal(job.class, "10A-DT");
   },
 
   "Jobs_create: actor email always wins over client-sent student_email"() {
-    const rows = [userRow("real@vsa.edu", "Real User", "student", "Y9", "9D-DT")];
+    const rows = [userRow("real@demo.school", "Real User", "student", "Y9", "9D-DT")];
     const ctx = makeJobsCtx(rows);
     const job = ctx.Jobs_create(
       validPayload({ student_email: "spoofed@evil.com" }),
-      "real@vsa.edu"
+      "real@demo.school"
     );
-    assert.equal(job.student_email, "real@vsa.edu");
+    assert.equal(job.student_email, "real@demo.school");
   },
 
   "Jobs_create: rejects actor not found in Users sheet"() {
     // v45: unprovisioned users cannot create jobs (blank class breaks teacher filtering)
     const ctx = makeJobsCtx([]); // empty Users sheet
     assert.throws(
-      () => ctx.Jobs_create(validPayload(), "new@vsa.edu"),
+      () => ctx.Jobs_create(validPayload(), "new@demo.school"),
       /not configured in the DT dashboard/
     );
   },
 
   "Jobs_create: rejects inactive user"() {
-    const rows = [userRow("inactive@vsa.edu", "Old Student", "student", "Y9", "9D-DT", "false")];
+    const rows = [userRow("inactive@demo.school", "Old Student", "student", "Y9", "9D-DT", "false")];
     const ctx = makeJobsCtx(rows);
     assert.throws(
-      () => ctx.Jobs_create(validPayload(), "inactive@vsa.edu"),
+      () => ctx.Jobs_create(validPayload(), "inactive@demo.school"),
       /not configured in the DT dashboard/
     );
   },
 
   "Jobs_create: rejects user with missing class"() {
     // USER_COLS: email, display_name, role, year, class, active
-    const rows = [["noclassyet@vsa.edu", "Unnamed", "student", "Y9", "", "true"]];
+    const rows = [["noclassyet@demo.school", "Unnamed", "student", "Y9", "", "true"]];
     const ctx = makeJobsCtx(rows);
     assert.throws(
-      () => ctx.Jobs_create(validPayload(), "noclassyet@vsa.edu"),
+      () => ctx.Jobs_create(validPayload(), "noclassyet@demo.school"),
       /missing year or class/
     );
   },
 
   "Jobs_create: rejects user with missing year"() {
-    const rows = [["noyear@vsa.edu", "Unnamed", "student", "", "9D-DT", "true"]];
+    const rows = [["noyear@demo.school", "Unnamed", "student", "", "9D-DT", "true"]];
     const ctx = makeJobsCtx(rows);
     assert.throws(
-      () => ctx.Jobs_create(validPayload(), "noyear@vsa.edu"),
+      () => ctx.Jobs_create(validPayload(), "noyear@demo.school"),
       /missing year or class/
     );
   },
@@ -349,7 +349,7 @@ export default {
   // ── Schema round-trip: new fields survive jobToRow_ → rowToJob_ ─────────────
   "round-trip: brief survives jobToRow_ → rowToJob_"() {
     const ctx = makeJobsCtx();
-    const job = { ...validPayload({ brief: "Making a laser-cut phone stand." }), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@vsa.edu", student_name: "S", year: "Y9", class: "9D-DT" };
+    const job = { ...validPayload({ brief: "Making a laser-cut phone stand." }), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@demo.school", student_name: "S", year: "Y9", class: "9D-DT" };
     const row = ctx.jobToRow_(job);
     const recovered = ctx.rowToJob_(row);
     assert.equal(recovered.brief, "Making a laser-cut phone stand.");
@@ -357,15 +357,15 @@ export default {
 
   "round-trip: teacher_email survives jobToRow_ → rowToJob_"() {
     const ctx = makeJobsCtx();
-    const job = { ...validPayload({ pathway: "special", teacher_email: "t@vsa.edu" }), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@vsa.edu", student_name: "S", year: "Y9", class: "9D-DT" };
+    const job = { ...validPayload({ pathway: "special", teacher_email: "t@demo.school" }), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@demo.school", student_name: "S", year: "Y9", class: "9D-DT" };
     const row = ctx.jobToRow_(job);
     const recovered = ctx.rowToJob_(row);
-    assert.equal(recovered.teacher_email, "t@vsa.edu");
+    assert.equal(recovered.teacher_email, "t@demo.school");
   },
 
   "round-trip: file_url survives jobToRow_ → rowToJob_"() {
     const ctx = makeJobsCtx();
-    const job = { ...validPayload({ file_url: "https://drive.example.com/abc" }), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@vsa.edu", student_name: "S", year: "Y9", class: "9D-DT" };
+    const job = { ...validPayload({ file_url: "https://drive.example.com/abc" }), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@demo.school", student_name: "S", year: "Y9", class: "9D-DT" };
     const row = ctx.jobToRow_(job);
     const recovered = ctx.rowToJob_(row);
     assert.equal(recovered.file_url, "https://drive.example.com/abc");
@@ -377,7 +377,7 @@ export default {
       { code: "LC_PIXEL_LAYER_FOUND", x: 0.37, y: 0.51 },
       { code: "LC_OPEN_PATHS", x: 0.74, y: 0.28 },
     ];
-    const job = { ...validPayload(), id: "J-1", state: "submitted", issues: ["LC_PIXEL_LAYER_FOUND", "LC_OPEN_PATHS"], issuePins, note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@vsa.edu", student_name: "S", year: "Y9", class: "9D-DT" };
+    const job = { ...validPayload(), id: "J-1", state: "submitted", issues: ["LC_PIXEL_LAYER_FOUND", "LC_OPEN_PATHS"], issuePins, note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@demo.school", student_name: "S", year: "Y9", class: "9D-DT" };
     const row = ctx.jobToRow_(job);
     const recovered = ctx.rowToJob_(row);
     assert.equal(JSON.stringify(recovered.issuePins), JSON.stringify(issuePins));
@@ -393,7 +393,7 @@ export default {
       vocabularyNowUnderstand: "vector, raster, curves",
       updated_at: "2026-04-20T10:18:00.000Z",
     };
-    const job = { ...validPayload(), id: "J-1", state: "needs_fix", issues: ["LC_PIXEL_LAYER_FOUND"], issuePins: [], studentReflection, note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@vsa.edu", student_name: "S", year: "Y9", class: "9D-DT" };
+    const job = { ...validPayload(), id: "J-1", state: "needs_fix", issues: ["LC_PIXEL_LAYER_FOUND"], issuePins: [], studentReflection, note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@demo.school", student_name: "S", year: "Y9", class: "9D-DT" };
     const row = ctx.jobToRow_(job);
     const recovered = ctx.rowToJob_(row);
     assert.equal(JSON.stringify(recovered.studentReflection), JSON.stringify(studentReflection));
@@ -401,7 +401,7 @@ export default {
 
   "round-trip: null new fields become empty string in row and survive back as empty string"() {
     const ctx = makeJobsCtx();
-    const job = { ...validPayload({ brief: null, teacher_email: null, file_url: null }), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@vsa.edu", student_name: "S", year: "Y9", class: "9D-DT" };
+    const job = { ...validPayload({ brief: null, teacher_email: null, file_url: null }), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@demo.school", student_name: "S", year: "Y9", class: "9D-DT" };
     const row = ctx.jobToRow_(job);
     // null → '' in the row (existing rows will also have '' for these cols)
     assert.equal(row[JOB_COLS.indexOf("brief")], null);
@@ -412,7 +412,7 @@ export default {
 
   "round-trip: row has correct column count (JOB_COLS.length = 25)"() {
     const ctx = makeJobsCtx();
-    const job = { ...validPayload(), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@vsa.edu", student_name: "S", year: "Y9", class: "9D-DT" };
+    const job = { ...validPayload(), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@demo.school", student_name: "S", year: "Y9", class: "9D-DT" };
     const row = ctx.jobToRow_(job);
     assert.equal(row.length, JOB_COLS.length);
     assert.equal(row.length, 25);
@@ -425,7 +425,7 @@ export default {
     // Simulate what Audit_read returns (after parsing JSON columns)
     const entry = {
       ts: "2026-04-21T10:00:00.000Z",
-      actor_email: "okafor@vsa.edu",
+      actor_email: "okafor@demo.school",
       job_id: "J-1001",
       action: "state_changed",
       before_json: { state: "submitted" },
@@ -447,7 +447,7 @@ export default {
     // Simulate an AI audit entry with no before/after state
     const entry = {
       ts: "2026-04-21T10:00:00.000Z",
-      actor_email: "maya@vsa.edu",
+      actor_email: "maya@demo.school",
       job_id: "",
       action: "ai_call",
       before_json: null,
@@ -475,7 +475,7 @@ export default {
   "audit: ai_call entry renders refused flag safely"() {
     const entry = {
       ts: "2026-04-21T10:00:00.000Z",
-      actor_email: "student@vsa.edu",
+      actor_email: "student@demo.school",
       job_id: "",
       action: "ai_call",
       before_json: null,

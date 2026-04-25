@@ -1,8 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(node tests/run.mjs)",
-      "Bash(node scripts/sync-to-appsscript.mjs)"
-    ]
-  }
-}

@@ -64,7 +64,7 @@ export default {
     const job  = jobs.find(j => j.state === "submitted");
     if (!job) return; // skip if seed data has no submitted job
 
-    const result = await api.updateJobState(job.id, "approved", "", "test@vsa.edu");
+    const result = await api.updateJobState(job.id, "approved", "", "test@demo.school");
     assert.equal(result.demo, true, "result.demo should be true");
 
     const after   = await api.listJobs();
@@ -80,7 +80,7 @@ export default {
     if (!job) return; // skip if no seed job has issues
 
     const originalCount = job.issues.length;
-    const result = await api.setIssues(job.id, [], "test@vsa.edu");
+    const result = await api.setIssues(job.id, [], "test@demo.school");
     assert.equal(result.demo, true, "result.demo should be true");
 
     const after   = await api.listJobs();
@@ -95,7 +95,7 @@ export default {
     const job  = jobs[0];
 
     const originalNote = job.note || "";
-    const result = await api.setNote(job.id, "injected note", "test@vsa.edu");
+    const result = await api.setNote(job.id, "injected note", "test@demo.school");
     assert.equal(result.demo, true, "result.demo should be true");
 
     const after   = await api.listJobs();
@@ -110,7 +110,7 @@ export default {
     const job  = jobs.find(j => Array.isArray(j.issuePins) && j.issuePins.length > 0) || jobs.find(j => j.issues?.length) || jobs[0];
 
     const originalPins = JSON.stringify(job.issuePins || []);
-    const result = await api.setIssuePins(job.id, [{ code: "LC_PIXEL_LAYER_FOUND", x: 0.2, y: 0.2 }], "test@vsa.edu");
+    const result = await api.setIssuePins(job.id, [{ code: "LC_PIXEL_LAYER_FOUND", x: 0.2, y: 0.2 }], "test@demo.school");
     assert.equal(result.demo, true, "result.demo should be true");
 
     const after   = await api.listJobs();
@@ -136,7 +136,7 @@ export default {
     const job  = jobs.find(j => j.state === "submitted");
     if (!job) return;
 
-    await api.updateJobState(job.id, "approved", "", "test@vsa.edu");
+    await api.updateJobState(job.id, "approved", "", "test@demo.school");
     const after   = await api.listJobs();
     const refetch = after.find(j => j.id === job.id);
     assert.equal(refetch.state, "approved",

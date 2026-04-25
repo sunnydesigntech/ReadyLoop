@@ -6,6 +6,7 @@ dist/
 .env.local
 
 # clasp
+.clasp.json
 .clasprc.json
 
 # Apps Script local scaffold (generated)
@@ -13,5 +14,5 @@ appsscript/.last-push
 
 # Local QA/browser scratch artifacts
 .tmp-*
-.claude/worktrees/
+.claude/
 *.webarchive

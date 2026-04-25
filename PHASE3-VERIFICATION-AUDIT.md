@@ -1,6 +1,6 @@
 # Phase 3 Verification Audit
 
-Repository inspected: `/Users/wcchun/Documents/DT Fabrication Dashboard`
+Repository inspected: `local repo`
 
 Verification date: 2026-04-21
 

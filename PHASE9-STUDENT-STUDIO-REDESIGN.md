@@ -16,7 +16,7 @@
 
 ## What changed
 
-### `/Users/wcchun/Documents/DT Fabrication Dashboard/lib/StudentHome.jsx`
+### `./lib/StudentHome.jsx`
 
 - Reworked the page into a clearer long-scroll studio:
   1. Start here

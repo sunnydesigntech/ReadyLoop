@@ -16,11 +16,11 @@ Hong Kong SAR
 
 ### 1.4 Details of Individual/Team Members
 
-Title: Mr
+Title: [insert title]
 
-First/Given Name: Chun
+First/Given Name: [insert first name]
 
-Last/Family Name: Wong
+Last/Family Name: [insert family name]
 
 Middle Name: N/A
 

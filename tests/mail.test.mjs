@@ -85,19 +85,19 @@ function Mail_templateBody_(audience, eventKey, job, dashboardUrl, siteUrl) {
 export default {
   "Mail_teacherRecipientsForJob_: includes class teacher and sponsor, de-duplicated"() {
     const teachers = [
-      { email: "ms.ng@vsa.edu", class: "9D-DT" },
-      { email: "mr.chan@vsa.edu", class: "10A-DT" },
+      { email: "ms.ng@demo.school", class: "9D-DT" },
+      { email: "mr.chan@demo.school", class: "10A-DT" },
     ];
-    const job = { class: "9D-DT", teacher_email: "MS.NG@vsa.edu" };
-    assert.deepEqual(Mail_teacherRecipientsForJob_(job, teachers), ["ms.ng@vsa.edu"]);
+    const job = { class: "9D-DT", teacher_email: "MS.NG@demo.school" };
+    assert.deepEqual(Mail_teacherRecipientsForJob_(job, teachers), ["ms.ng@demo.school"]);
   },
 
   "Mail_teacherRecipientsForJob_: includes sponsor outside Users sheet"() {
-    const teachers = [{ email: "ms.ng@vsa.edu", class: "9D-DT" }];
+    const teachers = [{ email: "ms.ng@demo.school", class: "9D-DT" }];
     const job = { class: "9D-DT", teacher_email: "external.teacher@partner.school" };
     assert.deepEqual(
       Mail_teacherRecipientsForJob_(job, teachers),
-      ["external.teacher@partner.school", "ms.ng@vsa.edu"]
+      ["external.teacher@partner.school", "ms.ng@demo.school"]
     );
   },
 
@@ -120,7 +120,7 @@ export default {
     const msg = Mail_templateBody_("student", "needs_fix", {
       title: "Celtic knot wall piece",
       student_name: "Maya",
-      reviewer_email: "mr.okafor@vsa.edu",
+      reviewer_email: "mr.okafor@demo.school",
       issues: ["LC_PIXEL_LAYER_FOUND", "LC_OPEN_PATHS"],
     }, "https://dashboard.example", "");
     assert.ok(msg.body.includes("marked preview"));

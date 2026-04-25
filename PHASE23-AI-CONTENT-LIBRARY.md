@@ -4,7 +4,7 @@ Phase 23 expands the bounded learning-coach layer so student questions no longer
 
 ## Structure
 
-The library now includes four reusable content groups in [lib/ai.jsx](/Users/wcchun/Documents/DT%20Fabrication%20Dashboard/lib/ai.jsx):
+The library now includes four reusable content groups in [lib/ai.jsx](./lib/ai.jsx):
 
 - `CONCEPT_GUIDE_LIBRARY`
 - `SUPPORT_GUIDE_LIBRARY`
@@ -101,5 +101,5 @@ The reflection library now supports:
 ## Prompt / Fallback Alignment
 
 - `ask_sidekick` prompt version is now `5.5`.
-- [prompts/ask-sidekick.md](/Users/wcchun/Documents/DT%20Fabrication%20Dashboard/prompts/ask-sidekick.md) now explicitly asks for short mini-lessons when the system recognises a DT concept, support question, or reflection prompt.
+- [prompts/ask-sidekick.md](./prompts/ask-sidekick.md) now explicitly asks for short mini-lessons when the system recognises a DT concept, support question, or reflection prompt.
 - Fallback responses now render concept, support, reflection, and quiz content through shared helper functions instead of only scattered regex branches.
