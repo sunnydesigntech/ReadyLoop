@@ -1,0 +1,34 @@
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const appSrc = readFileSync(path.join(__dirname, "../lib/App.jsx"), "utf8");
+const roleSrc = readFileSync(path.join(__dirname, "../lib/RoleViews.jsx"), "utf8");
+
+const tests = {};
+function test(name, fn) { tests[name] = fn; }
+
+test("phase 27: Ask Coach is not exposed to accessibility tree while visually closed", () => {
+  assert.match(roleSrc, /if \(!open\) return null/);
+  assert.match(roleSrc, /role="dialog"/);
+  assert.match(roleSrc, /aria-modal="true"/);
+  assert.match(roleSrc, /aria-labelledby="ask-coach-title"/);
+  assert.match(roleSrc, /tabIndex=\{-1\}/);
+});
+
+test("phase 27: Ask Coach supports escape close and focus restoration", () => {
+  assert.match(roleSrc, /event\.key === "Escape"/);
+  assert.match(roleSrc, /panelRef\.current\?\.focus/);
+  assert.match(roleSrc, /restoreFocusRef\.current\?\.focus/);
+  assert.match(roleSrc, /aria-label="Close Ask Coach panel"/);
+});
+
+test("phase 27: role switching closes Ask Coach and clears stale seed prompt", () => {
+  assert.match(appSrc, /setAskOpen\(false\)/);
+  assert.match(appSrc, /setAskSeedQuestion\(""\)/);
+  assert.match(appSrc, /setScreen\(\{ name: "home", jobId: null \}\)/);
+});
+
+export default tests;

@@ -23,9 +23,9 @@
   --ink-900: #0d0d0b;
 
   /* ============ Accent — single interactive colour ============ */
-  --accent: oklch(58% 0.14 240);        /* blueprint blue */
-  --accent-soft: oklch(94% 0.03 240);
-  --accent-ink: oklch(35% 0.11 240);
+  --accent: oklch(67% 0.17 292);        /* lavender studio */
+  --accent-soft: oklch(96% 0.04 292);
+  --accent-ink: oklch(43% 0.15 292);
 
   /* ============ State palette (workflow states) ============ */
   /* All same chroma/lightness, different hues */
@@ -58,7 +58,7 @@
 
   --shadow-1: 0 1px 0 rgba(13,13,11,0.04), 0 1px 2px rgba(13,13,11,0.05);
   --shadow-2: 0 1px 0 rgba(13,13,11,0.04), 0 4px 12px rgba(13,13,11,0.06);
-  --shadow-pop: 0 12px 32px rgba(13,13,11,0.12), 0 2px 6px rgba(13,13,11,0.08);
+  --shadow-pop: 0 18px 42px rgba(96,78,255,0.10), 0 4px 14px rgba(13,13,11,0.08);
 
   --border: 1px solid var(--ink-150);
   --border-strong: 1px solid var(--ink-200);
@@ -71,7 +71,7 @@ html, body {
   padding: 0;
   font-family: var(--font-sans);
   color: var(--ink-800);
-  background: var(--ink-50);
+  background: linear-gradient(180deg, #fbfaff 0%, #f7f7f5 100%);
   -webkit-font-smoothing: antialiased;
   font-feature-settings: "ss01", "cv11";
 }
@@ -149,6 +149,130 @@ input, textarea, select { font-family: inherit; }
 /* Suppress the default outline when using mouse/touch — only show on keyboard nav */
 :focus:not(:focus-visible) { outline: none; }
 
+/* ============ Responsive app shell header ============ */
+.dt-appbar {
+  min-height: 54px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: minmax(218px, max-content) auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(8px, 1vw, 14px);
+  padding: 7px clamp(14px, 1.6vw, 24px);
+  background: rgba(255,255,255,0.88);
+  backdrop-filter: saturate(140%) blur(10px);
+  border-bottom: var(--border);
+}
+
+.dt-appbar-brand {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dt-appbar-logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  background: var(--ink-900);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  flex: 0 0 auto;
+}
+
+.dt-appbar-brand-copy {
+  min-width: 0;
+  line-height: 1.08;
+}
+
+.dt-appbar-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
+}
+
+.dt-appbar-subtitle {
+  max-width: min(42vw, 520px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+
+.dt-appbar-demo-badge {
+  grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: oklch(96% 0.04 80);
+  color: oklch(45% 0.12 80);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dt-appbar-actions {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dt-appbar-role-scroll {
+  min-width: 0;
+  max-width: min(560px, 48vw);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.dt-appbar-role-scroll::-webkit-scrollbar { display: none; }
+
+.dt-appbar-role-tabs {
+  width: max-content;
+  max-width: none;
+}
+
+.dt-appbar-profile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.dt-appbar-profile-name {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-800);
+}
+
 /* ============ Responsive layout helpers ============ */
 /* Student submission form two-column grid — stacks on mobile */
 .dt-form-grid {
@@ -222,6 +346,1203 @@ input, textarea, select { font-family: inherit; }
   gap: 14px;
 }
 
+/* ============ Role POV mission cards ============ */
+.dt-role-mission-card {
+  margin-bottom: 18px;
+  padding: 16px;
+  border: 1px solid color-mix(in oklab, var(--ai-border) 70%, var(--ink-150));
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 12% 0%, color-mix(in oklab, var(--ai-bg) 74%, transparent) 0, transparent 42%),
+    linear-gradient(135deg, rgba(255,255,255,0.94), color-mix(in oklab, var(--ai-bg) 48%, white));
+  box-shadow: 0 16px 42px rgba(114, 85, 210, 0.10);
+}
+
+.dt-role-mission-card--admin {
+  background:
+    radial-gradient(circle at 8% 0%, color-mix(in oklab, var(--ai-bg) 78%, transparent) 0, transparent 42%),
+    linear-gradient(135deg, rgba(255,255,255,0.96), rgba(248,246,255,0.92));
+}
+
+.dt-role-mission-title {
+  font-size: clamp(17px, 1.4vw, 22px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--ink-900);
+  font-weight: 750;
+  margin-bottom: 8px;
+}
+
+.dt-role-mission-body {
+  color: var(--ink-600);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.dt-role-mission-points {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.dt-role-mission-point {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink-700);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.dt-role-mission-point svg {
+  flex: 0 0 auto;
+  color: var(--ai-ink);
+  margin-top: 1px;
+}
+
+/* ============ Full role studio shells ============ */
+.dt-role-shell {
+  display: grid;
+  grid-template-columns: minmax(176px, 220px) minmax(0, 1fr) minmax(300px, 360px);
+  gap: clamp(14px, 1.5vw, 22px);
+  align-items: start;
+  width: min(100%, 1560px);
+  margin: 0 auto;
+  padding: clamp(16px, 1.8vw, 26px);
+}
+
+.dt-role-sidebar {
+  position: sticky;
+  top: 72px;
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  max-height: calc(100vh - 88px);
+}
+
+.dt-role-nav {
+  display: grid;
+  gap: 7px;
+}
+
+.dt-role-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  padding: 10px 12px;
+  background: transparent;
+  color: var(--ink-700);
+  font-size: 14px;
+  text-align: left;
+}
+
+.dt-role-nav-item.active {
+  background: color-mix(in oklab, var(--accent-soft) 78%, white);
+  color: var(--accent-ink);
+  border-color: color-mix(in oklab, var(--accent) 18%, transparent);
+  font-weight: 700;
+}
+
+.dt-role-coach-card {
+  padding: 18px;
+  border: var(--border);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.94), color-mix(in oklab, var(--ai-bg) 44%, white));
+  box-shadow: var(--shadow-1);
+}
+
+.dt-role-coach-card p {
+  margin: 10px 0 14px;
+  color: var(--ink-600);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.dt-role-coach-bot {
+  width: 82px;
+  height: 82px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #67d7ff;
+  background:
+    radial-gradient(circle at 50% 44%, #111827 0 24%, transparent 25%),
+    radial-gradient(circle at 46% 40%, #67d7ff 0 3px, transparent 4px),
+    radial-gradient(circle at 56% 40%, #67d7ff 0 3px, transparent 4px),
+    linear-gradient(180deg, #f7f8ff, #cfd7ff);
+  box-shadow: inset 0 -12px 26px rgba(114,85,210,0.18), 0 12px 24px rgba(114,85,210,0.12);
+}
+
+.dt-role-main {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.dt-role-right-rail {
+  position: sticky;
+  top: 72px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  max-height: calc(100vh - 88px);
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.dt-role-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.8fr);
+  gap: clamp(18px, 2vw, 30px);
+  align-items: center;
+  overflow: hidden;
+  border: var(--border);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 80% 20%, color-mix(in oklab, var(--accent-soft) 65%, transparent) 0, transparent 42%),
+    linear-gradient(135deg, rgba(255,255,255,0.96), rgba(250,248,255,0.90));
+  box-shadow: var(--shadow-2);
+  padding: clamp(20px, 2.3vw, 32px);
+}
+
+.dt-role-hero--compact {
+  grid-template-columns: minmax(0, 1.1fr) minmax(260px, 0.75fr);
+}
+
+.dt-role-hero-copy {
+  min-width: 0;
+}
+
+.dt-role-hero h1,
+.dt-role-section-header h1 {
+  margin: 8px 0 12px;
+  max-width: 760px;
+  color: var(--ink-900);
+  font-size: clamp(30px, 3.1vw, 48px);
+  line-height: 0.98;
+  letter-spacing: -0.06em;
+}
+
+.dt-role-hero p,
+.dt-role-section-header p {
+  margin: 0;
+  max-width: 620px;
+  color: var(--ink-600);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.dt-role-hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.dt-role-hero-chips span,
+.dt-role-mini-pill,
+.dt-role-ready-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--accent) 18%, var(--ink-150));
+  background: rgba(255,255,255,0.76);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dt-role-hero-actions,
+.dt-role-button-row,
+.dt-role-bottom-actions,
+.dt-role-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.dt-role-hero-image {
+  min-width: 0;
+  height: clamp(210px, 20vw, 315px);
+  border-radius: 18px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--accent-soft) 55%, white);
+}
+
+.dt-role-hero-image img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+.dt-role-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dt-role-stat-card {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border: var(--border);
+  border-radius: 16px;
+  background: rgba(255,255,255,0.88);
+  box-shadow: var(--shadow-1);
+  padding: 16px;
+  text-align: left;
+}
+
+.dt-role-stat-card strong {
+  display: block;
+  color: var(--ink-900);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.dt-role-stat-card em,
+.dt-role-stat-card small {
+  display: block;
+  font-style: normal;
+}
+
+.dt-role-stat-card em {
+  color: var(--ink-800);
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 3px;
+}
+
+.dt-role-stat-card small {
+  color: var(--ink-500);
+  font-size: 12px;
+  margin-top: 3px;
+}
+
+.dt-role-stat-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, currentColor 10%, white);
+}
+
+.dt-role-two-grid,
+.dt-teaching-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.dt-teaching-studio-grid {
+  grid-template-columns: minmax(250px, 0.85fr) minmax(340px, 1.15fr) minmax(250px, 0.9fr);
+  align-items: start;
+}
+
+.dt-teaching-draft-card {
+  grid-row: span 2;
+}
+
+.dt-role-section-header {
+  padding: 4px 0 4px;
+}
+
+.dt-role-card-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: var(--border);
+}
+
+.dt-role-card-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  border: none;
+  border-top: var(--border);
+  background: transparent;
+  color: var(--accent-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.dt-role-table-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.8fr) minmax(150px, 1fr) minmax(160px, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ink-100);
+  font-size: 12.5px;
+}
+
+.dt-role-table-row--button {
+  width: 100%;
+  border: 1px solid var(--ink-100);
+  border-radius: 12px;
+  background: var(--ink-0);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dt-role-table-row--button:hover {
+  border-color: color-mix(in oklch, var(--accent) 32%, var(--ink-150));
+  background: var(--accent-soft);
+}
+
+.dt-role-table-row:last-child {
+  border-bottom: none;
+}
+
+.dt-role-table-row strong,
+.dt-role-table-row em {
+  display: block;
+}
+
+.dt-role-table-row em {
+  margin-top: 3px;
+  color: var(--ink-500);
+  font-style: normal;
+  font-size: 11.5px;
+}
+
+.dt-role-table-row b {
+  display: inline-flex;
+  margin: 2px 4px 2px 0;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+.dt-role-workflow-counts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dt-role-workflow-counts span {
+  min-width: 0;
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: color-mix(in oklab, currentColor 8%, white);
+  text-align: center;
+}
+
+.dt-role-workflow-counts strong,
+.dt-role-workflow-counts em {
+  display: block;
+}
+
+.dt-role-workflow-counts strong {
+  font-size: 22px;
+  color: currentColor;
+}
+
+.dt-role-workflow-counts em {
+  color: var(--ink-700);
+  font-size: 11px;
+  font-style: normal;
+}
+
+.dt-role-meter-row,
+.dt-role-opportunity-row,
+.dt-role-journey-row,
+.dt-role-toggle-row,
+.dt-role-soft-action {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+}
+
+.dt-role-meter-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(90px, 1fr) 28px;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 12.5px;
+  color: var(--ink-700);
+}
+
+.dt-role-meter-row i {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ink-100);
+  overflow: hidden;
+}
+
+.dt-role-meter-row b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.dt-role-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.dt-role-card-heading span {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 800;
+}
+
+.dt-role-card-heading strong {
+  color: var(--ink-900);
+  font-size: 15px;
+}
+
+.dt-role-card-heading em {
+  margin-left: auto;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--ai-bg);
+  color: var(--ai-ink);
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.dt-role-muted {
+  margin: 0 0 12px;
+  color: var(--ink-500);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.dt-role-card-title {
+  margin: 0 0 8px;
+  color: var(--ink-900);
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+
+.dt-role-chip-grid,
+.dt-role-cluster-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dt-role-chip-grid button,
+.dt-role-filter-row button {
+  border: 1px solid var(--ink-150);
+  border-radius: 999px;
+  background: var(--ink-50);
+  color: var(--ink-700);
+  padding: 8px 11px;
+  font-size: 12.5px;
+}
+
+.dt-role-chip-grid button.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.dt-role-cluster-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dt-role-misconception-list {
+  display: grid;
+  gap: 8px;
+}
+
+.dt-role-misconception-list button {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 9px;
+  align-items: center;
+  border: 1px solid var(--ink-150);
+  border-radius: 11px;
+  background: var(--ink-50);
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.dt-role-misconception-list span {
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.dt-role-misconception-list strong {
+  color: var(--ink-700);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.dt-lesson-plan-list,
+.dt-role-short-list {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+  color: var(--ink-700);
+  font-size: 13px;
+  line-height: 1.48;
+}
+
+.dt-lesson-plan-list strong,
+.dt-lesson-plan-list span {
+  display: block;
+}
+
+.dt-lesson-plan-list span {
+  color: var(--ink-600);
+  margin-top: 3px;
+}
+
+.dt-role-toggle-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--ink-150);
+  border-radius: 12px;
+  background: var(--ink-50);
+  margin-bottom: 10px;
+}
+
+.dt-role-toggle-row.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.dt-role-toggle-row svg {
+  color: var(--accent-ink);
+}
+
+.dt-role-toggle-row strong,
+.dt-role-toggle-row em {
+  display: block;
+}
+
+.dt-role-toggle-row em {
+  margin-top: 3px;
+  color: var(--ink-500);
+  font-style: normal;
+  font-size: 12px;
+}
+
+.dt-role-bottom-actions {
+  margin-top: 2px;
+  padding: 0 4px;
+}
+
+.dt-role-ready-chip {
+  color: var(--s-approved);
+  border-color: color-mix(in oklab, var(--s-approved) 28%, var(--ink-150));
+}
+
+.dt-role-journey-row {
+  display: grid;
+  grid-template-columns: 32px 52px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--ink-100);
+}
+
+.dt-role-journey-row:last-child {
+  border-bottom: none;
+}
+
+.dt-role-journey-num {
+  color: var(--accent);
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.dt-role-journey-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.dt-role-journey-row strong,
+.dt-role-journey-row em {
+  display: block;
+}
+
+.dt-role-journey-row em {
+  margin-top: 4px;
+  color: var(--ink-500);
+  font-style: normal;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.dt-role-opportunity-row {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto 16px;
+  gap: 9px;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--ink-100);
+}
+
+.dt-role-opportunity-row > span:first-child {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.dt-role-opportunity-row strong {
+  color: var(--ink-800);
+  font-size: 13px;
+}
+
+.dt-role-opportunity-row em {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-style: normal;
+  font-size: 11px;
+}
+
+.dt-role-ai-panel {
+  background: linear-gradient(180deg, rgba(255,255,255,0.95), color-mix(in oklab, var(--ai-bg) 55%, white));
+}
+
+.dt-role-confidence {
+  width: 130px;
+  height: 130px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background:
+    radial-gradient(circle at center, white 0 52%, transparent 53%),
+    conic-gradient(var(--accent) 0 76%, var(--ink-100) 76% 100%);
+}
+
+.dt-role-confidence strong,
+.dt-role-confidence span {
+  display: block;
+  grid-area: 1 / 1;
+}
+
+.dt-role-confidence strong {
+  transform: translateY(-8px);
+  font-size: 28px;
+}
+
+.dt-role-confidence span {
+  transform: translateY(18px);
+  color: var(--ink-500);
+  font-size: 11px;
+}
+
+.dt-role-soft-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--ink-150);
+  border-radius: 10px;
+  background: rgba(255,255,255,0.7);
+  color: var(--accent-ink);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.dt-role-soft-action b {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.dt-role-toast {
+  position: sticky;
+  top: 70px;
+  z-index: 20;
+  justify-self: center;
+  padding: 9px 13px;
+  border-radius: 999px;
+  background: var(--ink-900);
+  color: white;
+  font-size: 12.5px;
+  box-shadow: var(--shadow-pop);
+}
+
+.dt-role-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(13,13,11,0.34);
+}
+
+.dt-role-modal {
+  position: fixed;
+  z-index: 81;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  border: var(--border);
+  border-radius: 20px;
+  background: white;
+  box-shadow: var(--shadow-pop);
+  padding: 18px;
+}
+
+.dt-role-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.dt-role-slide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dt-role-slide-card {
+  min-height: 180px;
+  padding: 16px;
+  border: 1px solid var(--ink-150);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--ink-0), var(--accent-soft));
+}
+
+.dt-role-slide-card h3 {
+  margin: 12px 0 8px;
+  color: var(--ink-900);
+}
+
+.dt-role-slide-card p {
+  color: var(--ink-600);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ============ Overview / competition visitor landing ============ */
+.dt-overview-shell {
+  width: min(100%, 1480px);
+  margin: 0 auto;
+  padding: clamp(18px, 2.2vw, 30px) clamp(18px, 3.4vw, 64px) 28px;
+}
+
+.dt-overview-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(360px, 0.92fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+  margin-bottom: 18px;
+}
+
+.dt-overview-hero-copy {
+  min-width: 0;
+}
+
+.dt-overview-eyebrow,
+.dt-overview-card-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ai-ink);
+  font-weight: 700;
+}
+
+.dt-overview-project-title {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin: 12px 0 0;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ai-bg) 78%, white);
+  border: 1px solid var(--ai-border);
+  color: var(--ai-ink);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.dt-overview-headline {
+  margin: 12px 0 14px;
+  max-width: 790px;
+  font-family: var(--font-serif);
+  font-size: clamp(36px, 4.25vw, 61px);
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+  font-weight: 500;
+  color: var(--ink-900);
+}
+
+.dt-overview-intro {
+  max-width: 700px;
+  margin: 0;
+  color: var(--ink-600);
+  font-size: clamp(14px, 1.08vw, 16px);
+  line-height: 1.52;
+}
+
+.dt-overview-hero-visual {
+  min-width: 0;
+  height: clamp(250px, 23vw, 350px);
+  border-radius: 24px;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(244,242,255,0.98), rgba(255,247,241,0.96));
+  box-shadow: 0 22px 54px rgba(114, 85, 210, 0.12);
+}
+
+.dt-overview-hero-visual img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center center;
+}
+
+.dt-overview-hero-fallback {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  place-content: center;
+  gap: 18px;
+  color: var(--accent-ink);
+}
+
+.dt-overview-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.dt-overview-stat,
+.dt-overview-card {
+  background: rgba(255, 255, 255, 0.88);
+  border: var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-1);
+}
+
+.dt-overview-stat {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+}
+
+.dt-overview-stat-icon,
+.dt-overview-ai-icon,
+.dt-overview-row-icon {
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.dt-overview-stat-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  flex: 0 0 auto;
+}
+
+.dt-overview-stat-label {
+  margin-bottom: 5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+
+.dt-overview-stat-value {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  line-height: 1;
+  color: var(--ink-800);
+}
+
+.dt-overview-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(310px, 0.9fr);
+  gap: 14px;
+  align-items: stretch;
+  margin-bottom: 14px;
+}
+
+.dt-overview-card {
+  min-width: 0;
+  padding: 16px;
+}
+
+.dt-overview-card-title {
+  margin-bottom: 12px;
+}
+
+.dt-overview-workflow-card {
+  grid-column: 1;
+}
+
+.dt-overview-ai-card {
+  grid-column: 2;
+  grid-row: span 2;
+}
+
+.dt-overview-different-card,
+.dt-overview-roles-card {
+  grid-column: auto;
+}
+
+.dt-overview-workflow-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dt-overview-step {
+  min-width: 0;
+  border: 1px solid var(--ink-150);
+  border-radius: 10px;
+  padding: 13px;
+  background: rgba(255,255,255,0.74);
+}
+
+.dt-overview-step-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-600);
+  margin-bottom: 8px;
+}
+
+.dt-overview-step-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.dt-overview-step-title,
+.dt-overview-role-title {
+  font-weight: 700;
+  color: var(--ink-800);
+}
+
+.dt-overview-step-title {
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.dt-overview-step-body,
+.dt-overview-role-body,
+.dt-overview-row-body {
+  color: var(--ink-600);
+  font-size: 12.5px;
+  line-height: 1.42;
+}
+
+.dt-overview-ai-body {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  min-height: 134px;
+  padding: 18px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--ai-bg) 88%, white);
+  border: 1px solid var(--ai-border);
+}
+
+.dt-overview-ai-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+
+.dt-overview-ai-body p {
+  margin: 0 0 7px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-700);
+}
+
+.dt-overview-ai-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 11px;
+  color: var(--ai-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.dt-overview-ai-tags span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dt-overview-different-list {
+  display: grid;
+  gap: 8px;
+}
+
+.dt-overview-row {
+  display: grid;
+  grid-template-columns: 30px 110px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.dt-overview-row-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+}
+
+.dt-overview-row-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ai-ink);
+  font-weight: 700;
+}
+
+.dt-overview-role-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dt-overview-role {
+  min-width: 0;
+  padding: 10px 10px 8px;
+  border-left: 1px solid var(--ink-150);
+  color: var(--ink-600);
+}
+
+.dt-overview-role:first-child {
+  border-left: none;
+}
+
+.dt-overview-role .icon,
+.dt-overview-role svg {
+  color: var(--ink-600);
+  margin-bottom: 5px;
+}
+
+.dt-overview-role-title {
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+
+.dt-overview-demo-card {
+  margin-bottom: 8px;
+}
+
+.dt-overview-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dt-overview-path-button {
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--ink-150);
+  background: rgba(255,255,255,0.84);
+  color: var(--ink-800);
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: var(--shadow-1);
+}
+
+.dt-overview-path-button span {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+}
+
+.dt-overview-path-button:hover {
+  border-color: var(--ai-border);
+  color: var(--ai-ink);
+}
+
+.dt-overview-disclaimer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--ai-border);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--ai-bg) 84%, white);
+  color: var(--ink-600);
+  font-size: 12px;
+}
+
 @media (max-width: 640px) {
   .dt-form-grid    { grid-template-columns: 1fr; gap: 0; }
   .dt-pathway-grid { grid-template-columns: 1fr; }
@@ -267,6 +1588,36 @@ input, textarea, select { font-family: inherit; }
  * a CSS class that App toggling can add.
  */
 @media (max-width: 900px) {
+  .dt-overview-shell {
+    padding: 18px 18px 28px;
+  }
+  .dt-overview-hero,
+  .dt-overview-main-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .dt-overview-ai-card,
+  .dt-overview-workflow-card,
+  .dt-overview-different-card,
+  .dt-overview-roles-card {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .dt-overview-hero-visual {
+    height: clamp(210px, 34vw, 290px);
+  }
+  .dt-overview-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dt-overview-workflow-grid,
+  .dt-overview-demo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dt-overview-role-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dt-overview-role:nth-child(odd) {
+    border-left: none;
+  }
   .dt-queue-grid {
     grid-template-columns: 220px 1fr !important;
     height: auto !important;
@@ -294,6 +1645,35 @@ input, textarea, select { font-family: inherit; }
   }
 }
 @media (max-width: 640px) {
+  .dt-overview-headline {
+    letter-spacing: -0.045em;
+  }
+  .dt-overview-hero-visual {
+    height: 210px;
+  }
+  .dt-overview-stats,
+  .dt-overview-workflow-grid,
+  .dt-overview-role-grid,
+  .dt-overview-demo-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .dt-overview-row {
+    grid-template-columns: 28px 1fr;
+    align-items: start;
+  }
+  .dt-overview-row-body {
+    grid-column: 2;
+  }
+  .dt-overview-ai-body {
+    grid-template-columns: 1fr;
+  }
+  .dt-overview-role {
+    border-left: none;
+    border-top: 1px solid var(--ink-150);
+  }
+  .dt-overview-role:first-child {
+    border-top: none;
+  }
   .dt-queue-grid {
     grid-template-columns: 1fr !important;
     height: auto !important;
@@ -333,9 +1713,536 @@ input, textarea, select { font-family: inherit; }
     padding-right: 16px !important;
   }
 }
+@media (max-width: 1180px) and (min-width: 901px) {
+  .dt-overview-shell {
+    padding-left: 26px;
+    padding-right: 26px;
+  }
+  .dt-overview-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 0.78fr);
+    gap: 26px;
+  }
+  .dt-overview-main-grid {
+    grid-template-columns: 1fr;
+  }
+  .dt-overview-ai-card,
+  .dt-overview-workflow-card,
+  .dt-overview-different-card,
+  .dt-overview-roles-card {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .dt-overview-workflow-grid {
+    grid-template-columns: repeat(5, minmax(126px, 1fr));
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .dt-overview-demo-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 @media (max-width: 900px) and (min-width: 641px) {
   /* Tablet: needsfix grid stays 2-col but form stacks */
   .dt-form-grid { grid-template-columns: 1fr !important; gap: 0; }
+}
+
+@media (max-width: 1360px) {
+  .dt-appbar {
+    grid-template-columns: minmax(198px, max-content) auto minmax(0, 1fr);
+    gap: 9px;
+    padding-block: 6px;
+  }
+
+  .dt-appbar-subtitle {
+    max-width: 300px;
+  }
+
+  .dt-appbar-role-scroll {
+    max-width: min(470px, 43vw);
+  }
+
+  .dt-appbar-role-tabs button {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+}
+
+@media (max-width: 1180px) {
+  .dt-appbar {
+    grid-template-columns: minmax(176px, max-content) auto minmax(0, 1fr);
+    min-height: 50px;
+  }
+
+  .dt-appbar-subtitle {
+    display: none;
+  }
+
+  .dt-appbar-demo-badge {
+    padding-inline: 8px;
+  }
+
+  .dt-appbar-role-scroll {
+    max-width: min(430px, 45vw);
+  }
+
+  .dt-appbar-profile-name {
+    display: none;
+  }
+}
+
+@media (max-width: 980px) {
+  .dt-appbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand demo"
+      "actions actions";
+    align-items: center;
+    row-gap: 7px;
+    min-height: auto;
+    padding: 8px 12px;
+  }
+
+  .dt-appbar-brand {
+    grid-area: brand;
+  }
+
+  .dt-appbar-demo-badge {
+    grid-area: demo;
+    justify-self: end;
+  }
+
+  .dt-appbar-actions {
+    grid-area: actions;
+    grid-column: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    justify-self: stretch;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .dt-appbar-role-scroll {
+    max-width: none;
+    width: 100%;
+  }
+
+  .dt-appbar-ask {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 720px) {
+  .dt-appbar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "brand"
+      "demo"
+      "actions";
+  }
+
+  .dt-appbar-demo-badge {
+    justify-self: start;
+  }
+
+  .dt-appbar-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dt-appbar-profile {
+    display: none;
+  }
+}
+
+/* ============ Phase 12 student studio shell ============ */
+.dt-studio-shell {
+  max-width: min(1600px, calc(100vw - 12px));
+  margin: 0 auto;
+  padding: clamp(10px, 1vw, 16px) clamp(12px, 1.2vw, 18px) 56px;
+  display: grid;
+  grid-template-columns: clamp(170px, 13vw, 204px) minmax(0, 1fr);
+  gap: clamp(14px, 1.25vw, 20px);
+}
+
+.dt-studio-sidebar {
+  align-self: start;
+  position: sticky;
+  top: 64px;
+  overflow: visible;
+}
+
+.dt-studio-coach-card {
+  overflow: hidden;
+}
+
+@media (max-height: 820px) and (min-width: 981px) {
+  .dt-studio-coach-card {
+    padding: 12px !important;
+  }
+
+  .dt-studio-coach-robot {
+    max-height: 46px !important;
+  }
+}
+
+.dt-studio-shell-main {
+  min-width: 0;
+}
+
+.dt-studio-backtop {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 900;
+  border: 1px solid color-mix(in oklab, var(--accent) 22%, white);
+  background: rgba(255,255,255,0.94);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-card);
+  border-radius: 999px;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.dt-studio-page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(292px, 23vw, 340px);
+  gap: clamp(16px, 1.4vw, 22px);
+  align-items: start;
+}
+
+.dt-studio-home-grid {
+  grid-template-columns: minmax(0, 1fr) clamp(292px, 23vw, 340px);
+}
+
+.dt-studio-page-main,
+.dt-studio-page-rail {
+  min-width: 0;
+}
+
+.dt-studio-page-rail {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.dt-studio-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 1.05fr) minmax(300px, 0.95fr);
+  align-items: stretch;
+}
+
+.dt-studio-action-grid,
+.dt-studio-pathway-grid,
+.dt-studio-four-up,
+.dt-studio-three-up,
+.dt-studio-two-up,
+.dt-studio-concept-grid,
+.dt-studio-lesson-grid,
+.dt-studio-evidence-grid,
+.dt-studio-submit-flow-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.dt-studio-action-grid {
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  align-items: stretch;
+}
+
+.dt-studio-home-lower-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.dt-studio-home-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(106px, 1fr));
+  gap: 12px;
+}
+
+.dt-studio-lesson-card-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.dt-studio-lesson-card-main {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  min-width: 0;
+}
+
+.dt-studio-lesson-card-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dt-studio-pathway-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.dt-studio-lesson-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.dt-studio-concept-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.dt-studio-three-up {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dt-studio-four-up {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.dt-studio-two-up {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dt-studio-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dt-studio-presubmit-flow,
+.dt-studio-presubmit-shell,
+.dt-studio-presubmit-focus-grid,
+.dt-studio-presubmit-detail-grid,
+.dt-studio-submit-form-stack,
+.dt-studio-submit-learning-grid,
+.dt-studio-submit-quiz-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.dt-studio-presubmit-flow {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.dt-studio-presubmit-shell {
+  grid-template-columns: minmax(0, 1.06fr) minmax(320px, 0.94fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.dt-studio-presubmit-focus-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dt-studio-presubmit-detail-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dt-studio-submit-flow-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dt-studio-submit-form-stack {
+  align-content: start;
+}
+
+.dt-studio-submit-learning-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dt-studio-submit-quiz-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dt-studio-submission-row {
+  display: grid;
+  grid-template-columns: 130px minmax(220px, 0.8fr) minmax(320px, 1fr) 180px;
+  gap: 18px;
+  align-items: center;
+}
+
+.dt-studio-stepper {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dt-studio-strip-stepper {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dt-studio-process-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dt-studio-mistake-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 1180px) {
+  .dt-role-shell {
+    grid-template-columns: minmax(156px, 190px) minmax(0, 1fr);
+  }
+
+  .dt-role-right-rail {
+    position: static;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-height: none;
+    overflow: visible;
+  }
+
+  .dt-role-right-rail .dt-role-table-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dt-teaching-studio-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .dt-teaching-draft-card {
+    grid-row: auto;
+  }
+
+  .dt-role-stat-grid,
+  .dt-role-workflow-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dt-role-cluster-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dt-studio-page-grid,
+  .dt-studio-home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dt-studio-page-rail {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+
+  .dt-studio-pathway-grid,
+  .dt-studio-concept-grid,
+  .dt-studio-metric-grid,
+  .dt-studio-process-strip,
+  .dt-studio-submit-flow-grid,
+  .dt-studio-presubmit-flow,
+  .dt-studio-submit-learning-grid,
+  .dt-studio-submit-quiz-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dt-studio-presubmit-shell,
+  .dt-studio-presubmit-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dt-studio-presubmit-focus-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dt-studio-lesson-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dt-studio-submission-row {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1540px) and (min-width: 1181px) {
+  .dt-studio-action-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 980px) {
+  .dt-role-shell {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 14px;
+  }
+
+  .dt-role-sidebar,
+  .dt-role-right-rail {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .dt-role-nav {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
+
+  .dt-role-coach-card {
+    display: none;
+  }
+
+  .dt-role-hero,
+  .dt-role-hero--compact,
+  .dt-role-two-grid,
+  .dt-teaching-studio-grid,
+  .dt-role-right-rail,
+  .dt-role-slide-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dt-role-hero-image {
+    height: 220px;
+  }
+
+  .dt-role-table-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dt-studio-shell {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 14px;
+  }
+
+  .dt-studio-sidebar {
+    position: static;
+    overflow: visible;
+  }
+
+  .dt-studio-hero-grid,
+  .dt-studio-two-up,
+  .dt-studio-three-up,
+  .dt-studio-four-up,
+  .dt-studio-strip-stepper,
+  .dt-studio-stepper,
+  .dt-studio-process-strip,
+  .dt-studio-metric-grid,
+  .dt-studio-presubmit-flow,
+  .dt-studio-presubmit-shell,
+  .dt-studio-presubmit-focus-grid,
+  .dt-studio-presubmit-detail-grid,
+  .dt-studio-pathway-grid,
+  .dt-studio-action-grid,
+  .dt-studio-lesson-grid,
+  .dt-studio-concept-grid,
+  .dt-studio-mistake-strip,
+  .dt-studio-evidence-grid,
+  .dt-studio-submit-flow-grid,
+  .dt-studio-submit-learning-grid,
+  .dt-studio-submit-quiz-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dt-studio-submission-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 </style>

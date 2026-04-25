@@ -1,7 +1,7 @@
 // Shared primitives for the VSA DT prototype
 
 // ----- Button -----
-const Button = ({ variant = "default", size = "md", icon, iconRight, children, onClick, disabled, style = {}, type = "button" }) => {
+const Button = ({ variant = "default", size = "md", icon, iconRight, children, onClick, disabled, style = {}, type = "button", className }) => {
   const sz = {
     sm: { padding: "4px 10px", fontSize: 12, height: 26, radius: 4 },
     md: { padding: "6px 14px", fontSize: 13, height: 32, radius: 5 },
@@ -28,7 +28,7 @@ const Button = ({ variant = "default", size = "md", icon, iconRight, children, o
     },
   }[variant];
   return (
-    <button type={type} onClick={onClick} disabled={disabled}
+    <button type={type} onClick={onClick} disabled={disabled} className={className}
       style={{
         display: "inline-flex", alignItems: "center", gap: 8,
         padding: sz.padding, height: sz.height, borderRadius: sz.radius,
@@ -50,9 +50,10 @@ const Button = ({ variant = "default", size = "md", icon, iconRight, children, o
 };
 
 // ----- Card -----
-const Card = ({ children, style = {}, padding = 20, onClick, interactive }) => (
+const Card = ({ children, style = {}, padding = 20, onClick, interactive, className }) => (
   <div
     onClick={onClick}
+    className={className}
     style={{
       background: "var(--ink-0)",
       border: "var(--border)",
@@ -204,14 +205,15 @@ const Kbd = ({ children }) => (
 );
 
 // ----- Segmented control -----
-const Segmented = ({ options, value, onChange, size = "md" }) => {
+const Segmented = ({ options, value, onChange, size = "md", className, style = {}, wrap = true }) => {
   const sz = size === "sm" ? { height: 28, pad: "4px 10px", font: 12 } : { height: 34, pad: "6px 14px", font: 13 };
   return (
-    <div style={{
+    <div className={className} style={{
       display: "inline-flex", padding: 3,
-      flexWrap: "wrap", gap: 3,
+      flexWrap: wrap ? "wrap" : "nowrap", gap: 3,
       background: "var(--ink-100)", borderRadius: 7,
       border: "1px solid var(--ink-150)",
+      ...style,
     }}>
       {options.map(opt => {
         const on = value === opt.value;

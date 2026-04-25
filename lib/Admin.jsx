@@ -1,7 +1,7 @@
 // Admin surfaces: year-group rules, users & roles, machines, audit log.
 // Read-only in demo mode; writes go through API.* so swap-out is trivial.
 
-const AdminOverview = ({ jobs }) => {
+const AdminOverview = ({ jobs, onOpenAsk }) => {
   const compact = useCompactWidth();
   const [tab, setTab] = React.useState("ops");
   return (
@@ -12,6 +12,12 @@ const AdminOverview = ({ jobs }) => {
           System operations
         </h1>
       </div>
+      <AdminMissionPanel
+        onOpenAsk={onOpenAsk}
+        compact={compact}
+        onCheckHealth={() => setTab("ops")}
+        onViewAudit={() => setTab("audit")}
+      />
       <div style={{ marginBottom: 18 }}>
         <Segmented
           value={tab}
@@ -23,17 +29,51 @@ const AdminOverview = ({ jobs }) => {
             { value: "users",    label: "Users & roles",    icon: "user" },
             { value: "machines", label: "Machines",         icon: "settings" },
             { value: "audit",    label: "Audit log",        icon: "list" },
+            { value: "safeguards", label: "AI safeguards",   icon: "check" },
           ]}
         />
       </div>
-      {tab === "ops"      && <AdminOps jobs={jobs} />}
+      {tab === "ops"      && <AdminOps jobs={jobs} onOpenAsk={onOpenAsk} />}
       {tab === "rules"    && <AdminRules />}
       {tab === "users"    && <AdminUsers compact={compact} />}
       {tab === "machines" && <AdminMachines />}
       {tab === "audit"    && <AdminAudit />}
+      {tab === "safeguards" && <AdminAISafeguards onOpenAsk={onOpenAsk} />}
     </div>
   );
 };
+
+const AdminMissionPanel = ({ onOpenAsk, compact, onCheckHealth, onViewAudit }) => (
+  <div className="dt-role-mission-card dt-role-mission-card--admin" style={{ marginBottom: 18 }}>
+    <div style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : "minmax(0, 1.2fr) minmax(260px, 0.8fr)", gap: 16, alignItems: "center" }}>
+      <div>
+        <div className="small-caps" style={{ marginBottom: 6 }}>Admin POV · MakeReady safeguards</div>
+        <div className="dt-role-mission-title">Keep the learning layer safe, auditable, and demo-ready</div>
+        <div className="dt-role-mission-body">
+          MakeReady runs as a low-cost Google Workspace layer over a real DT workflow: Sheets for job data, Drive for files, Gmail for notifications, and Apps Script for the web app. Admin view makes the sample/demo boundary, role access, audit trail, and responsible-AI limits visible.
+        </div>
+      </div>
+      <div className="dt-role-mission-points" style={{ marginTop: 0 }}>
+        <div className="dt-role-mission-point"><Icon name="check" size={13} /><span>Public demo uses sample data only</span></div>
+        <div className="dt-role-mission-point"><Icon name="check" size={13} /><span>Emails are masked where demo-safe display is needed</span></div>
+        <div className="dt-role-mission-point"><Icon name="check" size={13} /><span>AI supports explanation, not grading or approval</span></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
+          <Button size="sm" variant="default" icon="eye" onClick={onCheckHealth}>
+            Check system health
+          </Button>
+          <Button size="sm" variant="default" icon="list" onClick={onViewAudit}>
+            View audit log
+          </Button>
+        </div>
+        {onOpenAsk ? (
+          <Button size="sm" variant="default" icon="sparkles" onClick={() => onOpenAsk("How should MakeReady explain admin safeguards, demo privacy, role-based access, and human oversight?")} style={{ marginTop: 6, justifyContent: "center" }}>
+            Ask Coach
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  </div>
+);
 
 const openAdminReference = ({ label, href, value, meta, extra = [] }) => {
   if (href) {
@@ -47,7 +87,54 @@ const openAdminReference = ({ label, href, value, meta, extra = [] }) => {
   });
 };
 
-const AdminOps = ({ jobs }) => {
+const adminDemoPrivacyMode_ = () => {
+  try {
+    return String(window.__DT_DEMO_MODE || "").toLowerCase() === "true"
+      || String(window.__DT_ACTOR || "").toLowerCase() === "anonymous@public";
+  } catch (err) {
+    return false;
+  }
+};
+
+const maskAdminEmailForDemo_ = (email) => {
+  const value = String(email || "");
+  const [local, domain] = value.split("@");
+  if (!local || !domain) return value ? "sample•••" : "—";
+  return `${local.slice(0, 1)}•••••@${domain}`;
+};
+
+const maskAdminNameForDemo_ = (name) => {
+  const value = String(name || "").trim();
+  if (!value) return "Sample user";
+  const parts = value.split(/\s+/);
+  if (parts.length === 1) return `${parts[0].slice(0, 1)}. user`;
+  return `${parts[0]} ${parts[1].slice(0, 1)}.`;
+};
+
+const maskAdminMessageForDisplay_ = (message) => {
+  const value = String(message || "");
+  return value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, email => maskAdminEmailForDemo_(email));
+};
+
+const copyAdminText_ = (text) => {
+  const value = String(text || "");
+  if (window?.navigator?.clipboard?.writeText) {
+    window.navigator.clipboard.writeText(value)
+      .catch(() => openReferenceWindow({
+        title: "Copy fallback",
+        summary: "Clipboard access was unavailable, so the text is shown here.",
+        details: [["Text", value]],
+      }));
+    return;
+  }
+  openReferenceWindow({
+    title: "Copy fallback",
+    summary: "Clipboard access is not available in this browser context, so the text is shown here.",
+    details: [["Text", value]],
+  });
+};
+
+const AdminOps = ({ jobs, onOpenAsk }) => {
   const [ops, setOps] = React.useState(null);
   const [users, setUsers] = React.useState([]);
 
@@ -199,6 +286,19 @@ const AdminOps = ({ jobs }) => {
             {ops?.storage?.jobsSheet?.url
               ? "Live staff mode is active: the buttons above jump directly into the underlying Google Sheets workbook and Drive folder."
               : "Demo mode is active: the operator layout uses seeded records, but workbook ids, sheet structure, row counts, and Drive hierarchy still reflect the real deployment story."}
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
+            <Button size="sm" variant="default" icon="file" onClick={() => copyAdminText_("MakeReady public demo uses sample data only; AI supports explanation and reflection, while humans keep grading, approval, rejection, safety, and production decisions.")}>
+              Copy privacy statement
+            </Button>
+            <Button size="sm" variant="ghost" icon="file" onClick={() => copyAdminText_("metric,value\nTotal submissions," + jobs.length + "\nActive workflow," + activeJobs + "\nFiles in Drive," + filesLinked + "\nPrint screenshots," + screenshotsLinked)}>
+              Export audit summary
+            </Button>
+            {onOpenAsk ? (
+              <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk("Explain how Google Workspace supports MakeReady using Sheets, Drive, Gmail, and Apps Script, including privacy and human oversight boundaries.")}>
+                Ask Coach
+              </Button>
+            ) : null}
           </div>
         </Card>
 
@@ -402,38 +502,97 @@ const AdminRules = () => (
 
 const AdminUsers = ({ compact }) => {
   const [users, setUsers] = React.useState([]);
-  React.useEffect(() => { API.listUsers().then(setUsers); }, []);
+  const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState("");
+  const privacyMode = adminDemoPrivacyMode_();
+  React.useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    API.listUsers()
+      .then(rows => {
+        if (!alive) return;
+        setUsers(rows || []);
+        setLoadError("");
+      })
+      .catch(err => {
+        if (!alive) return;
+        setUsers([]);
+        setLoadError(err?.message || "User records are not available to this viewer.");
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => { alive = false; };
+  }, []);
+
+  if (loading) {
+    return (
+      <Card padding={18}>
+        <div className="small-caps" style={{ marginBottom: 8 }}>Users & roles</div>
+        <div style={{ fontSize: 13, color: "var(--ink-600)" }}>Loading user and role records…</div>
+      </Card>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Card padding={18}>
+        <div className="small-caps" style={{ marginBottom: 8 }}>Users & roles</div>
+        <div style={{ fontSize: 13, color: "var(--ink-700)", lineHeight: 1.55, marginBottom: 8 }}>
+          User management is read-only in this demo surface. The app could not load the live user sheet for this viewer.
+        </div>
+        <div style={{ fontSize: 11.5, color: "var(--ink-500)", fontFamily: "var(--font-mono)", wordBreak: "break-word" }}>
+          {maskAdminMessageForDisplay_(loadError)}
+        </div>
+      </Card>
+    );
+  }
 
   if (compact) {
     return (
       <div style={{ display: "grid", gap: 10 }}>
-        {users.map(u => (
-          <Card key={u.email} padding={16}>
-            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 15, fontWeight: 600, color: "var(--ink-800)", marginBottom: 4 }}>
-                  {u.display_name || u.name || "—"}
+        {privacyMode ? (
+          <div className="chip" style={{ justifySelf: "start", background: "var(--ink-100)", color: "var(--ink-700)" }}>
+            Demo privacy: emails are masked in this public/sample view.
+          </div>
+        ) : null}
+        {users.map(u => {
+          const rawName = u.display_name || u.name || "—";
+          const displayName = privacyMode ? maskAdminNameForDemo_(rawName) : rawName;
+          const displayEmail = privacyMode ? maskAdminEmailForDemo_(u.email) : u.email;
+          return (
+            <Card key={u.email} padding={16}>
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 15, fontWeight: 600, color: "var(--ink-800)", marginBottom: 4 }}>
+                    {displayName}
+                  </div>
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 11.5, color: "var(--ink-500)", wordBreak: "break-word" }}>
+                    {displayEmail}
+                  </div>
                 </div>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: 11.5, color: "var(--ink-500)", wordBreak: "break-word" }}>
-                  {u.email}
-                </div>
+                <span className="chip" style={{ background: "var(--ink-100)", color: "var(--ink-700)", flexShrink: 0 }}>
+                  {u.role}
+                </span>
               </div>
-              <span className="chip" style={{ background: "var(--ink-100)", color: "var(--ink-700)", flexShrink: 0 }}>
-                {u.role}
-              </span>
-            </div>
-            <div style={{ fontSize: 12.5, color: "var(--ink-600)" }}>
-              <strong style={{ color: "var(--ink-700)" }}>Year / class:</strong>{" "}
-              {[u.year, u.class].filter(Boolean).join(" · ") || "—"}
-            </div>
-          </Card>
-        ))}
+              <div style={{ fontSize: 12.5, color: "var(--ink-600)" }}>
+                <strong style={{ color: "var(--ink-700)" }}>Year / class:</strong>{" "}
+                {[u.year, u.class].filter(Boolean).join(" · ") || "—"}
+              </div>
+            </Card>
+          );
+        })}
       </div>
     );
   }
 
   return (
     <Card>
+      {privacyMode ? (
+        <div className="chip" style={{ marginBottom: 12, background: "var(--ink-100)", color: "var(--ink-700)" }}>
+          Demo privacy: emails are masked in this public/sample view.
+        </div>
+      ) : null}
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
         <thead>
           <tr style={{ textAlign: "left", color: "var(--ink-500)", fontFamily: "var(--font-mono)", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.06em" }}>
@@ -444,14 +603,19 @@ const AdminUsers = ({ compact }) => {
           </tr>
         </thead>
         <tbody>
-          {users.map(u => (
-            <tr key={u.email} style={{ borderBottom: "1px solid var(--ink-100)" }}>
-              <td style={{ padding: "10px 12px", fontFamily: "var(--font-mono)", fontSize: 12 }}>{u.email}</td>
-              <td style={{ padding: "10px 12px" }}>{u.display_name || u.name || "—"}</td>
-              <td style={{ padding: "10px 12px" }}><span className={`chip`} style={{ background: "var(--ink-100)", color: "var(--ink-700)" }}>{u.role}</span></td>
-              <td style={{ padding: "10px 12px", color: "var(--ink-600)" }}>{[u.year, u.class].filter(Boolean).join(" · ") || "—"}</td>
-            </tr>
-          ))}
+          {users.map(u => {
+            const rawName = u.display_name || u.name || "—";
+            const displayName = privacyMode ? maskAdminNameForDemo_(rawName) : rawName;
+            const displayEmail = privacyMode ? maskAdminEmailForDemo_(u.email) : u.email;
+            return (
+              <tr key={u.email} style={{ borderBottom: "1px solid var(--ink-100)" }}>
+                <td style={{ padding: "10px 12px", fontFamily: "var(--font-mono)", fontSize: 12 }}>{displayEmail}</td>
+                <td style={{ padding: "10px 12px" }}>{displayName}</td>
+                <td style={{ padding: "10px 12px" }}><span className={`chip`} style={{ background: "var(--ink-100)", color: "var(--ink-700)" }}>{u.role}</span></td>
+                <td style={{ padding: "10px 12px", color: "var(--ink-600)" }}>{[u.year, u.class].filter(Boolean).join(" · ") || "—"}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </Card>
@@ -476,14 +640,43 @@ const AdminMachines = () => (
 
 const AdminAudit = () => {
   const [entries, setEntries] = React.useState([]);
+  const [loadError, setLoadError] = React.useState("");
+  const privacyMode = adminDemoPrivacyMode_();
   React.useEffect(() => {
-    const tick = () => API.listAudit().then(setEntries);
+    let alive = true;
+    const tick = () => API.listAudit()
+      .then(rows => {
+        if (!alive) return;
+        setEntries(rows || []);
+        setLoadError("");
+      })
+      .catch(err => {
+        if (!alive) return;
+        setLoadError(err?.message || "Audit log is unavailable for this viewer.");
+      });
     tick();
     const id = setInterval(tick, 2000);
-    return () => clearInterval(id);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
   }, []);
   return (
     <Card>
+      {loadError && (
+        <div style={{
+          marginBottom: 12,
+          padding: "10px 12px",
+          borderRadius: 10,
+          background: "var(--ink-50)",
+          border: "1px solid var(--ink-150)",
+          fontSize: 12.5,
+          color: "var(--ink-600)",
+          lineHeight: 1.45,
+        }}>
+          Audit is read-only here. Live audit rows could not be loaded for this viewer: <span style={{ fontFamily: "var(--font-mono)" }}>{maskAdminMessageForDisplay_(loadError)}</span>
+        </div>
+      )}
       <div style={{ maxHeight: 520, overflow: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
           <thead style={{ position: "sticky", top: 0, background: "var(--ink-0)" }}>
@@ -499,10 +692,13 @@ const AdminAudit = () => {
             {entries.length === 0 && (
               <tr><td colSpan={5} style={{ padding: 30, textAlign: "center", color: "var(--ink-400)" }}>No audit entries yet. Actions in the app will show here.</td></tr>
             )}
-            {entries.map((e, i) => (
+            {entries.map((e, i) => {
+              const actor = e.actor_email || e.actor || "—";
+              const displayActor = privacyMode ? maskAdminEmailForDemo_(actor) : actor;
+              return (
               <tr key={i} style={{ borderBottom: "1px solid var(--ink-100)" }}>
                 <td style={{ padding: "8px 10px", fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-600)" }}>{String(e.ts || "").replace("T", " ").slice(0, 19)}</td>
-                <td style={{ padding: "8px 10px", fontSize: 11.5 }}>{e.actor_email || e.actor || "—"}</td>
+                <td style={{ padding: "8px 10px", fontSize: 11.5 }}>{displayActor}</td>
                 <td style={{ padding: "8px 10px", fontFamily: "var(--font-mono)", fontSize: 11 }}>{e.job_id || e.jobId || "—"}</td>
                 <td style={{ padding: "8px 10px" }}>
                   <span className={`chip`} style={{
@@ -525,11 +721,71 @@ const AdminAudit = () => {
                   })()}
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
     </Card>
+  );
+};
+
+const AdminAISafeguards = ({ onOpenAsk }) => {
+  const privacyStatement = "MakeReady: Learn Before You Submit uses sample/demo data in the public build. AI supports explanation, revision, and reflection only; teachers and technicians keep final grading, approval, rejection, safety, and production decisions.";
+  const rules = [
+    ["No grading", "The AI coach may explain a concept or suggest a retry, but it does not assign marks or judge achievement."],
+    ["No approval or rejection", "Technicians and teachers keep final review, safety, fabrication, queue, approval, return, and rejection decisions."],
+    ["Sample public data", "The public AIREA demo uses seeded sample records. Real student information is not shown in the public visitor flow."],
+    ["Bounded content", "Known IB Design Technology prompts use pre-authored mini-lessons and responsible fallback wording before any generic response."],
+    ["Audit trail", "State changes and AI calls are designed to be logged so the workflow remains explainable and reviewable."],
+    ["Google Workspace fit", "Sheets, Drive, Gmail, and Apps Script provide a low-cost school deployment path with familiar admin controls."],
+  ];
+  return (
+    <div style={{ display: "grid", gap: 16 }}>
+      <Card padding={18}>
+        <div className="small-caps" style={{ marginBottom: 10 }}>AI safeguards</div>
+        <h2 style={{ margin: "0 0 8px", fontSize: 24, letterSpacing: -0.4 }}>Bounded AI, human-led workflow</h2>
+        <p style={{ margin: "0 0 14px", fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6 }}>
+          MakeReady is a GenAI-supported learning layer, not an automated assessor or workshop controller.
+          The AI explains, coaches, suggests, and prompts reflection. Humans keep decisions that affect safety,
+          production, grading, and student care.
+        </p>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Button size="sm" variant="default" icon="file" onClick={() => copyAdminText_(privacyStatement)}>
+            Copy privacy statement
+          </Button>
+          <Button size="sm" variant="ghost" icon="file" onClick={() => copyAdminText_(["Safeguard,Meaning", ...rules.map(([title, body]) => `${title},"${body}"`)].join("\n"))}>
+            Export safeguards summary
+          </Button>
+          {onOpenAsk ? (
+            <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk("Explain MakeReady's responsible AI safeguards for a school admin and competition judge. Mention sample data, human oversight, and what AI does not do.")}>
+              Ask Coach
+            </Button>
+          ) : null}
+        </div>
+      </Card>
+      <div className="dt-admin-grid">
+        {rules.map(([title, body]) => (
+          <Card key={title} padding={16}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+              <span style={{
+                width: 34,
+                height: 34,
+                borderRadius: 12,
+                background: "var(--accent-soft)",
+                color: "var(--accent-ink)",
+                display: "grid",
+                placeItems: "center",
+              }}>
+                <Icon name="check" size={16} />
+              </span>
+              <strong style={{ fontSize: 14.5 }}>{title}</strong>
+            </div>
+            <div style={{ fontSize: 12.8, color: "var(--ink-600)", lineHeight: 1.55 }}>{body}</div>
+          </Card>
+        ))}
+      </div>
+    </div>
   );
 };
 

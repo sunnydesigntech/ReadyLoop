@@ -1,46 +1,54 @@
 # Final Button And Feature Audit
 
-Date: 2026-04-24
+Date: 2026-04-25
 
-## Live Pathways Checked
+Live deployment checked: Apps Script version 121.
 
-Overview pathway buttons:
+## Overview Pathways
+
 - Student learning loop: routes to Student Home.
 - Pre-submit check: routes to Student Pre-Submit Check.
 - Revision Clinic: routes to Student Revision Clinic.
-- Ask Coach: opens the Ask Coach panel.
+- Ask Coach: opens Ask Coach with an Overview explanation prompt.
 - Teacher dashboard: switches to Teacher view.
 - Technician queue: switches to Technician view.
 - Admin safeguards: switches to Admin view.
 
-## Student Surfaces Covered By Source And Regression Tests
+Every Overview pathway produced a visible result in the live deployment.
 
-The test suite covers:
-- Student route navigation and route scroll reset.
-- Home action tile CTA vocabulary.
-- Learn more and FAQ affordances opening real learning follow-up.
-- Question-list cards opening real follow-up actions.
-- Quick checks requiring a selected answer.
-- CardQuest demo loop wiring.
-- Modal close, Escape close, and backdrop close.
-- Floating Top button hidden behind Ask Coach and demo overlays.
-- Concept and issue visuals wired into learning contexts.
+## Student Pages Checked
 
-## Role Surfaces Covered
+Home, My Journey, Study Studio, Pre-Submit Check, Submissions, Revision Clinic, Concepts, My Progress, Reflect, and Help were audited for visible buttons, cards, chips, quick checks, Try Demo, Ask Coach, Continue, Revisit, and Learn-style actions.
+
+Fixes made:
+- Removed confusing generic student `Open...` CTA labels where the action should be more specific.
+- Kept external/admin/workbook style `Open` labels only where they describe opening a reference or external resource.
+- Confirmed quick checks disable Check answer until an option is selected.
+- Confirmed CardQuest demo loop remains wrong answer -> misconception -> refresher -> retry -> reinforcement.
+- Confirmed CardQuest modal closes with Escape.
+
+## Teacher, Technician, Admin
 
 Teacher:
-- Learning pulse and follow-up rows render as learning signals, not grades.
-- Teacher rows avoid fake chevrons.
-- Ask Coach role context does not inherit student job context.
+- Class learning pulse, misconception signals, follow-up rows, and student evidence summaries remain visible.
+- AI wording supports pattern recognition, while teachers keep instructional judgement.
 
 Technician:
-- Queue and review actions remain human-controlled.
-- Technician decision boundaries are covered by tests.
+- Queue cards, job details, issue selection, send-back/review controls, and machine load panels remain visible.
+- Technician remains the human reviewer; AI does not approve or reject jobs.
 
 Admin:
-- Admin user and audit surfaces handle unavailable live data honestly.
-- Demo privacy masking is covered by tests.
+- Ops/storage, year-group rules, users/roles, machines, audit log, loading/error states, and demo privacy masking remain covered.
+- Public/demo mode masks emails where appropriate.
 
-## Final Finding
+## Regression Coverage
 
-No fake Overview pathway CTA remains. No final blocker was found in the deployed button pathways tested in this pass.
+Covered by the local suite:
+- Overview pathway buttons and judge prompt.
+- Ask Coach role-context reset.
+- No student context leakage into non-student Ask Coach contexts.
+- Quick check selection validation.
+- CardQuest and Ask Coach close/Escape behavior.
+- MakeReady project naming.
+- Major AI known answers.
+- Responsive top bar/layout tokens.

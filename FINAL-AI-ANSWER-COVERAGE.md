@@ -1,50 +1,48 @@
 # Final AI Answer Coverage
 
-## Coverage Added Or Reconfirmed
+Date: 2026-04-25
 
-Competition / judge:
+Live deployment checked: Apps Script version 121.
+
+## Judge And Competition Questions
+
+Ask Coach has deterministic coverage for:
 - What is this project?
 - What is MakeReady?
 - How does MakeReady fit AIREA Stream 1?
 - How is this different from a chatbot?
 - How does it build on the existing DT dashboard?
-- How many submissions did the original dashboard support?
+- Why is this useful for DT learning?
 - Is AI grading students?
-- Does AI replace teachers or technicians?
+- Does AI replace teachers?
+- Does AI replace technicians?
 - Does the demo use real student data?
 - What happens when a student gets an answer wrong?
-- Why is this useful for DT learning?
 
-Student DT concepts:
+## DT Mini-Lessons
+
+Covered:
 - CAD vs CAM
 - Vector vs raster
-- Kerf
-- Line colour / line color
+- Kerf, tolerance, and material thickness
+- Line colour mapping
 - STL and manifold geometry
 - Laser cutting pre-submit checklist
 - 3D printing pre-submit checklist
 - Supports and orientation
-- Tolerance, material thickness, and fit
+- Orthographic and isometric drawing
+- Returned-file revision loop
 
-Teacher:
-- What misconception should I reteach first?
-- Which students need help?
-- How can I support low-confidence students without overgrading?
+## Issue Fixed In This Pass
 
-Technician:
-- Does AI approve production?
-- Who makes final fabrication decisions?
-- How should returned files be explained?
-
-Admin:
-- Is personal data exposed?
-- How does demo mode work?
-- What operational risks remain?
+The live fallback previously routed “Why must an STL be manifold?” too broadly. The matcher now prefers the most specific recognised concept, so that question returns the manifold mini-lesson rather than the generic STL/file answer.
 
 ## Responsible Boundary
 
-Ask Coach responses are bounded to learning, explanation, retry, reflection, and support drafting. They do not claim grading, approval, rejection, scheduling, production, or teacher/technician replacement.
+Answers stay bounded to learning, explanation, retry, reflection, and support drafting. They do not claim grading, approval, rejection, production scheduling, or teacher/technician replacement.
 
 ## Regression Tests
 
-`tests/final-competition-readiness.test.mjs` protects MakeReady naming, Stream 1 response coverage, wrong-answer learning loop, laser/3D checklist coverage, STL manifold coverage, line-colour coverage, and Apps Script known-answer guard aliases.
+`tests/final-competition-readiness.test.mjs` now asserts the manifold answer is specific and does not fall back to the generic STL or upload answer.
+
+Full local result: 300 passed, 0 failed.

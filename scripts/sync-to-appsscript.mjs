@@ -1,17 +1,18 @@
-// Sync local lib/*.jsx + tokens.css → appsscript/*_jsx.html / tokens_css.html
+// Sync local lib/*.jsx + tokens.css + student assets → appsscript/*_jsx.html / tokens_css.html
 //
 // Apps Script requires flat .html files. This script does the wrapping.
 // Run on every edit to lib/*, or let `clasp push` wrappers invoke it.
 //
 // Usage:  node scripts/sync-to-appsscript.mjs
 
-import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync, copyFileSync, statSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from "node:fs";
+import { join, dirname, extname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const libDir = join(root, "lib");
+const studentAssetsDir = join(root, "assets", "student");
 const outDir = join(root, "appsscript");
 if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
 
@@ -37,6 +38,31 @@ const css = readFileSync(join(libDir, "tokens.css"), "utf8");
 writeFileSync(join(outDir, "tokens_css.html"), `<style data-source="lib/tokens.css">\n${css}\n</style>\n`);
 entries.push({ src: "lib/tokens.css", out: "tokens_css.html", kind: "css" });
 
+// Embed student-facing visual assets as data URLs for Apps Script delivery.
+if (existsSync(studentAssetsDir)) {
+  const studentAssets = {};
+  for (const f of readdirSync(studentAssetsDir).filter((x) => /\.(png|jpg|jpeg|webp|svg)$/i.test(x)).sort()) {
+    const assetKey = basename(f, extname(f))
+      .replace(/[^a-zA-Z0-9]+(.)/g, (_, chr) => chr.toUpperCase())
+      .replace(/^[A-Z]/, (chr) => chr.toLowerCase());
+    const ext = extname(f).toLowerCase();
+    const mime = ext === ".png"
+      ? "image/png"
+      : ext === ".jpg" || ext === ".jpeg"
+        ? "image/jpeg"
+        : ext === ".webp"
+          ? "image/webp"
+          : "image/svg+xml";
+    const base64 = readFileSync(join(studentAssetsDir, f)).toString("base64");
+    studentAssets[assetKey] = `data:${mime};base64,${base64}`;
+  }
+  writeFileSync(
+    join(outDir, "student_assets_jsx.html"),
+    `<script data-source="assets/student/*">\nwindow.STUDENT_IMAGE_ASSETS = ${JSON.stringify(studentAssets, null, 2)};\n</script>\n`,
+  );
+  entries.push({ src: "assets/student/*", out: "student_assets_jsx.html", kind: "asset" });
+}
+
 console.log(`synced ${entries.length} files to appsscript/`);
 for (const e of entries) console.log(`  ${e.kind.padEnd(4)} ${e.src}  →  appsscript/${e.out}`);
 
@@ -54,7 +80,9 @@ const manifest = {
     "ai_jsx",
     "primitives_jsx",
     "appbar_jsx",
+    "student_assets_jsx",
     "studenthome_jsx",
+    "studentstudio_jsx",
     "submissionform_jsx",
     "needsfixview_jsx",
     "roleviews_jsx",

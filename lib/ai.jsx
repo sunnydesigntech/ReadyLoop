@@ -22,11 +22,12 @@
   const PROMPT_VERSIONS = {
     paraphrase_issues: "1.0",
     explain_rule:      "1.0",
-    ask_sidekick:      "5.1",
+    ask_sidekick:      "5.7",
   };
 
   // Off-topic guardrail for the Ask sidekick
   const OFFTOPIC_RE = /(grade|mark\s+this|change\s+status|approve|reject|personal|home\s+address|phone\s+number|my\s+email|personal\s+email|password)/i;
+  const AI_ROLE_QUESTION_RE = /\b(ai|coach|system|cardquest|learning guide)\b.*\b(grade|grading|mark|marking|assess|approve|reject|decision|decisions|replace|teacher|technician|ethical|oversight|stream|data|privacy)\b/i;
 
   async function paraphraseIssues(issueCodes, yearLevel, locale) {
     const L = locale || (window.i18n?.getLocale() || "en");
@@ -79,7 +80,7 @@
     }
     const L = locale || (window.i18n?.getLocale() || "en");
     // Refusal surface — test the actual question string
-    if (OFFTOPIC_RE.test(question)) {
+    if (OFFTOPIC_RE.test(question) && !AI_ROLE_QUESTION_RE.test(question)) {
       const refused = {
         text: window.t ? window.t("ai.off_topic", null, L) : "That's outside what I can help with here. I cover file prep, machine rules, revision steps, and workshop guidance.",
         refused: true,
@@ -647,7 +648,1215 @@
     },
   ];
 
+  const conceptGuide = (
+    aliases,
+    short_title,
+    student_friendly_definition,
+    why_it_matters,
+    common_misconception,
+    machine_or_workflow_truth,
+    self_check,
+    mini_example,
+    retry_prompt,
+    reinforcement_if_correct,
+    related_terms,
+    follow_up_question
+  ) => ({
+    aliases,
+    short_title,
+    student_friendly_definition,
+    why_it_matters,
+    common_misconception,
+    machine_or_workflow_truth,
+    self_check,
+    mini_example,
+    retry_prompt,
+    reinforcement_if_correct,
+    related_terms,
+    follow_up_question,
+  });
+
+  const supportGuide = (aliases, direct_answer, what_to_check_first, one_concept_link, one_next_action, optional_escalation_to_workshop) => ({
+    aliases,
+    direct_answer,
+    what_to_check_first,
+    one_concept_link,
+    one_next_action,
+    optional_escalation_to_workshop,
+  });
+
+  const reflectionGuide = (aliases, direct_answer, what_to_notice, one_concept_link, one_next_action, encouragement) => ({
+    aliases,
+    direct_answer,
+    what_to_notice,
+    one_concept_link,
+    one_next_action,
+    encouragement,
+  });
+
+  const quizGuide = (aliases, prompt, wrong_answer_feedback, correction, retry_prompt, correct_reinforcement) => ({
+    aliases,
+    prompt,
+    wrong_answer_feedback,
+    correction,
+    retry_prompt,
+    correct_reinforcement,
+  });
+
+  const competitionGuide = (aliases, direct_answer, how_ai_helps, human_boundary, evidence_or_ethics, next_demo_move) => ({
+    aliases,
+    direct_answer,
+    how_ai_helps,
+    human_boundary,
+    evidence_or_ethics,
+    next_demo_move,
+  });
+
+  const learningPathwayGuide = (aliases, title, prompt, expectedAnswerTopic, keyConcepts, studentFriendlyAnswer, selfCheck, nextAction) => ({
+    aliases,
+    title,
+    prompt,
+    expectedAnswerTopic,
+    keyConcepts,
+    studentFriendlyAnswer,
+    selfCheck,
+    nextAction,
+  });
+
+  const CONCEPT_GUIDE_LIBRARY = {
+    cad: conceptGuide(
+      ["cad", "computer aided design"],
+      "CAD",
+      "CAD is the part where you build and edit the design itself.",
+      "It matters because your dimensions, geometry, and layout all start here before any machine can make sense of the work.",
+      "Students often think CAD already tells the machine exactly what to do.",
+      "The machine cannot act on a design until the file is prepared for the right workflow.",
+      "Ask yourself: am I still designing the object, or am I already preparing it for manufacture?",
+      "A neat sketch in CAD still needs the correct export, line logic, or slicing setup before it becomes fabrication-ready.",
+      "Look at your current file and name one design decision that still belongs to CAD.",
+      "Good. You now understand that CAD is about creating the design, not automatically manufacturing it.",
+      ["CAM", "geometry", "dimensions", "design intent"],
+      "What part of your current file is still a design choice rather than a machine instruction?"
+    ),
+    cam: conceptGuide(
+      ["cam", "computer aided manufacture", "computer aided manufacturing"],
+      "CAM",
+      "CAM is the part where a machine-ready process is prepared from your design.",
+      "It matters because the machine reads toolpaths, print settings, and fabrication rules rather than your intention alone.",
+      "Students often think CAM is just pressing export.",
+      "CAM is where the machine-facing decisions happen: cut or engrave, support or no support, orientation, speed, and path logic.",
+      "Check whether you have actually prepared machine instructions or only made the design look correct on screen.",
+      "A laser file can look beautiful in CAD but still fail if the cut lines, stroke width, or colour mapping are wrong in CAM terms.",
+      "Say one machine-facing decision you still need to check.",
+      "Nice. That means you are treating CAM as a preparation step, not a last-second button.",
+      ["CAD", "toolpath", "workflow", "machine logic"],
+      "What does your chosen machine need to read from this file?"
+    ),
+    vector: conceptGuide(
+      ["vector", "vector graphics", "path data"],
+      "Vector",
+      "A vector shape is made from paths and nodes, not pixels.",
+      "It matters because lasers follow paths precisely, and technical drawings need clear geometry that can scale cleanly.",
+      "Students often assume anything that looks like a line on screen is automatically a usable cut path.",
+      "The workflow only treats real path geometry as vector data.",
+      "Zoom in and check whether the object is still editable by nodes or if it is just an image.",
+      "A crisp logo screenshot still is not a vector until the outlines exist as curves.",
+      "Check one object in your file and decide whether it is true path data.",
+      "Great. You are now checking what the machine can actually follow, not only what looks sharp on screen.",
+      ["raster", "nodes", "curves", "laser cutting"],
+      "Which part of your file is definitely vector, and how do you know?"
+    ),
+    raster: conceptGuide(
+      ["raster", "bitmap", "pixel", "pixels"],
+      "Raster",
+      "A raster image is a grid of pixels rather than a path the machine can follow.",
+      "It matters because pixels can help with previews or engraving context, but they do not become clean cut geometry.",
+      "Students often think a screenshot can replace the real working file.",
+      "A machine can only act properly when the file contains the right kind of data for the process.",
+      "Check the Layers panel and look for embedded image or pixel layers.",
+      "A PNG can explain appearance, but it cannot replace the editable fabrication file.",
+      "Find one place where you used image content and decide whether it should stay as preview, be traced, or be removed.",
+      "Good. You are distinguishing between visual reference and machine-ready geometry.",
+      ["vector", "engrave", "preview", "image layer"],
+      "What part of your current submission is image-only rather than fabrication-ready?"
+    ),
+    open_path: conceptGuide(
+      ["open path", "open paths", "gap in path", "unclosed path"],
+      "Open path",
+      "An open path has endpoints that do not join into a complete shape.",
+      "It matters because a laser or toolpath cannot resolve a clean closed boundary from a broken outline.",
+      "Students often think a shape is complete because the gap is too small to notice at normal zoom.",
+      "The machine reads actual node connections, not visual near-misses.",
+      "Use node view and check whether every cut outline is truly joined.",
+      "A flower outline can look closed until you zoom in and find two end nodes sitting close but not connected.",
+      "Zoom in and find one endpoint pair to join properly.",
+      "Good. You are now checking the real path logic the machine reads.",
+      ["closed path", "nodes", "laser cutting", "outline"],
+      "What happens to a cut shape if even one key outline stays open?"
+    ),
+    closed_path: conceptGuide(
+      ["closed path", "closed curve", "sealed outline"],
+      "Closed path",
+      "A closed path loops back to its starting point so the shape is complete.",
+      "It matters because complete outlines give fabrication software a clear boundary to cut, fill, or inspect.",
+      "Students sometimes think closed paths only matter for appearance.",
+      "Closed paths are a workflow requirement whenever the machine needs a complete profile.",
+      "Select the shape and confirm the outline behaves like one continuous loop.",
+      "If you want a pendant cutout, the outer contour needs to be a closed path before you export.",
+      "Check one important contour and confirm it is truly sealed.",
+      "Nice. That means you are giving the workflow a complete shape to work with.",
+      ["open path", "profile", "outline", "geometry"],
+      "Which contour in your current file matters most to close first?"
+    ),
+    double_lines: conceptGuide(
+      ["double lines", "duplicate lines", "overlapping lines", "same line twice"],
+      "Double lines",
+      "Double lines are two paths sitting on the same edge in the same place.",
+      "It matters because the laser or cutter will treat them as two actions, which can scorch, widen, or overcut the edge.",
+      "Students often think duplicates do not matter if the drawing looks the same.",
+      "The workflow counts machine passes, not visual neatness.",
+      "Move the geometry slightly or zoom in closely to check whether each edge exists only once.",
+      "A mirrored ornament often keeps a duplicate seam in the middle if the extra line is not deleted.",
+      "Check one suspect edge and confirm whether the machine would travel it once or twice.",
+      "Great. You are now reading the file like a machine path, not like a poster.",
+      ["kerf", "cut path", "cleanup", "laser cutting"],
+      "Why would a duplicate line change the real cut even if the screen view looks identical?"
+    ),
+    line_colour: conceptGuide(
+      ["line colour", "line color", "colour mapping", "color mapping", "red cut line", "engrave colour"],
+      "Line colour mapping",
+      "Line colour mapping is how the workflow separates cut, engrave, and other fabrication actions.",
+      "It matters because the machine software often reads colour as instruction, not decoration.",
+      "Students often treat colour as a visual preference instead of a machine rule.",
+      "If the colour mapping is wrong, the machine may engrave what should cut, or ignore a path entirely.",
+      "Check the workshop colour guide and compare every action layer against it.",
+      "A red 0.01mm stroke may mean cut, while another colour may mean engrave or score.",
+      "Pick one path and explain what the machine will do because of its colour.",
+      "Good. You are linking colour to action instead of style.",
+      ["line weight", "cut", "engrave", "laser logic"],
+      "What should your machine do when it sees that colour?"
+    ),
+    line_weight: conceptGuide(
+      ["line weight", "stroke width", "stroke weight", "0.01mm"],
+      "Line weight",
+      "Line weight is the thickness of the stroke used to describe a path.",
+      "It matters because laser workflows often use very thin strokes to mark a single cut path instead of an engraved area.",
+      "Students often think any visible stroke is fine if the colour is correct.",
+      "The machine software can read thick strokes very differently from hairline cut paths.",
+      "Open the stroke panel and confirm the value matches the workshop rule.",
+      "A red path at 1mm stroke may no longer behave like a clean cut instruction.",
+      "Check one cut layer and say whether the stroke width still supports a machine path.",
+      "Nice. You are checking the geometry the machine sees, not just the style you prefer.",
+      ["line colour", "stroke", "laser cut", "engrave"],
+      "Why is the right stroke width part of fabrication logic, not only graphic style?"
+    ),
+    text_to_curves: conceptGuide(
+      ["text to curves", "convert text to curves", "outline text", "live text", "text not converted"],
+      "Text to curves",
+      "Converting text to curves turns font-dependent text into fixed vector shapes.",
+      "It matters because workshop computers and machines may not have your chosen font installed.",
+      "Students often think the words will always look the same anywhere the file opens.",
+      "The workflow can only trust text appearance once the letters are fixed as curves.",
+      "Select the text and convert it, then check the spacing and shape once more.",
+      "A title that looks right on your laptop can substitute to another font in the workshop if it stays live.",
+      "Find one text element and decide whether it still depends on a font file.",
+      "Great. That means your lettering is becoming predictable and machine-safe.",
+      ["vector", "font", "curves", "laser file prep"],
+      "What risk disappears once the text is converted to curves?"
+    ),
+    kerf: conceptGuide(
+      ["kerf", "laser kerf"],
+      "Kerf",
+      "Kerf is the tiny amount of material removed by the cutting beam.",
+      "It matters because joints, slots, and fit depend on the real cut being slightly wider than the line you drew.",
+      "Students often think matching the drawing exactly to material thickness is enough.",
+      "The real fit comes from machine plus material, not the on-screen dimension alone.",
+      "Check whether your slots or joints have been adjusted for the real cut width.",
+      "A 3mm slot in a 3mm board can become loose once the beam removes a little extra material.",
+      "Look at one joint and decide whether you planned for the material removed during cutting.",
+      "Good. You are designing for real fabrication, not only for the screen.",
+      ["fit", "tolerance", "material thickness", "joint"],
+      "How would kerf change a slot that is drawn at the exact board thickness?"
+    ),
+    tolerance: conceptGuide(
+      ["tolerance", "tolerances"],
+      "Tolerance",
+      "Tolerance is the small allowed variation between the size you draw and the size that works in reality.",
+      "It matters because fabrication always includes machine, material, and assembly variation.",
+      "Students often think one exact dimension guarantees a good fit everywhere.",
+      "Good fabrication design plans for a range that still works, not just one perfect number.",
+      "Ask whether the part needs a snug fit, a sliding fit, or intentional clearance.",
+      "A lid might need a small gap to slide on easily, while a press-fit tab needs less clearance.",
+      "Name the type of fit your part really needs before you change the number.",
+      "Nice. That means you are designing for use, not only for measurement.",
+      ["kerf", "fit", "dimensions", "material thickness"],
+      "What kind of tolerance would make sense for your current part?"
+    ),
+    material_thickness: conceptGuide(
+      ["material thickness", "board thickness", "sheet thickness", "ply thickness"],
+      "Material thickness",
+      "Material thickness is the real thickness of the stock you are designing around.",
+      "It matters because slot sizes, assembly logic, and structural decisions depend on the actual material, not a guessed value.",
+      "Students often assume nominal thickness always matches the real sheet exactly.",
+      "The workflow needs you to check the material you are actually using before finalising fit decisions.",
+      "Measure or confirm the stock before locking in slots, tabs, and joints.",
+      "A labelled 3mm board may vary slightly, which changes how tight a tab really fits.",
+      "Check whether you designed for the real material thickness or only the advertised number.",
+      "Good. That helps your next fit decision stay grounded in evidence.",
+      ["kerf", "fit", "tolerance", "assembly"],
+      "Which part of your design depends most directly on the material thickness?"
+    ),
+    fit: conceptGuide(
+      ["fit", "snug fit", "press fit", "loose fit", "tight fit"],
+      "Fit",
+      "Fit describes how two parts meet, slide, press, or hold together.",
+      "It matters because a part that looks aligned on screen still may be too loose or too tight in real material.",
+      "Students often think fit is solved by making both parts the same size.",
+      "Real fit depends on kerf, tolerance, material behaviour, and how the object will be assembled.",
+      "Decide whether the joint should slide, friction-fit, or lock.",
+      "A press-fit box needs different clearance from a removable lid.",
+      "Name the fit you want before changing the dimensions.",
+      "Great. You are choosing a functional outcome, not just matching numbers.",
+      ["kerf", "tolerance", "joint", "assembly"],
+      "What kind of fit does your current part need in real use?"
+    ),
+    joints_assembly: conceptGuide(
+      ["joint", "joints", "assembly", "assemble", "assembly logic"],
+      "Joints and assembly",
+      "Joints are the designed connections that let parts hold together in a planned way.",
+      "It matters because fabrication is not only about making pieces; it is about making pieces that assemble clearly and reliably.",
+      "Students often focus on single parts and forget how the object goes together.",
+      "The workflow values assembly logic, not only individual shapes.",
+      "Trace the build order and check whether each part has a clear role in the final assembly.",
+      "A tab may fit perfectly on its own but still be awkward if the assembly order makes it impossible to insert.",
+      "Explain the assembly sequence in one short sentence.",
+      "Nice. That means you are thinking like a designer-maker, not just a file builder.",
+      ["fit", "material thickness", "prototype", "tolerance"],
+      "What is the first assembly step your design needs to make easy?"
+    ),
+    mortise_tenon: conceptGuide(
+      ["mortise", "tenon", "mortise and tenon", "slot and tab joint", "tab joint"],
+      "Mortise and tenon",
+      "A mortise and tenon joint uses one part that slots into a matching opening in another part.",
+      "It matters because the joint only works when material thickness, kerf, tolerance, and assembly order are planned together.",
+      "Students often think the tab and slot should be drawn at exactly the same size.",
+      "The real fit depends on the machine cut, the sheet thickness, and whether the joint should press-fit or slide.",
+      "Check the real material thickness and decide whether the joint needs clearance or friction.",
+      "A 3mm tab going into a 3mm slot may end up loose after laser kerf unless the slot is adjusted.",
+      "Pick one joint and say whether it should be snug, sliding, or easy to remove.",
+      "Good. You are designing the connection as a working assembly, not just two matching shapes.",
+      ["kerf", "tolerance", "material thickness", "fit"],
+      "What fit should your mortise and tenon need in real material?"
+    ),
+    stl: conceptGuide(
+      ["stl", "stl file", "export stl"],
+      "STL",
+      "An STL stores the shape of a 3D model as a mesh of triangles.",
+      "It matters because it is a common print format, but it does not carry every detail about scale or print intent.",
+      "Students often think STL automatically preserves all the information from the modelling app.",
+      "The print workflow still needs scale checking and mesh health checking after export.",
+      "Export the STL, then confirm dimensions and printability in a viewer or slicer.",
+      "A model can look right in CAD and still export with the wrong scale or a damaged mesh.",
+      "Check one exported STL and confirm both size and mesh quality.",
+      "Good. You are treating export as a checkpoint, not as the end of thinking.",
+      ["manifold", "scale", "dimensions", "3MF"],
+      "What must you verify after exporting an STL?"
+    ),
+    manifold: conceptGuide(
+      ["manifold", "non manifold", "watertight", "printable mesh"],
+      "Manifold geometry",
+      "A manifold model is fully closed and readable as one printable volume.",
+      "It matters because the slicer needs a clear inside and outside to generate layers correctly.",
+      "Students often think a model is printable just because it looks solid on screen.",
+      "The slicer reads mesh logic, not visual appearance alone.",
+      "Run a mesh check and repair holes, flipped faces, or self-intersections before upload.",
+      "A tiny hole can break print preparation even when the model looks perfect in shaded view.",
+      "Check whether your model is truly watertight before you export again.",
+      "Great. That means you are checking printability, not only shape.",
+      ["STL", "supports", "orientation", "mesh repair"],
+      "Why does a slicer need a clear inside and outside?"
+    ),
+    supports_orientation: conceptGuide(
+      ["supports", "support", "orientation", "overhang", "overhangs", "print orientation"],
+      "Supports and orientation",
+      "Supports and orientation decide how the part sits during printing and whether overhanging features can be built cleanly.",
+      "It matters because gravity, layer bonding, and support removal all affect print success and surface quality.",
+      "Students often think the default print orientation is always fine.",
+      "A good print setup balances strength, support needs, finish quality, and print time.",
+      "Rotate the model and ask which face should be strongest, cleanest, or easiest to support.",
+      "A hook printed sideways may look efficient on screen but become weaker than a version printed flat or reinforced differently.",
+      "Check one feature with overhang or load and decide whether the orientation still makes sense.",
+      "Nice. You are now preparing the print for real conditions, not only geometry.",
+      ["manifold", "overhang", "strength", "slicer"],
+      "What does your current orientation optimise: support, strength, or surface finish?"
+    ),
+    infill: conceptGuide(
+      ["infill", "fill density", "print infill"],
+      "Infill",
+      "Infill is the internal structure printed inside the outer walls of a 3D print.",
+      "It matters because it changes strength, weight, print time, and material use.",
+      "Students often think more infill is always better.",
+      "The best infill is the one that matches the function of the part, not the highest percentage possible.",
+      "Ask what the part needs to survive in use before increasing infill.",
+      "A display model and a load-bearing bracket do not need the same internal structure.",
+      "Decide whether your part needs light support, balanced strength, or heavy-duty performance.",
+      "Good. That means you are matching print settings to purpose.",
+      ["walls", "orientation", "prototype", "material use"],
+      "What job does your current part need its infill to do?"
+    ),
+    scale_dimensions: conceptGuide(
+      ["scale", "dimensions", "dimension", "sizing", "measurement", "units"],
+      "Scale and dimensions",
+      "Scale and dimensions tell other people and machines how large the design is meant to be.",
+      "It matters because a design that communicates the wrong size is still wrong, even if the shape looks correct.",
+      "Students often think a visually proportional model is enough.",
+      "The workflow needs evidence of real size, units, and intended measurement.",
+      "Check the units, then confirm the main dimensions you would use to explain the design to another person.",
+      "An STL with no dimension screenshot can still be the right shape but the wrong size.",
+      "State the most important width, height, or depth of your design right now.",
+      "Great. You are treating size as part of communication, not just appearance.",
+      ["orthographic drawing", "technical communication", "material thickness", "units"],
+      "Which measurement would another maker need first to reproduce your design?"
+    ),
+    orthographic: conceptGuide(
+      ["orthographic", "orthographic drawing", "front view", "side view", "top view"],
+      "Orthographic drawing",
+      "Orthographic drawing shows a design from clear flat views so size and position can be read accurately.",
+      "It matters because fabrication needs precise communication, not only a convincing view.",
+      "Students often use a pictorial view when the task actually needs dimensions and alignment.",
+      "Orthographic views are for accuracy and checking, not for drama.",
+      "Ask whether another person could make the object from this drawing without guessing hidden size relationships.",
+      "A front, top, and side view let you dimension a box far more clearly than one attractive perspective.",
+      "Choose one missing view that would make your drawing easier to build from.",
+      "Nice. You are using drawing as instruction, not only illustration.",
+      ["isometric drawing", "dimensions", "technical communication", "projection"],
+      "When would orthographic be more useful than an isometric view?"
+    ),
+    isometric: conceptGuide(
+      ["isometric", "isometric drawing", "3d drawing"],
+      "Isometric drawing",
+      "Isometric drawing shows form and structure in a way that helps someone picture the object in 3D.",
+      "It matters because it can help explain how parts relate, especially early in a project or when introducing an idea.",
+      "Students often assume isometric views are enough for full fabrication communication.",
+      "Isometric is helpful for form, but not the clearest choice for precise dimension checking.",
+      "Use it when you want to show overall form, then switch to orthographic when exact size or position matters.",
+      "An isometric box drawing helps someone understand the object, but not necessarily cut every panel accurately.",
+      "Say whether your current drawing needs form explanation or precise making information most.",
+      "Good. You are choosing the view based on the communication goal.",
+      ["orthographic drawing", "technical communication", "form", "exploded view"],
+      "What does your current audience need more: form or precise dimensions?"
+    ),
+    exploded_view: conceptGuide(
+      ["exploded view", "exploded drawing", "assembly drawing"],
+      "Exploded view",
+      "An exploded view shows how parts separate and relate before assembly.",
+      "It matters because it helps communicate structure, part order, and how the build comes together.",
+      "Students often use exploded views as decoration instead of as a clear communication tool.",
+      "A useful exploded view makes assembly logic easier to understand at a glance.",
+      "Check whether the spacing, order, and labels help another person understand how the object goes together.",
+      "A kit-of-parts lamp benefits from an exploded view because the build sequence matters.",
+      "Explain one thing your exploded view helps a maker understand faster.",
+      "Great. That means the view is doing communication work, not only filling space.",
+      ["assembly", "technical communication", "isometric drawing", "prototype"],
+      "What build relationship becomes clearer in an exploded view?"
+    ),
+    technical_communication: conceptGuide(
+      ["technical communication", "design communication", "communicate design"],
+      "Technical communication",
+      "Technical communication is the set of drawings, dimensions, labels, and explanations that let someone else understand and make the design correctly.",
+      "It matters because good ideas fail in fabrication when the communication is unclear.",
+      "Students often think a design only needs to look impressive.",
+      "The workflow rewards communication that reduces guesswork.",
+      "Ask whether another person could build, inspect, or fix the work using what you have shown.",
+      "A labelled orthographic drawing often teaches more than a stylish render with no dimensions.",
+      "Choose one place where clearer communication would prevent confusion.",
+      "Good. You are improving judgement, not only presentation.",
+      ["orthographic drawing", "dimensions", "annotation", "workflow"],
+      "What does your current file communicate well, and what still needs evidence?"
+    ),
+    prototype_iteration_testing: conceptGuide(
+      ["prototype", "iteration", "testing", "test cut", "prototype and iteration"],
+      "Prototype, iteration, and testing",
+      "Prototyping and iteration mean trying, checking, and improving before you commit to the final version.",
+      "It matters because good DT work grows through evidence, not one perfect first attempt.",
+      "Students often think testing means the first design failed.",
+      "Testing is part of strong design judgement because it gives you real information before final production.",
+      "Run one small test that answers one real question about fit, strength, or communication.",
+      "A kerf test strip is not wasted time; it is evidence that helps the final object work better.",
+      "Name one small test that would remove uncertainty from your current design.",
+      "Great. That means you are using evidence to improve the next decision.",
+      ["evaluation", "reflection", "fit", "pre-submit"],
+      "What is the smallest test that would teach you the most right now?"
+    ),
+    evaluation: conceptGuide(
+      ["evaluation", "evaluate", "reviewing my design"],
+      "Evaluation",
+      "Evaluation is the process of judging how well the design met its purpose and what should improve next.",
+      "It matters because you build stronger judgement when you connect evidence back to your design choices.",
+      "Students often think evaluation only happens at the very end.",
+      "Useful evaluation happens during the workflow, especially after checks, tests, and returned issues.",
+      "Ask what evidence you have, what it shows, and what next decision it changes.",
+      "A returned issue is not just a problem; it is also evaluation evidence about what the file still does not communicate clearly.",
+      "Name one real piece of evidence from your current workflow.",
+      "Nice. You are using evidence to guide improvement rather than guessing.",
+      ["reflection", "testing", "iteration", "evidence"],
+      "What evidence from this build should shape your next move?"
+    ),
+    fabrication_workflow: conceptGuide(
+      ["fabrication workflow", "workflow", "making workflow", "dt workflow"],
+      "Fabrication workflow",
+      "The fabrication workflow is the sequence from understanding and preparing a design to checking, making, improving, and reflecting.",
+      "It matters because each stage asks a different question from you.",
+      "Students often jump straight to submission or machine time before the file is really ready.",
+      "Good workflow turns mistakes into earlier checks instead of later failures.",
+      "Ask yourself what stage you are in right now: understand, check, submit, improve, or reflect.",
+      "If you are still fixing line logic, you are not at the final submit stage yet.",
+      "Name the stage you are currently in.",
+      "Great. That helps you choose the right next action instead of rushing ahead.",
+      ["pre-submit", "reflection", "revision", "technical communication"],
+      "What stage of the workflow are you really in right now?"
+    ),
+    pre_submit: conceptGuide(
+      ["pre-submit", "pre submit", "before upload", "before submit", "why pre-submit matters"],
+      "Pre-submit checking",
+      "Pre-submit checking is the moment where you inspect whether the file is ready for the machine and the workflow.",
+      "It matters because learning before failure is faster, calmer, and more efficient than only fixing returned work.",
+      "Students often think pre-submit checking is just an admin hurdle.",
+      "A good pre-submit check catches misunderstandings while they are still easy to fix.",
+      "Check one likely issue, learn one key term, and only then decide whether to upload.",
+      "Confirming line colour or print orientation before upload can save an entire revision loop later.",
+      "What is the single most likely issue you should check before you upload?",
+      "Good. That means you are using pre-submit as part of learning, not only compliance.",
+      ["workflow", "issue preview", "self-check", "submission"],
+      "What one thing should you verify before your next upload?"
+    ),
+    reflection: conceptGuide(
+      ["reflection", "why reflection matters", "reflect", "reflective practice"],
+      "Reflection",
+      "Reflection is the short step where you turn what happened into a better next decision.",
+      "It matters because learning stays shallow unless it changes what you check or do next time.",
+      "Students often think reflection means writing a long paragraph after everything is done.",
+      "Useful reflection is brief, specific, and connected to the next build move.",
+      "Finish the sentence: before my next submission, I will check ___.",
+      "If you learned that text must be converted to curves, the reflection should become a future pre-submit check, not just a note.",
+      "Turn one lesson from today into a next-time action.",
+      "Great. That means the mistake is becoming judgement, not just memory.",
+      ["evaluation", "next step", "pre-submit", "revision"],
+      "What will you check earlier next time because of this issue?"
+    ),
+  };
+
+  const LEARNING_PATHWAY_GUIDES = {
+    dt_foundations: learningPathwayGuide(
+      ["teach me the dt foundations i should know before a fabrication submission", "dt foundations before fabrication submission", "dt foundations before fabrication", "teach me dt foundations", "what foundations before submission", "dt foundations"],
+      "DT foundations before you submit",
+      "Teach me the DT foundations I should know before a fabrication submission.",
+      "DT foundations before fabrication submission",
+      ["design intent", "CAD vs CAM", "machine-readable geometry", "material and tolerance", "check revise reflect"],
+      "Before you submit for laser cutting or 3D printing, understand five foundations:\n1. Design intent: know what your part is meant to do. Is it decorative, structural, a prototype, a joint, a casing, or a final part?\n2. CAD vs CAM: CAD is where you design the object. CAM is how the design becomes machine instructions. A good-looking CAD file is not always machine-ready.\n3. Machine-readable geometry: laser cutters need clean vector paths. 3D printers need watertight, printable geometry. The machine reads geometry, not your intention.\n4. Material and tolerance: real materials have thickness. Machines remove or add material, so kerf, tolerance, fit, wall thickness, and support affect whether parts work.\n5. Check, revise, reflect: a strong DT student checks before submitting, learns from returned work, fixes the reason, and records what to check next time.",
+      "Can I explain what the machine will actually read from my file?",
+      "Run the Pre-Submit Check, then ask me about any concept you are unsure about."
+    ),
+    laser_cutting_basics: learningPathwayGuide(
+      ["teach me the laser cutting basics before i submit", "laser cutting basics", "laser cut basics", "laser-ready file checklist", "walk me through a laser-ready file checklist", "open laser pathway"],
+      "Laser cutting basics",
+      "Teach me the laser cutting basics before I submit.",
+      "Laser cutting basics before submission",
+      ["vector paths", "line colour", "line weight", "open paths", "double lines", "text to outlines", "kerf", "material thickness", "safe layout"],
+      "A laser cutter follows vector paths. It does not understand your drawing like a human; it follows line instructions. Your file should have clean closed paths, correct line colours, correct line weights, no duplicated lines, and text converted to outlines.\nCommon mistakes: red or cut lines are missing or wrong; text is still a font instead of outlines; shapes have small gaps or open paths; double lines cause repeated cutting; slots ignore material thickness or kerf.",
+      "Could the laser follow every cut line without guessing?",
+      "Use Pre-Submit Check -> Laser Cut, then inspect line colour, closed paths, and text outlines."
+    ),
+    three_d_printing_basics: learningPathwayGuide(
+      ["teach me the 3d printing basics before i submit", "3d printing basics", "3d print basics", "3d printability self-check", "walk me through a 3d printability self-check", "open print pathway"],
+      "3D printing basics",
+      "Teach me the 3D printing basics before I submit.",
+      "3D printing basics before submission",
+      ["STL", "manifold", "watertight geometry", "scale", "wall thickness", "orientation", "supports", "infill", "overhangs", "print time"],
+      "A 3D printer builds your model layer by layer. The slicer must understand what is inside and outside the shape, so the model should be manifold, correctly scaled, and thick enough to print.\nCommon mistakes: the STL has holes or non-manifold geometry; the model is too thin; scale is wrong; overhangs need support; poor orientation makes the print weak or messy.",
+      "Would the slicer know what is solid and what is empty?",
+      "Use Pre-Submit Check -> 3D Print, then check scale, wall thickness, manifold geometry, and support orientation."
+    ),
+    cad_cam_workflow: learningPathwayGuide(
+      ["explain cad vs cam for dt fabrication", "teach me the journey from cad to cam in simple dt language", "cad cam workflow", "cad vs cam", "difference between cad and cam"],
+      "CAD vs CAM",
+      "Explain CAD vs CAM for DT fabrication.",
+      "CAD and CAM workflow",
+      ["CAD", "CAM", "toolpaths", "slicing", "machine-readable setup"],
+      "CAD means Computer-Aided Design. It is where you create and edit the design. CAM means Computer-Aided Manufacturing. It is where the design becomes machine instructions, such as toolpaths, cut settings, slicing, or print paths.\nImportant point: a CAD file can look correct but still not be CAM-ready. In laser cutting, a drawing becomes machine-readable only when paths, colours, and line weights are correct. In 3D printing, a model becomes printable only when it is manifold, scaled, and suitable for slicing.",
+      "Have I only drawn the object, or have I also checked how the machine will make it?",
+      "Name one machine-facing decision your file still needs before upload."
+    ),
+    vector_vs_raster: learningPathwayGuide(
+      ["explain vector and raster for laser cutting", "vector vs raster", "vector and raster", "vector raster"],
+      "Vector vs raster for laser cutting",
+      "Explain vector and raster for laser cutting.",
+      "Vector and raster laser logic",
+      ["vector", "raster", "paths", "nodes", "pixels", "engraving"],
+      "A vector is made from paths and points. Laser cutters can follow vector lines for cutting. A raster image is made from pixels. Raster content can be useful for engraving or images, but it is not usually a precise cut path.\nWhy it matters: if you submit a picture of a shape instead of vector geometry, the laser may not know where to cut.",
+      "Are my cut lines real editable paths, not just an image?",
+      "Open the file and check whether the cut shape can be edited with nodes or curves."
+    ),
+    kerf_tolerance_material: learningPathwayGuide(
+      ["teach me kerf, tolerance, and material thickness", "kerf tolerance material thickness", "kerf and fit", "materials, tolerance, and workflow constraints", "material thickness tolerance"],
+      "Kerf, tolerance, and material thickness",
+      "Teach me kerf, tolerance, and material thickness.",
+      "Kerf, tolerance, and fit",
+      ["kerf", "tolerance", "material thickness", "slot width", "tab fit", "joint fit"],
+      "Kerf is the small amount of material removed by the laser cut. Tolerance is the allowed difference between your intended size and the real size. Material thickness is the actual thickness of the sheet material, which affects slots, tabs, joints, and fit.\nWhy it matters: if a slot is designed exactly the same size as the material thickness, it may be too tight or too loose because of kerf and material variation.",
+      "Have I measured the real material and allowed for fit?",
+      "Before submitting a joint, check slot width, tab size, kerf, and material thickness."
+    ),
+    technical_drawing: learningPathwayGuide(
+      ["explain orthographic and isometric drawing", "explain orthographic and isometric drawing for dt fabrication", "orthographic vs isometric", "technical drawing", "dt drawing and technical representation support fabrication", "drawing and representation"],
+      "Orthographic and isometric drawing",
+      "Explain orthographic and isometric drawing for DT fabrication.",
+      "Technical drawing for fabrication communication",
+      ["orthographic", "isometric", "dimensions", "technical communication", "visualisation"],
+      "Orthographic drawing shows front, top, and side views. It is best for exact dimensions. Isometric drawing is a 3D-looking view that shows width, height, and depth together. It is best for visualising form.\nWhy it matters: before fabrication, you need to communicate both appearance and dimensions. Isometric helps people understand shape; orthographic helps people make it accurately.",
+      "Can someone understand both what my object looks like and what size it should be?",
+      "Add or check one view that proves the important dimensions before you upload."
+    ),
+    file_returned: learningPathwayGuide(
+      ["why was my file returned", "why was my work returned", "why returned", "file returned"],
+      "Why your file was returned",
+      "Why was my file returned?",
+      "Returned file learning loop",
+      ["revision", "issue code", "machine-readable geometry", "review", "resubmit"],
+      "A file is usually returned because the machine or reviewer cannot safely or accurately produce it yet. Possible reasons include open paths, wrong line colours or line weights, text not converted, duplicate lines, non-manifold STL geometry, thin models, support or orientation issues, or unclear dimensions and material thickness.\nThis is not failure. It is a revision point.",
+      "Can I name the exact issue and the DT concept behind it?",
+      "Open Revision Clinic, read the issue, learn the concept, fix the file, and resubmit."
+    ),
+    pre_submit_checking: learningPathwayGuide(
+      ["how should i check my file before uploading", "what should i check before upload", "check my file before upload", "before upload", "before uploading", "pre-submit checking"],
+      "Five-minute check before upload",
+      "How should I check my file before uploading?",
+      "Pre-submit file readiness",
+      ["vector paths", "line colour", "text outlines", "kerf", "STL", "manifold", "scale", "wall thickness", "supports"],
+      "Use the 5-minute check.\nFor laser cutting: are paths vector, are cut and engrave colours correct, are paths closed, is text converted, are there duplicate lines, and have you considered kerf and material thickness?\nFor 3D printing: is the STL manifold, is scale correct, are walls thick enough, does orientation make sense, are supports needed, and is print time reasonable?",
+      "If I were the machine, would I know exactly what to do?",
+      "Run the matching Pre-Submit Check, then inspect the first issue instead of guessing."
+    ),
+    revision_and_reflection: learningPathwayGuide(
+      ["help me learn from my fabrication mistake", "learn from mistakes", "learn from my mistake", "common dt mistakes", "repeatable self-check habit", "turn common dt mistakes into a repeatable self-check habit"],
+      "Learn from a fabrication mistake",
+      "Help me learn from my fabrication mistake.",
+      "Revision and reflection loop",
+      ["issue naming", "DT concept", "root cause", "recheck", "reflection"],
+      "Use five small steps:\n1. Name the issue.\n2. Connect it to a DT concept.\n3. Fix the cause, not only the symptom.\n4. Recheck the file.\n5. Write one reflection for next time.\nMistakes are part of design iteration. The aim is not to avoid every mistake, but to understand and improve.",
+      "Can I explain the cause of the mistake, not just the edit I made?",
+      "Open Revision Clinic, retry the quick check, then save one next-time reflection."
+    ),
+    stream_one: learningPathwayGuide(
+      ["how does makeready fit airea stream 1", "makeready fit airea stream 1", "stream 1", "airea stream 1"],
+      "How MakeReady fits AIREA Stream 1",
+      "How does MakeReady fit AIREA Stream 1?",
+      "Competition framing",
+      ["GenAI integration", "existing workflow", "formative feedback", "human oversight"],
+      "MakeReady fits Stream 1 because it integrates GenAI into an existing educational workflow. It is not just a chatbot. It adds AI-supported explanation, revision, and reflection into a real DT submission platform.\nIt improves engagement, formative feedback, equity of support, practical learning, and teacher/technician efficiency.",
+      "Is the AI supporting learning rather than making final decisions?",
+      "Use the Overview page to show the embedded workflow and responsible AI boundary."
+    ),
+    ai_grading_boundary: learningPathwayGuide(
+      ["is ai grading me", "does ai grade", "is the ai grading", "ai grading"],
+      "AI is not grading you",
+      "Is AI grading me?",
+      "Responsible AI boundary",
+      ["bounded coach", "human judgement", "formative feedback"],
+      "No. The AI coach does not grade you. It helps you understand concepts, check your thinking, and prepare better work. Teachers and technicians keep final judgement for learning, safety, review, approval, and production decisions.",
+      "Am I using the coach for understanding rather than as a final decision-maker?",
+      "Use the coach to understand one concept, then let the normal human review workflow continue."
+    ),
+  };
+
+  const SUPPORT_GUIDE_LIBRARY = {
+    laser_file_type: supportGuide(
+      ["what file type should i upload for laser cutting", "what file type should i submit for laser cutting", "what file format should i submit for the laser cutter", "laser file type", "laser cutter file format"],
+      "For laser cutting, upload the editable vector working file your workshop accepts, usually SVG, DXF, or the class template file.",
+      "Check that cut paths are real vectors, not screenshots, and that colour and stroke rules are still editable.",
+      "Vector file preparation",
+      "Run the Laser Cut pre-submit check, then upload the working file rather than only a preview image.",
+      "If your software exports several formats, ask the workshop which of SVG or DXF they prefer for that machine."
+    ),
+    print_file_type: supportGuide(
+      ["what file type should i upload for 3d printing", "what file type should i submit for 3d printing", "3d print file type", "3d printing file format", "what file format for 3d print"],
+      "For 3D printing, upload the printable model file, usually STL or 3MF, with enough dimension evidence to confirm scale.",
+      "Open the export in a viewer or slicer and check size, manifold geometry, wall thickness, and orientation.",
+      "Printable mesh export",
+      "Use the 3D Print pre-submit check before upload so scale and mesh health are not left to guessing.",
+      "If your model uses assemblies or colours, ask whether 3MF is preferred; otherwise STL is usually enough."
+    ),
+    laser_pre_submit_checklist: supportGuide(
+      ["what should i check before laser cutting", "check before laser cutting", "before laser cutting", "laser cutting checklist", "laser pre-submit checklist"],
+      "Before laser cutting, check that cut paths are real vectors, open paths are closed, duplicate lines are removed, text is converted to outlines, line colours match the workshop rule, and material thickness or kerf has been considered.",
+      "Do not try to fix everything at once; inspect the one issue most likely to stop the machine reading the file.",
+      "Laser file readiness",
+      "Run the Laser Cut pre-submit check, then open the highlighted issue and answer the quick concept question before upload.",
+      "If you still cannot tell whether a line will cut or engrave, ask the workshop team about that exact colour or layer."
+    ),
+    print_pre_submit_checklist: supportGuide(
+      ["what should i check before 3d printing", "check before 3d printing", "before 3d printing", "3d printing checklist", "3d print checklist", "print pre-submit checklist"],
+      "Before 3D printing, check scale, STL or 3MF export quality, manifold geometry, wall thickness, support need, orientation, overhangs, and infill.",
+      "The slicer preview is your safest first check because it shows whether the model can become printable layers.",
+      "3D print readiness",
+      "Open the file in a slicer, fix one warning, then return to the 3D Print pre-submit check before upload.",
+      "If the slicer warning is unclear, ask for help with the exact warning rather than changing every setting."
+    ),
+    format_preference: supportGuide(
+      ["why does the workshop prefer svg", "why does the workshop prefer dxf", "why does the workshop prefer stl", "why svg dxf stl", "why prefer svg dxf stl"],
+      "The workshop prefers machine-readable formats because they preserve geometry better than screenshots or flat previews.",
+      "Check whether the file still contains paths for laser cutting or a printable mesh for 3D printing.",
+      "Machine-readable format",
+      "Choose the format that keeps the information the machine needs: vectors for laser, mesh geometry for 3D print.",
+      ""
+    ),
+    screenshots: supportGuide(
+      ["can i upload screenshots", "can i submit a screenshot", "is a screenshot ok", "screenshot as file"],
+      "A screenshot is useful as evidence or a preview, but it is not enough as the main fabrication file.",
+      "Check whether you also have the editable file that contains real paths, dimensions, or mesh geometry.",
+      "Preview vs working file",
+      "Attach the screenshot only if it helps explain the design, then upload the real working file for fabrication.",
+      "If the screenshot is the only file you have, rebuild or export from the original design software first."
+    ),
+    pdf_file: supportGuide(
+      ["what if my file is a pdf", "can i upload pdf", "is pdf ok", "pdf file for laser", "pdf submission"],
+      "A PDF can sometimes show layout clearly, but it may flatten or hide the editable geometry the workshop needs.",
+      "Check whether the PDF still opens as true vectors and whether text, scale, and line colours survive export.",
+      "Editable fabrication data",
+      "If possible, upload the original SVG, DXF, STL, 3MF, or class template alongside any PDF preview.",
+      "If the teacher asked for PDF evidence, keep it as support evidence rather than the only fabrication file."
+    ),
+    file_too_large: supportGuide(
+      ["what if my file is too large", "file too large", "upload too large", "large file upload"],
+      "A file is usually too large because it contains heavy images, repeated geometry, or unnecessary hidden objects.",
+      "Check embedded images, duplicate lines, unused artboards, and export quality settings before trying again.",
+      "File cleanup",
+      "Save a clean copy with only the fabrication-ready geometry and upload that version.",
+      "If the clean file is still too large, ask the workshop which parts they need separated."
+    ),
+    multiple_files: supportGuide(
+      ["what if i have multiple files", "multiple files", "more than one file", "several files"],
+      "Multiple files are fine when each one has a clear purpose, but the workshop needs to know the order and relationship.",
+      "Check that each file name describes the part, machine, and version, and that dimensions are consistent.",
+      "Technical communication",
+      "Upload the files together if the form allows it, or combine them into one clearly named folder or zip if your teacher permits.",
+      "If the build depends on assembly order, include a short note explaining which part should be made first."
+    ),
+    filename: supportGuide(
+      ["how should i name my file", "file name", "filename", "naming my file", "name my file"],
+      "Use a file name that tells the workshop who it belongs to, what machine it uses, what part it is, and which version it is.",
+      "Check that the name avoids vague labels like final_final and uses a version number instead.",
+      "Version control",
+      "Try this pattern: class-name_project_machine_part_v03.",
+      "If you resubmit, increase the version number so the workshop can see which file is newest."
+    ),
+    teacher_reteach: supportGuide(
+      ["what misconception should i reteach", "which misconception should i reteach", "what concept is causing most returns", "which concept is causing most returns", "what should i reteach first"],
+      "Start with the misconception that is blocking students from preparing files independently, not simply the most recent submission.",
+      "Check repeated issue families, open revision loops, and whether students can explain the DT term behind the fix.",
+      "Misconception-led reteaching",
+      "Use the Teacher learning pulse to pick one concept, then run a five-minute example that shows the wrong belief and the correct file logic.",
+      "Do not treat the signal as a grade; it is a prompt for human teaching judgement."
+    ),
+    teacher_low_confidence: supportGuide(
+      ["which students need help", "support low confidence students", "students who need help", "how can i support low confidence students"],
+      "Look for students with repeated revision loops, thin reflections, or no recent successful check after feedback.",
+      "Check the pattern before intervening: is the problem file setup, concept vocabulary, or confidence asking for help?",
+      "Evidence-based support",
+      "Nudge the student toward one small next action: open the concept card, retry the check, or bring one issue to a teacher conference.",
+      "Avoid using the AI response as a grade or ranking; it should guide a human support choice."
+    ),
+    teacher_mini_lesson: supportGuide(
+      ["draft a 5-minute mini-lesson for cam foundations", "plan mini-lesson", "create mini lesson", "5-minute mini-lesson", "mini lesson for cam"],
+      "A strong five-minute reteach uses one flawed example, one machine/workflow rule, and one quick check.",
+      "Check that the lesson targets a misconception such as 'a good-looking CAD file is already CAM-ready'.",
+      "Misconception-led mini-lesson",
+      "Use this structure: Engage for 1 minute, teach and model for 2 minutes, then check understanding for 2 minutes.",
+      "Keep it formative: the aim is better next-file judgement, not a grade."
+    ),
+    teacher_nudge: supportGuide(
+      ["write a supportive nudge", "draft a calm teacher nudge", "supportive nudge to a student", "nudge a student"],
+      "A useful nudge names one issue, removes blame, and gives one next action before resubmission.",
+      "Check that the message does not sound like a grade or punishment.",
+      "Supportive teacher feedback",
+      "Try: 'Your file is close. Please check CAM-01 first: can you explain which setting turns the drawing into machine instructions before you resubmit?'",
+      "Escalate to a live conversation if the issue is about wellbeing, assessment, or project scope."
+    ),
+    teacher_issue_codes: supportGuide(
+      ["how should i interpret repeated issue codes", "interpret repeated issue codes", "repeated issue codes", "use workshop feedback as ib dt teaching evidence"],
+      "Repeated issue codes are teaching evidence when they show a shared misconception, not just individual mistakes.",
+      "Check whether the pattern is about CAD communication, CAM preparation, material logic, or revision habits.",
+      "Workshop feedback as teaching evidence",
+      "Group the pattern into one reteach concept, then ask students to complete one self-check that transfers to their next file.",
+      "Do not convert issue counts into grades; use them to choose human teaching priorities."
+    ),
+    teacher_reflection_use: supportGuide(
+      ["how can i use reflections without grading them", "use reflections without grading", "reflection evidence not grades", "feedback wording for reflection"],
+      "Use reflections as evidence of thinking: can the student name the concept, explain the cause, and choose a next check?",
+      "Check the reasoning quality rather than scoring the student automatically.",
+      "Reflection evidence",
+      "Give one sentence of feedback plus one next improvement step, such as adding a before/after screenshot or a clearer DT term.",
+      "Teachers keep judgement; AI can help draft wording but should not assign marks."
+    ),
+    technician_decision_boundary: supportGuide(
+      ["does ai approve production", "does the ai approve production", "does ai approve files", "who makes final fabrication decisions", "does ai reject files", "does ai approve"],
+      "No. AI does not approve, reject, schedule, or fabricate work.",
+      "Check whether a technician has selected issue tags, notes, or a final review state; those are the human-controlled decision points.",
+      "Human-controlled fabrication review",
+      "Use AI only to explain a selected issue in student-friendly language after the human review decision is made.",
+      "If a decision affects production safety or materials, it stays with the technician and teacher."
+    ),
+    technician_return_explanation: supportGuide(
+      ["how should returned files be explained", "how can issue tags help students learn", "explain returned files to students", "issue tags learning"],
+      "Returned files should be explained as one fixable issue linked to one DT concept, not as a vague rejection.",
+      "Check that the issue tag names the machine-readable problem and gives the student a next check.",
+      "Issue-to-concept feedback",
+      "Select the issue tag, add one short human note, then let the coach help translate the concept for the student.",
+      "Escalate to the teacher if the issue is about project scope or assessment, not just fabrication readiness."
+    ),
+    technician_feedback_open_paths: supportGuide(
+      ["draft student-friendly feedback for open paths", "draft student-friendly feedback for lc_open_paths", "explain open paths without approving", "open paths feedback"],
+      "Open paths mean the laser may not see a complete shape to cut; it is a geometry issue, not a judgement about effort.",
+      "Check whether the selected issue code and preview pin identify the first gap the student should inspect.",
+      "Student-friendly issue feedback",
+      "Write: 'Please close the path gap first, then re-export and check that the outline is one continuous vector loop.'",
+      "The technician still decides whether the corrected file is safe and ready for production."
+    ),
+    technician_issue_code_choice: supportGuide(
+      ["what issue code should i attach", "which issue code should i attach", "choose issue code", "send this back calmly"],
+      "Choose the issue code that names the machine-readable blocker most directly, then add one short student-friendly note.",
+      "Check whether the problem is laser path logic, text conversion, line colour, duplicate lines, material fit, mesh health, or support orientation.",
+      "Technician issue tagging",
+      "Select the code, add a note that explains one next check, and avoid overloading the student with every possible fix.",
+      "AI can help phrase the note, but the technician owns the review decision."
+    ),
+    technician_approval_check: supportGuide(
+      ["what should i check before approving", "before approving", "technician approve check", "check before approving"],
+      "Before approving, check file type, scale, material, machine compatibility, issue tags, safety constraints, and whether any required evidence is attached.",
+      "Check that there is no unresolved blocking issue, especially geometry that the machine cannot interpret.",
+      "Human production review",
+      "Use the queue detail, preview board, and storage links before moving the job forward.",
+      "Approval remains a human technician decision; AI does not approve production."
+    ),
+    admin_privacy_scale: supportGuide(
+      ["is personal data exposed", "how does demo mode work", "what permissions are needed", "how does the system scale", "operational risk remains"],
+      "The public demo uses sample data and masks personal details where public/demo context could expose identities.",
+      "Check role permissions, demo-mode labels, audit rows, and whether live writes are guarded by authorised Apps Script calls.",
+      "Privacy-safe school workflow",
+      "Keep demo mode read-only for sensitive admin surfaces and use the audit log to explain what would happen in staff mode.",
+      "A production rollout still needs school-approved account provisioning, retention rules, and staff access review."
+    ),
+    admin_google_workspace: supportGuide(
+      ["how does google workspace support the system", "google workspace support", "sheets drive gmail apps script", "why is this sustainable", "how can this extend beyond ib dt"],
+      "Google Workspace supports MakeReady by using familiar school tools: Sheets for job data, Drive for files, Gmail for notifications, and Apps Script for the web app.",
+      "Check that each layer has a clear role and that sensitive data stays behind authorised school access.",
+      "Low-cost school deployment",
+      "Keep the learning loop reusable: task, check, feedback, concept, retry, reflection.",
+      "The same framework can extend beyond IB DT to other practical subjects, but governance and role access must remain clear."
+    ),
+    file_type: supportGuide(
+      ["what file type should i submit", "what file should i submit", "which file should i upload", "accepted format"],
+      "Submit the editable working file, not only a preview image.",
+      "Check the machine pathway and make sure the file type matches it: vector working file for laser, STL or 3MF plus dimension evidence for 3D print.",
+      "File preparation",
+      "Open the pre-submit check for your machine and confirm the file type before you upload.",
+      "If the file type still seems unclear after that, ask the workshop team with your machine and software named clearly."
+    ),
+    returned_file: supportGuide(
+      ["why was my file returned", "returned file", "why did it get returned", "needs fix"],
+      "A returned file usually means the job is still fixable, but something in the file is not ready for safe or correct fabrication yet.",
+      "Check the issue code, the technician note, and the first fabrication rule you may have mixed up.",
+      "Revision loop",
+      "Open Revision Clinic and work through the first issue one at a time.",
+      "If you still cannot tell what the issue means after the first pass, draft a workshop question with the exact issue code."
+    ),
+    line_colours: supportGuide(
+      ["what is wrong with my line colours", "line colours wrong", "wrong line colours", "red line", "why do red lines matter", "why red line", "red cut line"],
+      "Your line colours are probably not matching the workshop cut and engrave rules yet.",
+      "Check whether the cut lines are using the correct assigned colour and whether engrave areas are separated properly.",
+      "Line colour mapping",
+      "Use the colour guide and recheck one action layer at a time before exporting again.",
+      "If you still cannot tell what each colour should do, ask for the line colour mini lesson."
+    ),
+    laser_not_cutting: supportGuide(
+      ["why won't the laser cut this", "laser wont cut", "laser won't cut", "why laser ignore"],
+      "The laser usually fails to follow a file because the path, colour, stroke, or geometry is not machine-ready.",
+      "Check open paths, duplicate lines, colour mapping, and stroke width first.",
+      "Machine-readable vector logic",
+      "Run a pre-submit check and inspect the first highlighted issue instead of guessing.",
+      "If the file still looks correct but the issue is unclear, show the workshop team one screenshot of the problem area."
+    ),
+    stl_printable: supportGuide(
+      ["what makes an stl printable", "why is my stl not printable", "stl printable", "printable stl"],
+      "A printable STL needs the right scale, a healthy manifold mesh, and a setup that the printer can build.",
+      "Check dimensions, watertight geometry, wall thickness, and support/orientation decisions first.",
+      "Manifold geometry",
+      "Open the STL in a viewer or slicer and verify one issue at a time before re-exporting.",
+      "If you cannot repair the mesh cleanly, ask the workshop team with the repair step you already tried."
+    ),
+    raster_engraving: supportGuide(
+      ["what is raster engraving", "raster engraving", "vector cutting vs raster engraving", "what is vector cutting"],
+      "Vector cutting follows paths to cut through or score material; raster engraving scans pixels or filled areas to mark the surface.",
+      "Check whether each part of your design should be cut, scored, or engraved before you export.",
+      "Cut versus engrave",
+      "Label or layer the file so the machine-facing action is clear, not just visually attractive.",
+      ""
+    ),
+    safe_spacing: supportGuide(
+      ["safe minimum spacing", "minimum spacing", "how close can lines be", "spacing between cuts"],
+      "Safe spacing means leaving enough material between cuts so parts do not snap, scorch, or merge.",
+      "Check thin bridges, narrow gaps, and closely repeated details against your workshop material rule.",
+      "Material strength",
+      "Increase spacing or simplify tiny details before upload if the part looks fragile.",
+      "If the design needs fine detail, ask the workshop what spacing is realistic for that material."
+    ),
+    parts_do_not_fit: supportGuide(
+      ["why do parts not fit after cutting", "parts do not fit", "parts don't fit", "laser parts too loose", "laser parts too tight"],
+      "Parts usually fail to fit because the design did not allow for kerf, tolerance, real material thickness, or assembly order.",
+      "Check the slot size, material thickness, and whether the intended fit should be loose, sliding, or press-fit.",
+      "Kerf and tolerance",
+      "Make one small test joint before changing the whole file.",
+      "If the test piece still behaves strangely, bring the measured result to the workshop rather than guessing."
+    ),
+    print_failed: supportGuide(
+      ["why did my print fail", "my print failed", "why does my 3d print fail", "print failure"],
+      "A print can fail because of unsupported overhangs, poor orientation, non-manifold geometry, weak wall thickness, or scale issues.",
+      "Check one likely cause first instead of changing every setting at once.",
+      "Printability",
+      "Open the model in a slicer and inspect supports, orientation, walls, and mesh repair warnings.",
+      "If you still cannot identify the cause, share the slicer warning or a photo of the failed layer with the workshop."
+    ),
+    overhang_failed: supportGuide(
+      ["why do overhangs fail", "overhang fail", "bridging fail", "bridging overhang"],
+      "Overhangs fail when the printer is asked to place new material where there is not enough support underneath.",
+      "Check the angle of unsupported features and whether the model needs supports, reorientation, or a small design change.",
+      "Supports and orientation",
+      "Rotate the model in the slicer and compare how the support preview changes.",
+      ""
+    ),
+    wall_thickness_print: supportGuide(
+      ["why does wall thickness matter", "wall thickness", "thin wall", "walls too thin"],
+      "Wall thickness matters because very thin features may not slice, print strongly, or survive handling.",
+      "Check the minimum wall thickness for the printer and material, then compare it with your narrowest feature.",
+      "Wall thickness",
+      "Thicken fragile walls before upload or simplify details that are below the practical limit.",
+      "If a thin feature is essential, ask whether the material or scale should change."
+    ),
+    make_printable: supportGuide(
+      ["how do i make a model printable", "make model printable", "make it printable", "3d model printable"],
+      "Make a model printable by checking scale, manifold geometry, wall thickness, supports, orientation, and export quality.",
+      "Start with the slicer warnings because they usually point to the first practical issue.",
+      "3D print readiness",
+      "Fix one warning, re-slice, and only then move to the next warning.",
+      "If the model still fails repair, export a fresh STL or 3MF from the original CAD file."
+    ),
+    before_upload: supportGuide(
+      ["what should i check before i upload", "before i upload", "before i submit", "check before upload"],
+      "Before you upload, confirm one likely issue, one key DT term, and one file-readiness check.",
+      "Check the machine-specific rule that is easiest to miss in your current workflow.",
+      "Pre-submit checking",
+      "Use the pre-submit page first, then upload only after the file passes your own calm check.",
+      ""
+    ),
+    explain_problem: supportGuide(
+      ["how do i explain my problem", "how do i explain my problem to the workshop team", "how should i ask for help", "draft a message"],
+      "Describe the problem in a way the workshop can reproduce: what machine, what file, what step, and what you already tried.",
+      "Check that you can point to one concrete issue rather than only saying it does not work.",
+      "Clear technical communication",
+      "Start with one sentence naming the file type, machine, and issue, then add the step where it happens.",
+      "If you still feel stuck, use the support draft helper and keep the message short."
+    ),
+    stuck_first: supportGuide(
+      ["i feel stuck", "what should i do first", "where do i start", "i don't know where to start"],
+      "Start with the smallest check that gives you useful evidence, not the biggest possible fix.",
+      "Check whether your current problem is mainly about concept understanding, file setup, or machine readiness.",
+      "Fabrication workflow",
+      "Pick one page: Concepts if you do not understand the term, Pre-Submit if you need to inspect the file, Revision Clinic if the file was returned.",
+      ""
+    ),
+    fix_first: supportGuide(
+      ["what should i fix first", "which issue first", "where should i start fixing", "first fix"],
+      "Fix the issue that blocks the machine from reading the file before you polish appearance or layout.",
+      "Check whether the first problem is geometry, file type, scale, or a missing workshop rule.",
+      "Issue priority",
+      "Open Revision Clinic and work through the active issue before opening the next one.",
+      "If the first issue is unclear, ask about that exact term before changing the file."
+    ),
+    know_fixed: supportGuide(
+      ["how do i know if i fixed it", "how do i know it is fixed", "is it fixed", "check if fixed"],
+      "You know it is likely fixed when the original issue no longer appears in the same check and you can explain what changed.",
+      "Check the file again using the same rule that caught the problem, not just by looking at the design.",
+      "Evidence of improvement",
+      "Run the relevant pre-submit or revision quick check, then write one sentence naming the fix.",
+      ""
+    ),
+    resubmit_file: supportGuide(
+      ["how should i resubmit", "resubmit", "submit again", "re-upload", "reupload"],
+      "Resubmit the corrected file with a clear version name and a short note about the issue you fixed.",
+      "Check that you uploaded the new file, not the old version with the same name.",
+      "Revision evidence",
+      "Use the guided upload path from Revision Clinic so the fix, check, and reflection stay connected.",
+      "If the form does not allow a second file, ask the workshop team where to attach the corrected version."
+    ),
+    dont_understand_issue: supportGuide(
+      ["i do not understand the issue", "i don't understand the issue", "i don't understand feedback", "issue unclear"],
+      "If the issue is unclear, slow down and translate it into one DT term before editing the file.",
+      "Check the issue title, the concept refresher, and the smallest example of the problem in your file.",
+      "Misconception diagnosis",
+      "Use Show me why or Teach me the term, then retry the quick check before asking for help.",
+      "If it still does not make sense, draft a workshop message naming the exact issue code."
+    ),
+    learn_from_return: supportGuide(
+      ["how do i learn from a returned file", "learn from returned file", "learn from feedback", "returned work learning"],
+      "A returned file is useful when you connect the fix to a concept you can use earlier next time.",
+      "Check what rule would have caught the issue before submission.",
+      "Revision loop",
+      "After fixing, write one next-time check that starts with: Before I upload, I will check ___.",
+      ""
+    ),
+    avoid_same_mistake: supportGuide(
+      ["how do i avoid the same mistake next time", "avoid same mistake", "not repeat mistake", "same mistake next time"],
+      "Avoid the same mistake by turning it into a short pre-submit habit, not by trying to remember the whole incident.",
+      "Check which signal would have revealed the problem earliest: file type, path logic, scale, material, or printability.",
+      "Transfer",
+      "Save one checklist sentence and use it before the next upload.",
+      ""
+    ),
+  };
+
+  const REFLECTION_GUIDE_LIBRARY = {
+    what_learned: reflectionGuide(
+      ["what did i probably learn", "what did i learn", "what did i learn from this mistake"],
+      "You probably learned a rule that changes what you will check next time, not only how to fix this one file.",
+      "Notice which concept the issue really belongs to and what evidence showed you that.",
+      "Reflection",
+      "Turn the lesson into one future self-check sentence before you leave the page.",
+      "That is enough. Reflection only needs to improve the next move."
+    ),
+    next_time: reflectionGuide(
+      ["what should i check next time", "next time check", "what next time", "what should i do next time"],
+      "Check the earliest signal that would have caught this issue before submission.",
+      "Notice which rule or concept would have made the problem visible sooner.",
+      "Pre-submit checking",
+      "Write one short sentence beginning with: Before I upload next time, I will check ___.",
+      "A short useful check is better than a long reflection."
+    ),
+    next_step: reflectionGuide(
+      ["turn this reflection into a next step", "turn reflection into next step", "next action from reflection", "turn feedback into a next step", "how do i turn feedback into a next step"],
+      "The best next step is small, specific, and tied to the same concept that caused the issue.",
+      "Notice whether you need another concept check, a file cleanup step, or a physical test.",
+      "Workflow transfer",
+      "Choose one: run a pre-submit check, revisit the concept card, or test the fit/print setting before re-uploading.",
+      "You do not need a huge plan; one strong next move is enough."
+    ),
+    dt_term: reflectionGuide(
+      ["which dt term fits this issue", "what term fits this issue", "which concept fits this issue", "which dt term fits this mistake"],
+      "Pick the DT term that explains why the issue happened, not only what the file looked like.",
+      "Notice whether the problem came from communication, geometry, machine logic, or material logic.",
+      "DT vocabulary",
+      "Choose one term, then explain the issue using that word in your own sentence.",
+      "That helps the lesson stick for the next project."
+    ),
+    judgement: reflectionGuide(
+      ["how do i improve my judgement", "improve my judgement", "not just this file", "improve judgement not just this file"],
+      "You improve judgement by noticing patterns earlier and using them in the next decision, not by memorising one fix.",
+      "Notice which kind of mistake repeats: communication, file prep, fit, printability, or workflow timing.",
+      "Evaluation",
+      "Pick one repeated pattern and create one repeatable self-check for it.",
+      "Judgement grows through many small better decisions."
+    ),
+  };
+
+  const COMPETITION_GUIDE_LIBRARY = {
+    cardquest_ai: competitionGuide(
+      ["what is cardquest ai", "cardquest ai", "what is makeready", "what is make ready", "makeready", "make ready", "learn before you submit", "what is this system", "what is dt learning studio", "what is this project", "turns fabrication submission", "genai-supported learning and revision loop"],
+      "MakeReady: Learn Before You Submit is a GenAI-supported IB Design Technology learning layer inside DT Learning Studio.",
+      "It builds on the existing fabrication submission dashboard and turns short questions, pre-submit checks, returned issues, and reflections into guided learning moments.",
+      "It does not approve, reject, grade, fabricate work, or replace teachers or technicians.",
+      "The practical value is that students learn the concept behind a mistake before they submit or resubmit.",
+      "Start with Demo the AI coach, answer one question incorrectly, then retry after the concept refresher."
+    ),
+    how_ai_helps: competitionGuide(
+      ["how does the ai help", "how is ai helping", "what does the ai do", "how does genai help"],
+      "The AI helps by explaining misconceptions, linking issues to DT concepts, and suggesting one next check.",
+      "It supports concept learning, revision prompts, support drafting, and reflection-to-next-step guidance.",
+      "Humans still make all real workflow, approval, production, and grading decisions.",
+      "The guidance is bounded to visible student context, issue codes, concept cards, and workflow states.",
+      "Open Pre-Submit Check or Revision Clinic to see the coach attached to a real task."
+    ),
+    ai_grading: competitionGuide(
+      ["is ai grading me", "is ai grading", "ai grading me", "is the ai grading", "does ai grade", "does the ai grade", "is ai marking", "is the ai marking", "ai assessor", "is ai making decisions", "does ai make decisions", "is the ai making decisions", "does ai approve production", "does the ai approve production", "does ai approve", "does ai reject"],
+      "No. The AI is not grading students or making fabrication decisions.",
+      "It gives learning explanations and retry prompts so students understand the rule behind the work.",
+      "Teachers and technicians keep final review, approval, rejection, grading, safety, and production decisions.",
+      "That boundary matters because the platform is for formative learning support, not automated assessment.",
+      "Use the coach loop to see feedback without any grade or status change."
+    ),
+    teacher_replacement: competitionGuide(
+      ["is ai replacing teachers", "does ai replace teachers", "teacher replacement", "replace technicians", "replacing technicians"],
+      "No. The coach handles repeatable explanation and preparation support; teachers and technicians remain responsible for human judgement.",
+      "It reduces repeated low-level clarification work so adults can focus on higher-value support.",
+      "The AI cannot approve work, schedule machines, or make final workshop decisions.",
+      "This keeps the integration ethical and realistic for a school environment.",
+      "Try a returned-work issue to see how the coach explains before a human review step."
+    ),
+    ethical: competitionGuide(
+      ["how is this ethical", "ethical ai", "responsible ai", "human oversight", "what is human oversight"],
+      "The system uses AI in a bounded way: explain, scaffold, draft, and suggest next learning steps.",
+      "It works from visible workflow context such as issue codes, concept cards, progress signals, and reflections.",
+      "Humans keep control of review, grading, approval, and production.",
+      "That makes the model practical for Stream 1 because it improves learning inside an existing platform without pretending to automate the workshop.",
+      "Look at the Ask guide or Pre-Submit Check to see the boundary in the UI."
+    ),
+    scalable: competitionGuide(
+      ["how is this scalable", "is this scalable", "scalable", "scale this", "scale to other schools"],
+      "It scales because the core pattern is reusable: issue code, concept explanation, quick check, retry, reflection.",
+      "Schools can adapt the concept library, machine rules, and issue mappings without rebuilding the product.",
+      "Human review remains in place, so scaling does not depend on AI making risky final decisions.",
+      "The existing submission workflow provides the operational base, while the coach layer adds learning support.",
+      "The same pattern can be reused for laser cutting, 3D printing, drawing, and other DT workflows."
+    ),
+    data_used: competitionGuide(
+      ["what data is used", "privacy", "what data does ai use", "data used", "student data protected"],
+      "The coach uses limited educational context already visible in the platform: current job state, issue codes, concept cards, progress signals, and reflections.",
+      "It uses that context to explain learning next steps, not to grade or make hidden decisions.",
+      "Sensitive workflow actions stay with the school platform and authorised roles.",
+      "This keeps the AI role narrower and easier to audit.",
+      "A useful demo path is to ask about one visible issue and check that the reply stays tied to that context."
+    ),
+    stream_one: competitionGuide(
+      ["why stream 1", "stream 1", "not stream 2", "airea stream 1", "competition stream", "how does makeready fit airea stream 1", "makeready fit airea", "make ready fit airea"],
+      "MakeReady fits AIREA Stream 1 because it embeds GenAI into a real educational workflow to improve learning and revision.",
+      "The AI supports student understanding, confidence, and formative retry, rather than acting as a standalone autonomous agent.",
+      "The existing DT submission platform remains the school system of record.",
+      "That makes the project practical, ethical, and feasible inside a real school ecosystem.",
+      "The clearest demo is the loop from question to misconception feedback to concept refresher to retry."
+    ),
+    learning_loop: competitionGuide(
+      ["what happens when a student gets an answer wrong", "student gets an answer wrong", "wrong answer", "misconception feedback", "concept refresher", "retry loop", "why is this useful for dt learning", "useful for dt learning", "improve student learning"],
+      "When a student gets an answer wrong, the system treats it as a learning moment, not a failure.",
+      "The coach names the likely misconception, links it to one DT concept, shows a short refresher, then invites a retry.",
+      "That matters in DT because file mistakes are usually concept mistakes: vector vs raster, kerf, line colour, manifold geometry, or support orientation.",
+      "The student then applies the idea in pre-submit, revision, or reflection before the next upload.",
+      "Demo the CardQuest loop or Revision Clinic to show this happening in one minute."
+    ),
+    evidence_of_use: competitionGuide(
+      ["what is the evidence of real use", "evidence of real use", "how many submissions", "original dashboard support", "nearly 500 submissions", "more than 500 submissions", "500+ submissions", "500 submissions", "existing dt dashboard", "based on the existing dt dashboard", "school dt dashboard", "bit.ly/dtjobs", "two days", "google apps script"],
+      "The original DT fabrication dashboard proved the workflow by supporting more than 500 laser cutting and 3D printing submissions within two months.",
+      "It was first built quickly with Google Apps Script and Google Workspace tools, then MakeReady added a learning layer over that real workflow.",
+      "AI still does not decide outcomes; it explains patterns that already sit inside the human-reviewed workflow.",
+      "That matters because the project is not a disconnected demo. It grows from an existing school process with real pain points.",
+      "Show the Overview first, then open a returned file to connect the evidence to the learning loop."
+    ),
+    chatbot_difference: competitionGuide(
+      ["how is it different from a chatbot", "different from chatbot", "not a chatbot", "standalone chatbot"],
+      "It is different from a chatbot because the coach is embedded in real DT tasks: pre-submit checks, issue codes, concept cards, revision, and reflection.",
+      "The student acts on one visible workflow step instead of asking an open-ended bot to do everything.",
+      "Humans keep workflow decisions, and the system keeps the AI bounded to learning support.",
+      "That makes the experience practical for Stream 1: GenAI improves an existing educational ecosystem instead of replacing it.",
+      "Demo the one-question CardQuest loop rather than starting with a blank chat prompt."
+    ),
+    equity_access: competitionGuide(
+      ["how does it improve equity", "how does it improve access", "equity", "access", "low confidence students"],
+      "It improves access by giving quiet or unsure students the same first explanation, concept refresher, and retry prompt without needing to know the perfect question to ask.",
+      "AI helps translate workshop language into plain DT learning steps and points students to one next action.",
+      "Teachers and technicians still provide human support where judgement, care, or safety is needed.",
+      "This reduces hidden knowledge in the workshop workflow while keeping human oversight intact.",
+      "Show Help or Revision Clinic to demonstrate how a student can ask for support without panic."
+    ),
+    limitations: competitionGuide(
+      ["what are the limitations", "limitations", "what can it not do", "what does it not do", "risk remains"],
+      "The system cannot guarantee live file parsing, grade work, approve production, or replace teacher and technician judgement.",
+      "It helps students understand likely issues and prepare better questions, but real fabrication decisions remain human-controlled.",
+      "Those limits are part of the responsible design, not a weakness being hidden.",
+      "The main next rollout work would be stronger file analysis, school data governance, and more teacher-authored concept packs.",
+      "Use this answer if a judge asks where the prototype should go next."
+    ),
+    teacher_technician_roles: competitionGuide(
+      ["what is the role of teachers", "what is the role of technicians", "role of teachers", "role of technicians"],
+      "Teachers use the learning signals to decide what to reteach and who needs support; technicians use issue tags and notes to keep fabrication review clear and safe.",
+      "AI supports both roles by making repeated explanations clearer and more consistent.",
+      "Teachers and technicians still own assessment, safety, approval, rejection, and production decisions.",
+      "This keeps the workflow credible because AI is a coach layer, not the operating authority.",
+      "Open Teacher view and Technician view to show the human-controlled roles."
+    ),
+    demo_data: competitionGuide(
+      ["is the demo using real student data", "demo using real data", "real student data", "sample data", "demo data"],
+      "The public demo uses sample data and demo-safe rendering to show the workflow without exposing real student identities.",
+      "The product can still explain how the real school workflow works because it preserves the same job states, issue tags, and learning signals.",
+      "AI answers are scoped to visible demo context and do not need private data to demonstrate the learning model.",
+      "Privacy-safe sample data is important for showing the product publicly without turning the demo into a data disclosure risk.",
+      "Use Admin or Overview if a judge wants to see the demo safety framing."
+    ),
+  };
+
+  const QUESTION_BANK_LIBRARY = [
+    quizGuide(["cad cam quiz", "cad vs cam question"], "Which step belongs to CAM rather than CAD?", "Students often treat export as if it were already machine preparation.", "CAM is about machine-facing setup such as toolpaths, slicing, or colour mapping.", "Try naming the moment where the machine starts to need specific instructions.", "Good. You separated design work from machine preparation."),
+    quizGuide(["vector raster quiz", "vector vs raster question"], "Which file element can the laser follow most precisely?", "The most common mistake is trusting appearance instead of path data.", "A real vector path with nodes is the machine-readable option.", "Check whether the object is editable by nodes or only made of pixels.", "Nice. You are checking geometry, not just visual sharpness."),
+    quizGuide(["technical drawing quiz", "orthographic isometric question"], "Which drawing type is better for clear dimension checking?", "Students often choose the more attractive view instead of the more useful one.", "Orthographic drawing is better when another person needs to measure or make from it.", "Ask whether the viewer needs form, size, or both.", "Good. You matched the view to the communication goal."),
+    quizGuide(["laser logic quiz", "line colour question"], "What does the machine use line colour for in a laser workflow?", "A common misconception is that line colour is only visual styling.", "Colour can be a fabrication instruction that separates cut and engrave actions.", "Check one path and say what action its colour is asking the machine to do.", "Great. You are reading colour as workflow logic."),
+    quizGuide(["3d printing quiz", "supports orientation question"], "Why might a model need supports?", "Students often focus on shape without thinking about how layers are built in space.", "Supports help the printer build overhanging sections that otherwise lack support underneath.", "Look for parts of the model that hang in mid-air as layers stack up.", "Good. You are thinking about the print process, not only the final object."),
+    quizGuide(["tolerance quiz", "kerf fit question"], "Why can a slot drawn at the exact material thickness still fit badly?", "The common confusion is treating the drawing measurement as the final real-world fit.", "Kerf and tolerance change the real cut, so fit depends on material plus machine behaviour.", "Think about what happens when the beam removes a small amount of material.", "Nice. You are designing for real fit, not only nominal numbers."),
+    quizGuide(["design communication quiz", "exploded view question"], "When is an exploded view most helpful?", "Students sometimes use exploded views as decoration instead of explanation.", "An exploded view is most useful when it clarifies parts and assembly relationships.", "Ask whether the view is helping another person understand how the object goes together.", "Good. You are using the drawing to teach the build, not just decorate the page."),
+    quizGuide(["testing iteration quiz", "prototype question"], "Why is a small prototype valuable before the final build?", "Students often think testing means the design was weak.", "A prototype gives evidence early, so the next design decision is stronger.", "Think about what uncertainty a small test would remove.", "Great. You are treating testing as part of good judgement."),
+  ];
+
   // ── Response lookup helpers ───────────────────────────────────────────────
+
+  function _normalize(text) {
+    return String(text || "").toLowerCase().replace(/\s+/g, " ").trim();
+  }
+
+  function _matchGuideEntry(question, library) {
+    const normalized = _normalize(question);
+    let bestEntry = null;
+    let bestScore = -1;
+    Object.values(library || {}).forEach((entry) => {
+      (entry.aliases || []).forEach((alias) => {
+        const normalizedAlias = _normalize(alias);
+        if (normalizedAlias && normalized.includes(normalizedAlias) && normalizedAlias.length > bestScore) {
+          bestEntry = entry;
+          bestScore = normalizedAlias.length;
+        }
+      });
+    });
+    return bestEntry;
+  }
+
+  function _matchQuestionGuide(question) {
+    const normalized = _normalize(question);
+    return (QUESTION_BANK_LIBRARY || []).find((entry) => (entry.aliases || []).some((alias) => normalized.includes(alias)));
+  }
+
+  function _renderConceptGuide(entry) {
+    return `${entry.short_title}: ${entry.student_friendly_definition} Why it matters: ${entry.why_it_matters} Students often mix this up by thinking ${entry.common_misconception.toLowerCase()} What the workflow really needs is this: ${entry.machine_or_workflow_truth} Check this now: ${entry.self_check} Example: ${entry.mini_example} Try this next: ${entry.retry_prompt} If that makes sense now, remember this: ${entry.reinforcement_if_correct} Follow-up: ${entry.follow_up_question}`;
+  }
+
+  function _renderSupportGuide(entry) {
+    return `${entry.direct_answer} Check this first: ${entry.what_to_check_first} One concept link: ${entry.one_concept_link}. Next move: ${entry.one_next_action}${entry.optional_escalation_to_workshop ? ` If you still need help, ${entry.optional_escalation_to_workshop}` : ""}`;
+  }
+
+  function _renderReflectionGuide(entry, reflection) {
+    const reflectionBits = [
+      reflection?.conceptLearned ? `What you already learned: ${reflection.conceptLearned}` : "",
+      reflection?.whatChanged ? `What changed: ${reflection.whatChanged}` : "",
+      reflection?.nextTimeCheck ? `Use this next-time check: ${reflection.nextTimeCheck}` : "",
+    ].filter(Boolean).join(" ");
+    return `${entry.direct_answer} Notice this: ${entry.what_to_notice} One DT concept link: ${entry.one_concept_link}. ${reflectionBits} Next move: ${entry.one_next_action} ${entry.encouragement}`.trim();
+  }
+
+  function _renderCompetitionGuide(entry) {
+    return `${entry.direct_answer} How AI helps: ${entry.how_ai_helps} Human boundary: ${entry.human_boundary} Why this is responsible: ${entry.evidence_or_ethics} Demo next: ${entry.next_demo_move}`;
+  }
+
+  function _renderLearningPathwayGuide(entry) {
+    const concepts = (entry.keyConcepts || []).join(", ");
+    return `${entry.title}\n\n${entry.studentFriendlyAnswer}\n\nKey concepts: ${concepts}.\nSelf-check: ${entry.selfCheck}\nNext action: ${entry.nextAction}`;
+  }
+
+  function _renderQuestionGuide(entry) {
+    return `Quick check: ${entry.prompt} What students often mix up: ${entry.wrong_answer_feedback} The key correction is: ${entry.correction} Try again with this in mind: ${entry.retry_prompt} If you get it right, this is what you are proving: ${entry.correct_reinforcement}`;
+  }
 
   function _pick(obj, locale) {
     const L = (locale === "zh-Hant") ? "zh-Hant" : "en";
@@ -755,6 +1964,54 @@
       ...((reflection?.vocabularyNowUnderstand || "").split(/[,;\n]/).map(term => term.trim()).filter(Boolean)),
       ...(issueFamilies[0]?.dtTerms || []),
     ]).slice(0, 6);
+    const matchedConceptGuide = _matchGuideEntry(q, CONCEPT_GUIDE_LIBRARY);
+    const matchedSupportGuide = _matchGuideEntry(q, SUPPORT_GUIDE_LIBRARY);
+    const matchedReflectionGuide = _matchGuideEntry(q, REFLECTION_GUIDE_LIBRARY);
+    const matchedCompetitionGuide = _matchGuideEntry(q, COMPETITION_GUIDE_LIBRARY);
+    const matchedLearningPathwayGuide = _matchGuideEntry(q, LEARNING_PATHWAY_GUIDES);
+    const matchedQuestionGuide = _matchQuestionGuide(q);
+
+    if (matchedLearningPathwayGuide && !/(what comes next|what should i study after|what should i learn after|what should i study before|what comes before|prerequisite)/.test(q)) {
+      return {
+        text: _renderLearningPathwayGuide(matchedLearningPathwayGuide),
+        model: "pre-authored-v8-learning-pathway",
+      };
+    }
+
+    if (matchedCompetitionGuide) {
+      return {
+        text: _renderCompetitionGuide(matchedCompetitionGuide),
+        model: "pre-authored-v7",
+      };
+    }
+
+    if (matchedSupportGuide) {
+      return {
+        text: _renderSupportGuide(matchedSupportGuide),
+        model: "pre-authored-v6",
+      };
+    }
+
+    if (matchedReflectionGuide) {
+      return {
+        text: _renderReflectionGuide(matchedReflectionGuide, reflection),
+        model: "pre-authored-v6",
+      };
+    }
+
+    if (matchedQuestionGuide && /(quiz|question|quick check|check me|test me|practice|mcq)/.test(q)) {
+      return {
+        text: _renderQuestionGuide(matchedQuestionGuide),
+        model: "pre-authored-v6",
+      };
+    }
+
+    if (matchedConceptGuide && /(what is|what does|explain|teach|learn more|show me why|teach me the term|term|help me understand|why do|why does|why is|why should|why must|how does|apply|difference|browse)/.test(q)) {
+      return {
+        text: _renderConceptGuide(matchedConceptGuide),
+        model: "pre-authored-v6",
+      };
+    }
 
     if (!/(what comes next|what should i study after|what should i learn after|what should i study before|what comes before|prerequisite)/.test(q)
       && /(cad\b.*cam\b|cam\b.*cad\b|cad vs cam|cad versus cam)/.test(q)) {
@@ -776,6 +2033,51 @@
       };
     }
 
+    if (/(double lines|duplicate lines|same edge twice|overcut|over-cut)/.test(q)) {
+      return {
+        text: L === "zh-Hant"
+          ? `你而家最可能混淆咗「畫面看起來一樣」同「機器其實會切兩次」。Duplicate lines 會令雷射沿同一條邊重複走，令邊位更焦、更粗，亦更難預測配合。關鍵概念係 single cut path：高倍率放大檢查每條 cut edge 只出現一次，再重新輸出。`
+          : `You are most likely mixing up “the drawing looks the same” with “the machine will cut the same edge twice.” Duplicate lines make a laser travel the same edge again, which can scorch the material and make the fit less predictable. The key idea is a single cut path: zoom in, confirm each cut edge appears once, then export again.`,
+        model: "pre-authored-v5",
+      };
+    }
+
+    if (/(orthographic|isometric|technical drawing|view drawing|front view|side view|top view)/.test(q)) {
+      return {
+        text: L === "zh-Hant"
+          ? `學生最常混淆係：isometric 用來幫人看懂整體形體，orthographic 用來清楚傳達尺寸與位置。做製作溝通時，關鍵概念係 technical communication：如果別人需要按圖製作或檢查尺寸，就要回到 orthographic view。下一步先問自己：我而家係想「展示形體」定「證明尺寸與位置」？`
+          : `The most common mix-up is treating isometric and orthographic drawings as interchangeable. Isometric helps someone understand overall form, while orthographic is used to communicate size and position clearly for making. The key idea is technical communication: if someone needs to build from the drawing or verify dimensions, switch back to orthographic view.`,
+        model: "pre-authored-v5",
+      };
+    }
+
+    if (/(why pre-submit|why does pre-submit matter|why check before submit|before upload why|why should i check before upload)/.test(q)) {
+      return {
+        text: L === "zh-Hant"
+          ? `Pre-submit 唔係阻住你交，而係幫你喺用機前先捉到最常見嘅 DT 誤解。最重要嘅唔係「有冇問題」，而係你知唔知點解機器會介意。先做一個小檢查、學一個 term，再交，通常可以少一次退件同多一次有質素嘅提交。`
+          : `Pre-submit checks are not there to block you. They help you catch the most common DT misunderstandings before machine time starts. The key is not only spotting the issue but understanding why the machine cares, so one small check and one key term now can prevent a weak submission later.`,
+        model: "pre-authored-v5",
+      };
+    }
+
+    if (/(why reflection|why does reflection matter|turn reflection into action|why should i reflect)/.test(q)) {
+      return {
+        text: L === "zh-Hant"
+          ? `Reflection 最有價值嘅地方唔係寫得長，而係幫你將一次錯誤變成下次會早一步做嘅檢查。關鍵概念係 transfer：你要講清楚自己學咗咩，然後變成一個下次會做嘅小動作。試將反思改寫成一句：『下次提交前，我會先檢查 ___。』`
+          : `Reflection matters when it changes the next decision, not when it becomes a long note. The key idea is transfer: name what you learned, then turn it into one small action you will do earlier next time. A useful pattern is: “Before my next submission, I will check ___.”`,
+        model: "pre-authored-v5",
+      };
+    }
+
+    if (/(draft.*message|write.*message|ask for workshop help|contact workshop|support message|how should i ask for help)/.test(q)) {
+      return {
+        text: L === "zh-Hant"
+          ? `先講最重要嗰一個問題，再補三個細節：你用咩機器、檔案出咩情況、你已經試過咩。關鍵概念係 clear evidence：工作坊最需要知道可重現嘅問題，而唔係只係「做唔到」。你可以用呢個簡短格式開頭：『我而家準備提交一個 ___ 檔案，喺 ___ 步驟出現 ___，我已經試過 ___，想確認下一步應該點做。』`
+          : `Start with the single clearest problem, then add three details: which machine or workflow, what the file is doing, and what you already tried. The key idea is clear evidence: the workshop needs a reproducible problem, not only “it doesn’t work.” A good opening is: “I am preparing a ___ file, at the ___ step I noticed ___, I already tried ___, and I want to check what to do next.”`,
+        model: "pre-authored-v5",
+      };
+    }
+
     if (progress && /(exposure|demonstrated understanding|demonstrated evidence|what counts as demonstrated|what is demonstrated)/.test(q)) {
       return {
         text: L === "zh-Hant"
@@ -793,6 +2095,31 @@
         text: L === "zh-Hant"
           ? `${concept.title} ${prerequisites.length ? `通常建基於 ${prerequisites.join("、")}。` : ""} ${nextConcepts.length ? `之後通常會連到 ${nextConcepts.join("、")}。` : ""}你可以先完成這個概念的自我檢查，再進入下一個。`
           : `${concept.title} ${prerequisites.length ? `usually builds on ${prerequisites.join(", ")}. ` : ""}${nextConcepts.length ? `It commonly leads into ${nextConcepts.join(", ")}. ` : ""}Use the self-check on this concept first, then move forward deliberately.`,
+        model: "pre-authored-v5",
+      };
+    }
+
+    if (firstIssue && /(what students often miss|common mistake|why do students miss this|what do students usually misunderstand)/.test(q)) {
+      const misconception = firstIssue.commonMisconceptions?.[0]
+        || firstIssue.aiContext
+        || firstIssue.short
+        || "Students often focus on what the file looks like instead of what the machine needs to read clearly.";
+      return {
+        text: L === "zh-Hant"
+          ? `學生最常忽略的是：${misconception} 先回到 ${firstIssue.conceptTitle || firstIssue.learnLink || firstIssue.title}，再做一個最小檢查：${firstIssue.relatedChecks?.[0] || firstIssue.nextStudyStep || "用自己的話講一次這個規則為什麼存在。"}`
+          : `What students often miss here is: ${misconception} Go back to ${firstIssue.conceptTitle || firstIssue.learnLink || firstIssue.title}, then do one small check: ${firstIssue.relatedChecks?.[0] || firstIssue.nextStudyStep || "say in your own words why this rule exists."}`,
+        model: "pre-authored-v5",
+      };
+    }
+
+    if (currentJob && /(before i submit|before i upload|check before submit|pre-submit|what should i check before i upload|what should i review before upload)/.test(q)) {
+      const issueTitle = firstIssue?.title || currentFocus?.title || "the current DT rule";
+      const check = firstIssue?.relatedChecks?.[0] || currentFocus?.selfCheck || "Explain what the machine is supposed to do and what evidence proves it.";
+      const term = fallbackTerms[0] || currentFocus?.title || "the key term for this workflow";
+      return {
+        text: L === "zh-Hant"
+          ? `提交前先做三件事：先確認 ${issueTitle} 這個重點，再做這個檢查：${check}，最後用自己的話解釋 ${term} 為什麼跟這次工作有關。這樣提交會更像一次有理解的 DT 決定，而不是碰運氣。`
+          : `Before you upload, do three things: confirm the key idea around ${issueTitle}, run this check — ${check} — and then explain in your own words why ${term} matters to this job. That turns submission into a DT decision, not a guess.`,
         model: "pre-authored-v5",
       };
     }
@@ -840,10 +2167,11 @@
     }
     if (matchedConcepts[0] && /(what is|explain|help me understand|teach me|why does|how does)/.test(q)) {
       const concept = matchedConcepts[0];
+      const misconception = concept.commonMisconceptions?.[0];
       return {
         text: L === "zh-Hant"
-          ? `${concept.title} 是指 ${concept.definition} 這件事重要，因為 ${concept.whyItMatters} 你可以先用這個自我檢查：${concept.selfCheck || "先用自己的話解釋它，再回到檔案核對。"}`
-          : `${concept.title} means ${concept.definition} It matters because ${concept.whyItMatters} A useful self-check is: ${concept.selfCheck || "Explain it in your own words, then go back to the file and verify it."}`,
+          ? `${concept.title} 是指 ${concept.definition} 這件事重要，因為 ${concept.whyItMatters} ${misconception ? `學生常常誤以為：${misconception} ` : ""}你可以先用這個自我檢查：${concept.selfCheck || "先用自己的話解釋它，再回到檔案核對。"}`
+          : `${concept.title} means ${concept.definition} It matters because ${concept.whyItMatters} ${misconception ? `A common mix-up is: ${misconception} ` : ""}A useful self-check is: ${concept.selfCheck || "Explain it in your own words, then go back to the file and verify it."}`,
         model: "pre-authored-v5",
       };
     }
@@ -954,7 +2282,18 @@
   }
 
   // ── Lookup tables exposed on window for UI components ─────────────────────
-  const AI_LIBRARY = { ISSUE_RESPONSES, RULE_RESPONSES, WORKFLOW_RESPONSES, SIDEKICK_FAQ };
+  const AI_LIBRARY = {
+    ISSUE_RESPONSES,
+    RULE_RESPONSES,
+    WORKFLOW_RESPONSES,
+    SIDEKICK_FAQ,
+    CONCEPT_GUIDE_LIBRARY,
+    LEARNING_PATHWAY_GUIDES,
+    SUPPORT_GUIDE_LIBRARY,
+    REFLECTION_GUIDE_LIBRARY,
+    COMPETITION_GUIDE_LIBRARY,
+    QUESTION_BANK_LIBRARY,
+  };
 
   // ── (old v1 tables removed; see ISSUE_RESPONSES, RULE_RESPONSES, WORKFLOW_RESPONSES, SIDEKICK_FAQ above) ──
   const PARAPHRASE_RESPONSES = {

@@ -1,13 +1,16 @@
 // Top chrome: app bar + POV switcher + Ask button
 
 const AppBar = ({ role, setRole, onOpenAsk, demoState, setDemoState, genaiLevel, setGenaiLevel, year, setYear, actor, demoMode, isAdmin }) => {
-  const [compact, setCompact] = React.useState(() =>
-    typeof window !== "undefined" ? window.innerWidth <= 720 : false
+  const [viewportWidth, setViewportWidth] = React.useState(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1440
   );
+  const compact = viewportWidth <= 720;
+  const medium = viewportWidth <= 1180;
+  const narrow = viewportWidth <= 980;
 
   React.useEffect(() => {
     if (typeof window === "undefined") return undefined;
-    const onResize = () => setCompact(window.innerWidth <= 720);
+    const onResize = () => setViewportWidth(window.innerWidth);
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -23,7 +26,7 @@ const AppBar = ({ role, setRole, onOpenAsk, demoState, setDemoState, genaiLevel,
   const avatarNode = (() => {
     const initials = actor
       ? actor.split("@")[0].split(".").map(s => s.charAt(0).toUpperCase()).join("").slice(0, 2)
-      : "??";
+      : "MI";
     const hue = actor
       ? Math.abs(actor.split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 0)) % 360
       : 30;
@@ -38,60 +41,41 @@ const AppBar = ({ role, setRole, onOpenAsk, demoState, setDemoState, genaiLevel,
       }}>{initials}</div>
     );
   })();
+  const actorLabel = actor
+    ? actor.split("@")[0].split(".").map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(" ")
+    : "Maya";
+  const displayActorLabel = medium ? (actorLabel.split(" ")[0] || actorLabel) : actorLabel;
+  const demoLabel = medium ? "Demo" : "Demo — sample data";
 
   return (
-    <header style={{
-      minHeight: 56, position: "sticky", top: 0, zIndex: 40,
-      background: "rgba(255,255,255,0.85)",
-      backdropFilter: "saturate(140%) blur(10px)",
-      borderBottom: "var(--border)",
-      display: "flex", alignItems: compact ? "flex-start" : "center",
-      flexWrap: "wrap",
-      padding: compact ? "10px 12px" : "0 24px", gap: compact ? 10 : 20,
-    }}>
+    <header className={`dt-appbar ${narrow ? "dt-appbar--narrow" : ""} ${compact ? "dt-appbar--compact" : ""}`}>
       {/* Brand */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flex: compact ? "1 1 auto" : "0 0 auto", minWidth: 0 }}>
-        <div style={{
-          width: 26, height: 26, borderRadius: 5,
-          background: "var(--ink-900)",
-          display: "grid", placeItems: "center",
-          color: "#fff", fontFamily: "var(--font-mono)",
-          fontSize: 12, fontWeight: 600, letterSpacing: "0.05em",
-        }}>DT</div>
-        <div style={{ lineHeight: 1.1 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 600, letterSpacing: -0.1 }}>DT Learning Studio</div>
-          <div style={{ fontSize: 10.5, fontFamily: "var(--font-mono)", color: "var(--ink-500)", letterSpacing: "0.06em", textTransform: "uppercase" }}>Victoria Shanghai Academy · fabrication as guided practice</div>
+      <div className="dt-appbar-brand">
+        <div className="dt-appbar-logo">DT</div>
+        <div className="dt-appbar-brand-copy">
+          <div className="dt-appbar-title">DT Learning Studio</div>
+          <div className="dt-appbar-subtitle">Victoria Shanghai Academy · fabrication as guided practice</div>
         </div>
       </div>
 
       {/* Demo badge — only shown when demo mode is actually on */}
       {demoMode && (
-        <div style={{
-          display: "inline-flex", alignItems: "center", gap: 6,
-          padding: "4px 10px", borderRadius: 999,
-          background: "oklch(96% 0.04 80)",
-          color: "oklch(45% 0.12 80)",
-          fontSize: 11, fontFamily: "var(--font-mono)",
-          letterSpacing: "0.06em", textTransform: "uppercase", fontWeight: 500,
-        }}>
+        <div className="dt-appbar-demo-badge">
           <Icon name="eye" size={12} />
-          Demo — sample data
+          {demoLabel}
         </div>
       )}
 
-      {compact ? avatarNode : <div style={{ flex: 1 }} />}
-      {compact && <div style={{ flexBasis: "100%", height: 0 }} />}
-
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        gap: compact ? 8 : 12,
-        flexWrap: "wrap",
-        width: compact ? "100%" : "auto",
-        justifyContent: compact ? "stretch" : "flex-end",
-      }}>
-        <div style={{ flex: compact ? "1 1 100%" : "0 0 auto", minWidth: 0 }}>
-          <Segmented options={roleOpts} value={role} onChange={setRole} size="sm" />
+      <div className="dt-appbar-actions">
+        <div className="dt-appbar-role-scroll" aria-label="Role navigation">
+          <Segmented
+            className="dt-appbar-role-tabs"
+            options={roleOpts}
+            value={role}
+            onChange={setRole}
+            size="sm"
+            wrap={false}
+          />
         </div>
 
         <Button
@@ -99,16 +83,21 @@ const AppBar = ({ role, setRole, onOpenAsk, demoState, setDemoState, genaiLevel,
           onClick={onOpenAsk}
           variant="default"
           size={compact ? "sm" : "md"}
+          className="dt-appbar-ask"
           style={{
             color: "var(--ai-ink)",
-            width: compact ? "100%" : "auto",
             justifyContent: "center",
           }}
         >
-          Ask learning guide
+          Ask Coach
         </Button>
 
-        {!compact && avatarNode}
+        <div className="dt-appbar-profile" aria-label={`Current demo user: ${actorLabel}`}>
+          {avatarNode}
+          <div className="dt-appbar-profile-name">
+            {displayActorLabel}
+          </div>
+        </div>
       </div>
     </header>
   );

@@ -1,5 +1,5 @@
 /**
- * VSA DT Fabrication Dashboard — Apps Script entrypoint.
+ * DT Learning Studio — Apps Script entrypoint.
  *
  * doGet       → serves Index.html (the whole SPA)
  * include()   → <?!= include('name') ?> templating helper
@@ -19,7 +19,7 @@ function doGet(e) {
   // In demo mode skip the sheet entirely — use technician so all UI panels are visible.
   tpl.role = tpl.demoMode ? 'technician' : Auth_resolveRole(tpl.actor);
   return tpl.evaluate()
-    .setTitle('VSA DT Fabrication')
+    .setTitle('DT Learning Studio')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }

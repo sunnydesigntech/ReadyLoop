@@ -10,3 +10,8 @@ dist/
 
 # Apps Script local scaffold (generated)
 appsscript/.last-push
+
+# Local QA/browser scratch artifacts
+.tmp-*
+.claude/worktrees/
+*.webarchive

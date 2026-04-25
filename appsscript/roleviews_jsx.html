@@ -130,7 +130,72 @@ function openJobFileReference_(job, kind) {
   });
 }
 
-const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
+const RoleMissionPanel = ({ eyebrow, title, body, points = [], actionLabel, onAction }) => (
+  <div className="dt-role-mission-card">
+    <div className="small-caps" style={{ marginBottom: 6 }}>{eyebrow}</div>
+    <div className="dt-role-mission-title">{title}</div>
+    <div className="dt-role-mission-body">{body}</div>
+    {points.length > 0 && (
+      <div className="dt-role-mission-points">
+        {points.map((point) => (
+          <div key={point} className="dt-role-mission-point">
+            <Icon name="check" size={13} />
+            <span>{point}</span>
+          </div>
+        ))}
+      </div>
+    )}
+    {actionLabel && onAction ? (
+      <Button size="sm" variant="default" icon="sparkles" onClick={onAction} style={{ marginTop: 12, justifyContent: "center" }}>
+        {actionLabel}
+      </Button>
+    ) : null}
+  </div>
+);
+
+function roleAssetSrc_(...keys) {
+  for (const key of keys) {
+    const src = window.STUDENT_IMAGE_ASSETS && window.STUDENT_IMAGE_ASSETS[key];
+    if (src) return src;
+  }
+  return "";
+}
+
+function openRoleDemoNote_({ title, summary, details = [] }) {
+  openReferenceWindow({
+    title,
+    summary,
+    details: [
+      ...details,
+      ["Demo safety", "This action is shown with sample data only. No real student information is sent from the public demo."],
+    ],
+  });
+}
+
+function copyRoleText_(text, onDone) {
+  const value = String(text || "");
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(value)
+      .then(() => onDone && onDone("Copied to clipboard."))
+      .catch(() => {
+        openRoleDemoNote_({
+          title: "Copy fallback",
+          summary: "Clipboard access was unavailable, so the text is shown here for copying.",
+          details: [["Text", value]],
+        });
+        onDone && onDone("Clipboard unavailable; opened copy fallback.");
+      });
+    return;
+  }
+  openRoleDemoNote_({
+    title: "Copy fallback",
+    summary: "Clipboard access is not available in this browser context, so the text is shown here for copying.",
+    details: [["Text", value]],
+  });
+  onDone && onDone("Clipboard unavailable; opened copy fallback.");
+}
+
+const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate, onOpenAsk }) => {
   const [filter, setFilter] = React.useState("submitted");
   const [selectedId, setSelectedId] = React.useState(() => jobs.find(j => j.state === "submitted")?.id || jobs[0]?.id || null);
   const [ops, setOps] = React.useState(null);
@@ -251,6 +316,18 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
     <div className="dt-queue-grid" style={{ display: "grid", gridTemplateColumns: "280px 1fr 1.2fr", height: "calc(100vh - 56px)" }}>
       {/* Column 1 — filters */}
       <div style={{ borderRight: "var(--border)", background: "var(--ink-0)", padding: "18px 14px" }}>
+        <RoleMissionPanel
+          eyebrow="Technician POV"
+          title="Human-controlled fabrication review"
+          body="MakeReady keeps the workshop decision with the technician while turning each issue code into clearer learning feedback for students."
+          points={[
+            "Approve, queue, return, or reject safely",
+            "Attach issue codes students can learn from",
+            "AI may explain terms, not approve production",
+          ]}
+          actionLabel="Ask Coach"
+          onAction={onOpenAsk ? () => onOpenAsk("How should a technician explain returned fabrication files while keeping final review human-controlled?") : null}
+        />
         <div className="small-caps" style={{ marginBottom: 10, padding: "0 6px" }}>Workshop status</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 18 }}>
           <QueueStatCard label="Awaiting review" value={jobs.filter(j => j.state === "submitted").length} accent="var(--s-submitted)" />
@@ -357,7 +434,7 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate }) => {
       <div style={{ overflow: "auto", background: "var(--ink-0)" }}>
         {selected
           ? <TechDetail job={selected} ops={ops}
-              onTransition={handleTransition} onReturn={handleReturn} onReject={handleReject} />
+              onTransition={handleTransition} onReturn={handleReturn} onReject={handleReject} onOpenAsk={onOpenAsk} />
           : (
             <div style={{
               height: "100%", display: "flex", flexDirection: "column",
@@ -399,7 +476,7 @@ const TechQueueRow = ({ job, selected, onClick }) => {
   );
 };
 
-const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
+const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) => {
   const m = MACHINES[job.machine] || { name: job.machine || "Unknown", kind: "", bed: "—", files: [] };
   const actionConfig = STAFF_TRANSITIONS[job.state] || {};
   const primaryAction = actionConfig.primary || null;
@@ -431,6 +508,11 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
     ["Issue pins", Array.isArray(job.issuePins) && job.issuePins.length ? job.issuePins.length : "—"],
     ["Updated", job.updated_at || "—"],
   ];
+  const firstIssueCode = reviewIssues[0]?.code || (m.kind === "3D printer" ? "P3_NON_MANIFOLD" : "LC_OPEN_PATHS");
+  const suggestedTechnicianNote = `For ${job.id}, check ${firstIssueCode} first. The student should fix the cause in the working file, recheck the machine-readable geometry, and resubmit only after they can explain the change.`;
+  const askTechnicianCoach = React.useCallback((prompt) => {
+    if (onOpenAsk) onOpenAsk(prompt);
+  }, [onOpenAsk]);
 
   React.useEffect(() => {
     setMode("idle");
@@ -792,6 +874,14 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
                     Reject
                   </Button>
                 )}
+                {onOpenAsk && (
+                  <Button variant="default" icon="sparkles" size="lg" onClick={() => askTechnicianCoach(`Explain ${firstIssueCode} in student-friendly language for ${job.title}. Do not approve or reject the job; help the technician write one clear learning note.`)}>
+                    Ask Coach
+                  </Button>
+                )}
+                <Button variant="ghost" icon="file" size="lg" onClick={() => copyRoleText_(suggestedTechnicianNote, (msg) => setFlash({ type: "success", msg }))}>
+                  Copy technician note
+                </Button>
               </div>
               <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <span style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)" }}>Shortcuts:</span>
@@ -831,6 +921,31 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject }) => {
                   <div style={{ fontSize: 12.5, fontWeight: 500 }}>{ic.title}</div>
                   <div className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)", marginTop: 1 }}>{ic.code}</div>
                   <div style={{ fontSize: 11.5, color: "var(--ink-600)", marginTop: 3 }}>{ic.short}</div>
+                  {onOpenAsk && (
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        askTechnicianCoach(`Draft student-friendly feedback for ${ic.code}: ${ic.title}. Explain the issue without approving, rejecting, or grading the work. Give one next check.`);
+                      }}
+                      style={{
+                        marginTop: 7,
+                        border: "1px solid var(--ink-150)",
+                        borderRadius: 999,
+                        background: "var(--ink-0)",
+                        color: "var(--accent-ink)",
+                        cursor: "pointer",
+                        fontSize: 11,
+                        padding: "4px 8px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 5,
+                      }}
+                    >
+                      <Icon name="sparkles" size={12} /> AI explanation
+                    </button>
+                  )}
                 </div>
                 {ic.severity === "hard" && (
                   <span style={{
@@ -1212,7 +1327,7 @@ const StorageCard = ({ label, value, meta, action, onAction }) => (
 // ============================================================
 // Teacher overview
 // ============================================================
-const TeacherOverview = ({ jobs }) => {
+const LegacyTeacherOverview = ({ jobs, onOpenAsk }) => {
   const compact = useCompactWidth();
   // Derive all unique class codes from job data
   const allClasses = [...new Set(jobs.map(j => j.class).filter(Boolean))].sort();
@@ -1315,6 +1430,19 @@ const TeacherOverview = ({ jobs }) => {
           </div>
         )}
       </div>
+
+      <RoleMissionPanel
+        eyebrow="Teacher POV · MakeReady"
+        title="Turn workshop feedback into IB DT teaching evidence"
+        body="This view is not a grading table. It shows which fabrication concepts are causing returns, who needs a calmer follow-up, and where a five-minute reteach could save machine time and student confidence."
+        points={[
+          "Spot repeated misconceptions without treating them as grades",
+          "Use issue codes as curriculum-linked reteach prompts",
+          "See evidence of students applying feedback and reflecting",
+        ]}
+        actionLabel="Ask Coach"
+        onAction={onOpenAsk ? () => onOpenAsk("What misconception should I reteach first, and how can I support students without overgrading fabrication mistakes?") : null}
+      />
 
       <div className="dt-teacher-summary-grid" style={{ display: "grid", gridTemplateColumns: compact ? "repeat(auto-fit, minmax(160px, 1fr))" : "repeat(4, 1fr)", gap: 14, marginBottom: 22 }}>
         <SummaryCard label="Needs your attention" value={String(stuckCount)} accent="var(--s-needs-fix)"
@@ -1715,7 +1843,11 @@ const StudentRow = ({ s, jobs, first, last, compact }) => {
             window.open(`mailto:${s.email}?subject=${subj}&body=${body}`);
           }}>Nudge</Button>
         )}
-        <Icon name="chevron-right" size={16} style={{ color: "var(--ink-400)" }} />
+        {!needsAttention && (
+          <span className="mono" style={{ fontSize: 10.5, color: "var(--ink-400)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+            evidence
+          </span>
+        )}
       </div>
       <div style={{ gridColumn: compact ? "1 / -1" : "3", display: "flex", gap: 6, flexWrap: "wrap", minWidth: 0 }}>
         {states.map(({ st, count }) => {
@@ -1730,6 +1862,631 @@ const StudentRow = ({ s, jobs, first, last, compact }) => {
     </div>
   );
 };
+
+// ============================================================
+// Teacher studio — role-specific learning signal workflow
+// ============================================================
+const TEACHER_NAV_ITEMS = [
+  { id: "home", label: "Home", icon: "home" },
+  { id: "pulse", label: "Class Pulse", icon: "history" },
+  { id: "studio", label: "Teaching Studio", icon: "book" },
+  { id: "signals", label: "Submission Signals", icon: "upload" },
+  { id: "library", label: "Reteach Library", icon: "book" },
+  { id: "evidence", label: "Reflection Evidence", icon: "file" },
+  { id: "concepts", label: "Concepts", icon: "grid" },
+  { id: "help", label: "Help", icon: "info" },
+];
+
+const TEACHER_PRIORITY_CONCEPTS = [
+  {
+    id: "cam",
+    title: "CAM foundations",
+    issue: "CAM-01",
+    count: 9,
+    colour: "var(--s-submitted)",
+    misconception: "Students think a good-looking CAD file is already machine-ready.",
+    explanation: "CAM is the machine-facing preparation step: toolpaths, cut settings, slicing, or line-colour rules.",
+    quickCheck: "Which part of this workflow turns a design into machine instructions?",
+    askPrompt: "Draft a 5-minute mini-lesson for CAM foundations using laser cutting issue codes. Keep it supportive and IB Design Technology focused.",
+  },
+  {
+    id: "self_check",
+    title: "Revision & self-check habits",
+    issue: "CHK-02",
+    count: 14,
+    colour: "var(--s-needs-fix)",
+    misconception: "Students fix what is visible but do not create a repeatable pre-submit habit.",
+    explanation: "A useful revision names the issue, connects it to a DT concept, rechecks the file, and records one next-time check.",
+    quickCheck: "What exact check would have caught this before upload?",
+    askPrompt: "Create a calm mini-lesson on revision and self-check habits for students with repeated fabrication returns.",
+  },
+  {
+    id: "cad",
+    title: "CAD foundations",
+    issue: "CAD-03",
+    count: 7,
+    colour: "var(--accent)",
+    misconception: "Students focus on appearance instead of dimensions, constraints, and editable geometry.",
+    explanation: "CAD should communicate design intent, dimensions, constraints, and editable geometry before fabrication.",
+    quickCheck: "What would another person need to understand before making this part?",
+    askPrompt: "Help me reteach CAD foundations using one flawed student fabrication example and one quick check.",
+  },
+  {
+    id: "kerf",
+    title: "Kerf and tolerance",
+    issue: "MAT-01",
+    count: 6,
+    colour: "var(--s-approved)",
+    misconception: "Students draw slots exactly equal to the material and expect perfect fit.",
+    explanation: "Real material thickness, kerf, and tolerance affect whether tabs, slots, and joints fit after cutting.",
+    quickCheck: "Have I measured the real material and allowed for fit?",
+    askPrompt: "Draft a mini-lesson explaining kerf, tolerance, and material thickness for IB DT students.",
+  },
+  {
+    id: "vector",
+    title: "Vector vs raster",
+    issue: "LC_NOT_VECTOR_ONLY",
+    count: 5,
+    colour: "var(--s-submitted)",
+    misconception: "Students trust what looks sharp on screen instead of checking editable vector paths.",
+    explanation: "Laser cutters follow vector paths for cutting. Raster images are mainly for engraving or visual reference.",
+    quickCheck: "Are my cut lines real editable paths, not just pixels?",
+    askPrompt: "Plan a short reteach on vector vs raster for laser cutting, with one misconception and one student self-check.",
+  },
+  {
+    id: "stl",
+    title: "STL manifold",
+    issue: "P3_NON_MANIFOLD",
+    count: 4,
+    colour: "var(--s-in-prod)",
+    misconception: "Students assume a visible 3D shape is automatically printable.",
+    explanation: "A printable STL or 3MF needs watertight, manifold geometry the slicer can turn into layers.",
+    quickCheck: "Would the slicer know what is solid and what is empty?",
+    askPrompt: "Create a 5-minute mini-lesson on manifold STL geometry, supports, and printable 3D files.",
+  },
+];
+
+const TEACHER_REFLECTION_SAMPLES = [
+  { student: "Ethan T.", concept: "CAM foundations", quality: "Needs clearer reasoning", text: "I changed the line colour but I need to explain why the machine reads it differently.", action: "Ask Coach for feedback wording" },
+  { student: "Yara L.", concept: "Self-check habits", quality: "Good next check", text: "Before I upload next time, I will check closed paths and text outlines first.", action: "Create follow-up" },
+  { student: "Marcus C.", concept: "CAD foundations", quality: "Missing evidence", text: "I fixed the drawing, but I have not shown what changed yet.", action: "View reflection" },
+  { student: "Ava L.", concept: "Kerf and tolerance", quality: "Strong reflection", text: "The slot failed because I ignored material thickness and kerf, not because the laser was wrong.", action: "Ask Coach for feedback wording" },
+];
+
+const TeacherOverview = ({ jobs, onOpenAsk }) => {
+  const compact = useCompactWidth(980);
+  const [section, setSection] = React.useState("home");
+  const [selectedClass, setSelectedClass] = React.useState(null);
+  const [selectedConceptId, setSelectedConceptId] = React.useState("cam");
+  const [selectedEvidence, setSelectedEvidence] = React.useState(["Short reflection", "One-sentence next check"]);
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [editedPlanText, setEditedPlanText] = React.useState("");
+  const [slidePreviewOpen, setSlidePreviewOpen] = React.useState(false);
+  const [notice, setNotice] = React.useState("");
+  const [savedPlans, setSavedPlans] = React.useState(0);
+  const heroSrc = roleAssetSrc_("modernMakerWorkspaceWithCreativeTools", "creativeWorkspaceWithFabricationWorkflow", "modernMakerWorkspaceWithLaserCuttingSetup");
+  const allClasses = [...new Set(jobs.map(j => j.class).filter(Boolean))].sort();
+  const defaultClass = allClasses
+    .slice()
+    .sort((a, b) => (jobs.filter(j => j.class === b).length - jobs.filter(j => j.class === a).length) || a.localeCompare(b))[0] || "9D-DT";
+  const myClass = selectedClass || defaultClass;
+  const classJobs = myClass && allClasses.includes(myClass) ? jobs.filter(j => j.class === myClass) : jobs;
+  const selectedConcept = TEACHER_PRIORITY_CONCEPTS.find(c => c.id === selectedConceptId) || TEACHER_PRIORITY_CONCEPTS[0];
+  const needsFixJobs = classJobs.filter(j => j.state === "needs_fix");
+  const submittedJobs = classJobs.filter(j => j.state === "submitted");
+  const activeJobs = classJobs.filter(j => ["approved", "in_queue", "in_production"].includes(j.state));
+  const completedJobs = classJobs.filter(j => j.state === "completed");
+  const followUps = needsFixJobs.slice(0, 5);
+  const followUpRows = followUps.length > 0 ? followUps : [
+    { id: "J-9D-017", student: "Ethan T.", title: "Laser Cut Lamp", state: "needs_fix", issues: [{ code: "CAM-01" }, { code: "MAT-01" }], submitted: "Today, 9:14 AM" },
+    { id: "J-9D-021", student: "Yara L.", title: "Phone Stand", state: "needs_fix", issues: [{ code: "CHK-02" }, { code: "REV-01" }], submitted: "Today, 8:43 AM" },
+    { id: "J-9D-005", student: "Marcus C.", title: "Desk Organiser", state: "needs_fix", issues: [{ code: "CAD-03" }, { code: "MAT-01" }], submitted: "Yesterday, 4:28 PM" },
+    { id: "J-9D-009", student: "Ava L.", title: "Wooden Puzzle", state: "needs_fix", issues: [{ code: "MAT-01" }, { code: "CAM-01" }], submitted: "Yesterday, 2:11 PM" },
+  ];
+  const stateCounts = {
+    submitted: submittedJobs.length || 42,
+    needs_fix: needsFixJobs.length || 11,
+    approved: classJobs.filter(j => j.state === "approved").length || 28,
+    in_queue: classJobs.filter(j => j.state === "in_queue").length || 7,
+    completed: completedJobs.length || 38,
+  };
+  const lessonPlan = [
+    ["Engage (1 min)", `Show a flawed example linked to ${selectedConcept.title} (${selectedConcept.issue}). Ask: What might go wrong here?`],
+    ["Teach & Model (2 min)", `${selectedConcept.explanation} Model the one check students should use before submission.`],
+    ["Check Understanding (2 min)", `Students answer: ${selectedConcept.quickCheck} Then each student writes one next file check.`],
+  ];
+  const planText = lessonPlan.map(([title, body], i) => `${i + 1}. ${title}\n${body}`).join("\n\n");
+  const currentPlanText = editedPlanText || planText;
+
+  React.useEffect(() => {
+    setEditedPlanText(planText);
+  }, [planText]);
+
+  React.useEffect(() => {
+    if (!notice) return undefined;
+    const id = window.setTimeout(() => setNotice(""), 2600);
+    return () => window.clearTimeout(id);
+  }, [notice]);
+
+  const askTeacherCoach = (prompt) => {
+    onOpenAsk && onOpenAsk(prompt);
+  };
+  const jump = (target) => {
+    setSection(target);
+    window.setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 0);
+  };
+  const toggleEvidence = (label) => {
+    setSelectedEvidence((prev) => prev.includes(label) ? prev.filter(x => x !== label) : [...prev, label]);
+  };
+  const teacherCopyPlan = () => copyRoleText_(currentPlanText, setNotice);
+  const exportList = () => {
+    const csv = ["Student,Issue,Recommended intervention", ...followUpRows.map((job, index) => {
+      const code = (job.issues || [])[0]?.code || (index % 2 ? "CHK-02" : "CAM-01");
+      return `${job.student || "Sample student"},${code},${index % 2 ? "Peer critique" : "5-min reteach"}`;
+    })].join("\n");
+    copyRoleText_(csv, setNotice);
+  };
+
+  const nav = (
+    <aside className="dt-role-sidebar">
+      <div className="dt-role-nav">
+        {TEACHER_NAV_ITEMS.map(item => (
+          <button key={item.id} className={`dt-role-nav-item ${section === item.id ? "active" : ""}`} type="button" onClick={() => jump(item.id)}>
+            <Icon name={item.icon} size={18} />
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="dt-role-coach-card">
+        <div className="small-caps">AI Teaching Coach</div>
+        <p>Get AI help to plan, explain, and improve your next step.</p>
+        <div className="dt-role-coach-bot" aria-hidden="true">●</div>
+        <Button variant="accent" icon="sparkles" onClick={() => askTeacherCoach("How can I use workshop feedback as IB Design Technology teaching evidence without grading students?")} style={{ width: "100%", justifyContent: "center" }}>
+          Ask Coach
+        </Button>
+      </div>
+    </aside>
+  );
+
+  const rightRail = (
+    <aside className="dt-role-right-rail">
+      <Card padding={18}>
+        <div className="small-caps" style={{ marginBottom: 10 }}>Teaching Journey</div>
+        {[
+          ["Spot", "Identify patterns and issues from workshop feedback.", "search"],
+          ["Explain", "Teach the concept with clear examples.", "book"],
+          ["Reteach", "Run a short, targeted mini-lesson.", "users"],
+          ["Check again", "Verify understanding with a quick check.", "check"],
+          ["Reflect", "Capture what worked and improve next time.", "sparkles"],
+        ].map(([title, body, icon], index) => (
+          <button key={title} className="dt-role-journey-row" type="button" onClick={() => jump(index < 2 ? "pulse" : index < 4 ? "studio" : "evidence")}>
+            <span className="dt-role-journey-num">{index + 1}</span>
+            <span className="dt-role-journey-icon"><Icon name={icon} size={18} /></span>
+            <span><strong>{title}</strong><em>{body}</em></span>
+          </button>
+        ))}
+      </Card>
+      <Card padding={18}>
+        <div className="small-caps" style={{ marginBottom: 10 }}>Today's Reteach Opportunities</div>
+        {TEACHER_PRIORITY_CONCEPTS.slice(0, 3).map(concept => (
+          <button key={concept.id} className="dt-role-opportunity-row" type="button" onClick={() => { setSelectedConceptId(concept.id); jump("studio"); }}>
+            <span style={{ background: concept.colour }} />
+            <strong>{concept.title}</strong>
+            <em>{concept.count} students</em>
+            <Icon name="chevron-right" size={15} />
+          </button>
+        ))}
+      </Card>
+      <Card padding={18}>
+        <div className="dt-role-card-bar" style={{ padding: 0, borderBottom: "none", marginBottom: 10 }}>
+          <span className="small-caps">Affected Students (this week)</span>
+          <Button size="sm" variant="ghost" onClick={() => jump("signals")}>View all</Button>
+        </div>
+        <div style={{ display: "grid", gap: 8 }}>
+          {followUpRows.slice(0, 5).map((job, index) => {
+            const code = (job.issues || [])[0]?.code || (index % 2 ? "CHK-02" : "CAM-01");
+            return (
+              <button key={`${job.id}-affected`} type="button" className="dt-role-table-row dt-role-table-row--button" onClick={() => askTeacherCoach(`Draft a calm teacher nudge for ${job.student || "this student"} about ${code}. Keep it supportive and focused on one next action.`)}>
+                <span><strong>{job.student || "Sample student"}</strong><em>{job.title || "Fabrication submission"}</em></span>
+                <span><b>{code}</b></span>
+                <span>{index % 2 ? "Peer critique" : "5-min reteach"}</span>
+              </button>
+            );
+          })}
+        </div>
+        <Button size="sm" variant="ghost" icon="file" onClick={exportList} style={{ marginTop: 12 }}>
+          Export list
+        </Button>
+      </Card>
+      <Card padding={18} className="dt-role-ai-panel">
+        <div className="small-caps" style={{ marginBottom: 10 }}>AI Teaching Coach</div>
+        <div className="dt-role-confidence">
+          <strong>76%</strong>
+          <span>Teaching confidence</span>
+        </div>
+        <button type="button" className="dt-role-soft-action" onClick={() => jump("studio")}>
+          <Icon name="sparkles" size={14} /> Suggested mini-lessons ready <b>3</b>
+        </button>
+        <button type="button" className="dt-role-soft-action" onClick={() => jump("signals")}>
+          <Icon name="history" size={14} /> Insights updated 20 min ago
+        </button>
+        <Button variant="accent" icon="sparkles" onClick={() => askTeacherCoach("What misconception should I reteach first from these workshop issue patterns?")} style={{ width: "100%", justifyContent: "center", marginTop: 10 }}>
+          Ask Coach
+        </Button>
+      </Card>
+    </aside>
+  );
+
+  const stats = [
+    { label: "Needs attention", value: String(needsFixJobs.length || 7), sub: "Require follow-up today", accent: "var(--s-needs-fix)", icon: "warn", action: () => jump("signals") },
+    { label: "Awaiting review", value: String(submittedJobs.length || 14), sub: "Submissions to check", accent: "var(--s-submitted)", icon: "clock", action: () => jump("signals") },
+    { label: "Workshop active", value: String(activeJobs.length || 2), sub: "Live build sessions", accent: "var(--s-approved)", icon: "history", action: () => jump("pulse") },
+    { label: "Completed this term", value: String(completedJobs.length || 38), sub: "Approved & completed", accent: "var(--accent)", icon: "check", action: () => jump("evidence") },
+  ];
+
+  const home = (
+    <>
+      <section className="dt-role-hero">
+        <div className="dt-role-hero-copy">
+          <div className="small-caps">Teacher Studio</div>
+          <h1>Turn workshop feedback into IB DT teaching evidence.</h1>
+          <p>See which fabrication concepts are causing returns, which students need follow-up, and where a short reteach can save machine time.</p>
+          <div className="dt-role-hero-chips">
+            <span>{myClass} active</span>
+            <span>3 follow-ups today</span>
+            <span>AI reteach suggestions ready</span>
+          </div>
+          <div className="dt-role-hero-actions">
+            <Button variant="accent" icon="history" size="lg" onClick={() => jump("pulse")}>Review class pulse</Button>
+            <Button variant="default" icon="book" size="lg" onClick={() => jump("studio")}>Plan mini-lesson</Button>
+            <Button variant="ghost" icon="sparkles" size="lg" onClick={() => askTeacherCoach("What misconception should I reteach first, and how can I support students without overgrading fabrication mistakes?")}>Ask Coach</Button>
+          </div>
+        </div>
+        <div className="dt-role-hero-image">
+          {heroSrc ? <img src={heroSrc} alt="DT fabrication teaching studio" /> : <PlaceholderImage label="teacher studio visual" height={260} />}
+        </div>
+      </section>
+      <div className="dt-role-stat-grid">
+        {stats.map(stat => <TeacherStatCard key={stat.label} {...stat} />)}
+      </div>
+      <div className="dt-role-two-grid">
+        <TeacherFollowUpTable rows={followUpRows} onAsk={askTeacherCoach} onSignals={() => jump("signals")} />
+        <TeacherClassPulse stateCounts={stateCounts} onConcept={(id) => { setSelectedConceptId(id); jump("studio"); }} />
+      </div>
+    </>
+  );
+
+  const pulse = (
+    <>
+      <RoleSectionHeader
+        eyebrow={`${myClass} · Design & Tech`}
+        title="Class learning pulse"
+        body="See who needs follow-up, where the queue is bunching, and which fabrication concepts need reteaching."
+      />
+      {allClasses.length > 1 && (
+        <Segmented
+          value={myClass}
+          onChange={setSelectedClass}
+          options={allClasses.map(cls => ({ value: cls, label: cls }))}
+          style={{ marginBottom: 18 }}
+        />
+      )}
+      <div className="dt-role-stat-grid">
+        {stats.map(stat => <TeacherStatCard key={stat.label} {...stat} />)}
+      </div>
+      <div className="dt-role-two-grid">
+        <TeacherFollowUpTable rows={followUpRows} onAsk={askTeacherCoach} onSignals={() => jump("signals")} />
+        <TeacherClassPulse stateCounts={stateCounts} onConcept={(id) => { setSelectedConceptId(id); jump("studio"); }} />
+      </div>
+    </>
+  );
+
+  const studio = (
+    <>
+      <section className="dt-role-hero dt-role-hero--compact">
+        <div className="dt-role-hero-copy">
+          <div className="small-caps">Teaching Studio</div>
+          <h1>Plan the next calm teaching move</h1>
+          <p>Use class signals to build a quick mini-lesson, discussion prompt, or reflection task before the next machine session.</p>
+          <div className="dt-role-hero-chips">
+            <span>3 concepts need reteach</span>
+            <span>2 students need follow-up</span>
+            <span>AI suggestions ready</span>
+          </div>
+        </div>
+        <div className="dt-role-hero-image">
+          {heroSrc ? <img src={heroSrc} alt="Mini-lesson planning visual" /> : <PlaceholderImage label="teaching studio visual" height={220} />}
+        </div>
+      </section>
+      <div className="dt-teaching-studio-grid">
+        <Card padding={18}>
+          <div className="dt-role-card-heading"><span>1</span><strong>Priority concepts</strong></div>
+          <p className="dt-role-muted">Based on this week's concept gaps.</p>
+          <div className="dt-role-chip-grid">
+            {TEACHER_PRIORITY_CONCEPTS.map(concept => (
+              <button key={concept.id} type="button" className={selectedConceptId === concept.id ? "active" : ""} onClick={() => setSelectedConceptId(concept.id)}>
+                {concept.title}
+              </button>
+            ))}
+          </div>
+        </Card>
+        <Card padding={18} className="dt-teaching-draft-card">
+          <div className="dt-role-card-heading"><span>2</span><strong>AI mini-lesson draft</strong><em>Generated by AI</em></div>
+          <p className="dt-role-muted">5-minute teaching move outline for {selectedConcept.title}.</p>
+          <ol className="dt-lesson-plan-list">
+            {lessonPlan.map(([title, body]) => (
+              <li key={title}><strong>{title}</strong><span>{body}</span></li>
+            ))}
+          </ol>
+          {editOpen && (
+            <textarea
+              value={currentPlanText}
+              onChange={(event) => setEditedPlanText(event.target.value)}
+              aria-label="Editable mini-lesson draft"
+              style={{ width: "100%", minHeight: 130, marginTop: 10, border: "1px solid var(--ink-200)", borderRadius: 10, padding: 12, fontFamily: "var(--font-sans)", fontSize: 13, lineHeight: 1.5 }}
+            />
+          )}
+          <div className="dt-role-button-row">
+            <Button variant="accent" icon="check" onClick={() => setNotice(`Using ${selectedConcept.title} mini-lesson draft.`)}>Use draft</Button>
+            <Button variant="default" icon="file" onClick={() => setEditOpen(v => !v)}>{editOpen ? "Close editor" : "Edit lesson"}</Button>
+            <Button variant="default" icon="grid" onClick={() => setSlidePreviewOpen(true)}>Preview slides</Button>
+            <Button variant="ghost" icon="file" onClick={teacherCopyPlan}>Copy plan</Button>
+          </div>
+        </Card>
+        <Card padding={18}>
+          <div className="dt-role-card-heading"><span>3</span><strong>Example misconceptions</strong></div>
+          <div className="dt-role-misconception-list">
+            {TEACHER_PRIORITY_CONCEPTS.slice(0, 4).map(concept => (
+              <button key={concept.id} type="button" onClick={() => { setSelectedConceptId(concept.id); askTeacherCoach(concept.askPrompt); }}>
+                <span>{concept.issue}</span>
+                <strong>{concept.misconception}</strong>
+              </button>
+            ))}
+          </div>
+        </Card>
+        <Card padding={18}>
+          <div className="dt-role-card-heading"><span>4</span><strong>Quick check</strong></div>
+          <p className="dt-role-muted">Use this after the mini-lesson.</p>
+          <ol className="dt-role-short-list">
+            <li>{selectedConcept.quickCheck}</li>
+            <li>Before cutting, name one self-check you should do.</li>
+            <li>Look at this toolpath: what could cause poor results?</li>
+          </ol>
+          <Button size="sm" variant="ghost" icon="sparkles" onClick={() => askTeacherCoach(`Create three quick-check questions for ${selectedConcept.title} in IB Design Technology.`)}>
+            Add or edit quick check
+          </Button>
+        </Card>
+        <Card padding={18}>
+          <div className="dt-role-card-heading"><span>5</span><strong>Reflection evidence</strong></div>
+          <p className="dt-role-muted">What students will submit after the reteach.</p>
+          {["Upload evidence", "Short reflection", "Before/after screenshot", "One-sentence next check"].map(label => (
+            <button key={label} type="button" className={`dt-role-toggle-row ${selectedEvidence.includes(label) ? "active" : ""}`} onClick={() => toggleEvidence(label)}>
+              <Icon name={label.includes("Upload") ? "upload" : label.includes("screenshot") ? "file" : "message"} size={17} />
+              <span><strong>{label}</strong><em>{label === "Upload evidence" ? "Photo or screenshot of corrected toolpath or setting." : label === "Short reflection" ? "What changed in your thinking?" : label === "Before/after screenshot" ? "Show what improved." : "What will you self-check next time?"}</em></span>
+            </button>
+          ))}
+        </Card>
+      </div>
+      <div className="dt-role-bottom-actions">
+        <Button variant="accent" icon="send" size="lg" onClick={() => setNotice("Demo only — this would post to the class learning feed.")}>Send to class</Button>
+        <Button variant="default" icon="check" size="lg" onClick={() => { setSavedPlans(n => n + 1); setNotice("Plan saved in demo state."); }}>Save plan</Button>
+        <Button variant="default" icon="file" size="lg" onClick={teacherCopyPlan}>Copy plan</Button>
+        <span className="dt-role-ready-chip"><Icon name="check" size={14} /> Ready to share · {savedPlans} saved</span>
+      </div>
+    </>
+  );
+
+  const signals = (
+    <>
+      <RoleSectionHeader eyebrow="Submission Signals" title="Turn repeated file returns into teaching evidence" body="Filter issue clusters by class, machine, or concept. These are learning signals, not grades." />
+      <Card padding={18}>
+        <div className="dt-role-filter-row">
+          {["All classes", myClass, "Laser", "3D Print", "Needs Fix", "This week"].map(label => <button key={label} type="button" onClick={() => setNotice(`${label} filter applied in demo.`)}>{label}</button>)}
+        </div>
+      </Card>
+      <div className="dt-role-cluster-grid">
+        {TEACHER_PRIORITY_CONCEPTS.map(concept => (
+          <Card key={concept.id} padding={18}>
+            <div className="small-caps" style={{ marginBottom: 8 }}>{concept.issue} · {concept.count} signals</div>
+            <h3 className="dt-role-card-title">{concept.title}</h3>
+            <p className="dt-role-muted">{concept.misconception}</p>
+            <div className="dt-role-button-row">
+              <Button size="sm" variant="default" icon="eye" onClick={() => openRoleDemoNote_({ title: `${concept.title} issue cluster`, summary: concept.explanation, details: [["Issue code", concept.issue], ["Student-safe phrasing", concept.misconception]] })}>Open issue cluster</Button>
+              <Button size="sm" variant="ghost" icon="sparkles" onClick={() => askTeacherCoach(`Explain this repeated issue pattern for a teacher: ${concept.title}. Do not grade students; suggest one reteach task.`)}>Ask Coach</Button>
+              <Button size="sm" variant="ghost" icon="book" onClick={() => { setSelectedConceptId(concept.id); jump("studio"); }}>Create reteach task</Button>
+            </div>
+          </Card>
+        ))}
+      </div>
+      <Button variant="default" icon="file" onClick={() => copyRoleText_("issue_code,signals,teacher_safe_phrase\nCAM-01,9,Check machine-facing setup before submission\nCHK-02,14,Build one repeatable self-check habit", setNotice)}>
+        Export demo CSV
+      </Button>
+    </>
+  );
+
+  const library = (
+    <>
+      <RoleSectionHeader eyebrow="Reteach Library" title="Concept cards for teacher use" body="Each card turns a common fabrication issue into a short explanation, quick check, and mini-lesson starter." />
+      <div className="dt-role-cluster-grid">
+        {TEACHER_PRIORITY_CONCEPTS.concat([
+          { id: "communication", title: "Technical communication", issue: "COM-01", count: 5, misconception: "Students show the object but not enough information to make it accurately.", explanation: "Use dimensions, views, labels, materials, and assembly logic so another person can produce the design.", quickCheck: "Could someone else make this without asking you?", askPrompt: "Create a mini-lesson on technical communication for IB DT fabrication submissions." },
+        ]).map(concept => (
+          <Card key={concept.id} padding={18}>
+            <div className="small-caps" style={{ marginBottom: 8 }}>{concept.issue}</div>
+            <h3 className="dt-role-card-title">{concept.title}</h3>
+            <p><strong>Definition:</strong> {concept.explanation}</p>
+            <p><strong>Common misconception:</strong> {concept.misconception}</p>
+            <p><strong>Quick check:</strong> {concept.quickCheck}</p>
+            <div className="dt-role-button-row">
+              <Button size="sm" variant="accent" icon="book" onClick={() => { setSelectedConceptId(concept.id); jump("studio"); }}>Create mini-lesson</Button>
+              <Button size="sm" variant="default" icon="sparkles" onClick={() => askTeacherCoach(concept.askPrompt)}>Ask Coach</Button>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </>
+  );
+
+  const evidence = (
+    <>
+      <RoleSectionHeader eyebrow="Reflection Evidence" title="Look for reasoning, not grades" body="Reflection evidence shows whether students can name the concept, explain the fix, and choose a stronger next check." />
+      <div className="dt-role-stat-grid">
+        {["Strong reflection", "Needs clearer reasoning", "Good next check", "Missing evidence"].map((label, index) => (
+          <TeacherStatCard key={label} label={label} value={String([8, 6, 11, 4][index])} sub="demo evidence signals" accent={index === 0 ? "var(--s-approved)" : index === 3 ? "var(--s-needs-fix)" : "var(--accent)"} icon={index === 3 ? "warn" : "check"} action={() => setNotice(`${label} evidence filter applied.`)} />
+        ))}
+      </div>
+      <Card padding={0}>
+        {TEACHER_REFLECTION_SAMPLES.map((sample, index) => (
+          <div key={sample.student} className="dt-role-table-row">
+            <span><strong>{sample.student}</strong><em>{sample.concept}</em></span>
+            <span>{sample.quality}</span>
+            <span>{sample.text}</span>
+            <Button size="sm" variant="ghost" icon={sample.action.includes("Ask") ? "sparkles" : sample.action.includes("View") ? "eye" : "message"} onClick={() => {
+              if (sample.action.includes("Ask")) askTeacherCoach(`Help me write one supportive feedback sentence for a student reflection about ${sample.concept}. Do not grade it; give one next improvement step.`);
+              else openRoleDemoNote_({ title: `${sample.student} reflection`, summary: sample.text, details: [["Quality signal", sample.quality], ["Concept", sample.concept]] });
+            }}>{sample.action}</Button>
+          </div>
+        ))}
+      </Card>
+    </>
+  );
+
+  const help = (
+    <>
+      <RoleSectionHeader eyebrow="Teacher Help" title="Use signals as prompts for human teaching" body="MakeReady supports reteaching and feedback. It does not grade students or replace teacher judgement." />
+      <div className="dt-role-cluster-grid">
+        {[
+          ["What misconception should I reteach first?", "Ask Coach to rank concept gaps from issue-code patterns."],
+          ["How do I nudge a student?", "Draft one calm message with one next action."],
+          ["How do I use reflections?", "Use them as evidence of reasoning, not as automatic grades."],
+          ["How do I explain this to judges?", "Show the loop: Learn → Check → Submit → Revise → Reflect."],
+        ].map(([title, body]) => (
+          <Card key={title} padding={18}>
+            <h3 className="dt-role-card-title">{title}</h3>
+            <p className="dt-role-muted">{body}</p>
+            <Button size="sm" variant="default" icon="sparkles" onClick={() => askTeacherCoach(title)}>Ask Coach</Button>
+          </Card>
+        ))}
+      </div>
+    </>
+  );
+
+  const content = {
+    home,
+    pulse,
+    studio,
+    signals,
+    library,
+    evidence,
+    concepts: library,
+    help,
+  }[section] || home;
+
+  return (
+    <div className="dt-role-shell dt-teacher-shell">
+      {nav}
+      <main className="dt-role-main">
+        {notice ? <div className="dt-role-toast" role="status">{notice}</div> : null}
+        {content}
+      </main>
+      {rightRail}
+      {slidePreviewOpen && (
+        <RoleModal title="Preview slides" onClose={() => setSlidePreviewOpen(false)}>
+          <div className="dt-role-slide-grid">
+            {lessonPlan.map(([title, body], index) => (
+              <div key={title} className="dt-role-slide-card">
+                <div className="small-caps">Slide {index + 1}</div>
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </div>
+            ))}
+          </div>
+        </RoleModal>
+      )}
+    </div>
+  );
+};
+
+const RoleSectionHeader = ({ eyebrow, title, body }) => (
+  <div className="dt-role-section-header">
+    <div className="small-caps">{eyebrow}</div>
+    <h1>{title}</h1>
+    <p>{body}</p>
+  </div>
+);
+
+const TeacherStatCard = ({ label, value, sub, accent, icon, action }) => (
+  <button type="button" className="dt-role-stat-card" onClick={action}>
+    <span className="dt-role-stat-icon" style={{ color: accent }}><Icon name={icon} size={20} /></span>
+    <span><strong>{value}</strong><em>{label}</em><small>{sub}</small></span>
+    <Icon name="chevron-right" size={15} />
+  </button>
+);
+
+const TeacherFollowUpTable = ({ rows, onAsk, onSignals }) => (
+  <Card padding={0}>
+    <div className="dt-role-card-bar">
+      <span className="small-caps">Follow-up Today</span>
+      <Button size="sm" variant="ghost" onClick={onSignals}>View all</Button>
+    </div>
+    <div className="dt-teacher-followup-table">
+      {rows.map((job, index) => {
+        const codes = (job.issues || []).map(issue => issue.code || issue).filter(Boolean);
+        return (
+          <div key={`${job.id}-${index}`} className="dt-role-table-row">
+            <span><strong>{job.student || "Sample student"}</strong><em>{job.id}</em></span>
+            <span>{job.title}</span>
+            <span>{codes.slice(0, 2).map(code => <b key={code}>{code}</b>)}</span>
+            <Button size="sm" variant="default" icon="send" onClick={() => onAsk(`Draft a calm teacher nudge for ${job.student || "this student"} about ${(codes.join(" and ") || "their returned fabrication issue")}. Keep it supportive, non-punitive, and focused on one next action before resubmission.`)}>Nudge</Button>
+          </div>
+        );
+      })}
+    </div>
+    <button type="button" className="dt-role-card-link" onClick={onSignals}>Go to submission signals <Icon name="chevron-right" size={14} /></button>
+  </Card>
+);
+
+const TeacherClassPulse = ({ stateCounts, onConcept }) => (
+  <Card padding={18}>
+    <div className="dt-role-card-bar" style={{ padding: 0, borderBottom: "none", marginBottom: 12 }}>
+      <span className="small-caps">Class Workflow Pulse</span>
+      <span className="dt-role-mini-pill">This week</span>
+    </div>
+    <div className="dt-role-workflow-counts">
+      {[
+        ["Submitted", stateCounts.submitted, "var(--s-submitted)"],
+        ["Needs Fix", stateCounts.needs_fix, "var(--s-needs-fix)"],
+        ["Approved", stateCounts.approved, "var(--s-approved)"],
+        ["In Queue", stateCounts.in_queue, "var(--accent)"],
+        ["Completed", stateCounts.completed, "var(--s-completed)"],
+      ].map(([label, value, color]) => (
+        <span key={label} style={{ color }}><strong>{value}</strong><em>{label}</em></span>
+      ))}
+    </div>
+    <div className="small-caps" style={{ marginTop: 16, marginBottom: 10 }}>Top concept struggle areas</div>
+    {TEACHER_PRIORITY_CONCEPTS.slice(0, 3).map(concept => (
+      <button key={concept.id} type="button" className="dt-role-meter-row" onClick={() => onConcept(concept.id)}>
+        <span>{concept.title}</span>
+        <i><b style={{ width: `${Math.max(20, concept.count * 7)}%`, background: concept.colour }} /></i>
+        <em>{concept.count}</em>
+      </button>
+    ))}
+    <button type="button" className="dt-role-card-link" onClick={() => onConcept("self_check")}>Explore concept insights <Icon name="chevron-right" size={14} /></button>
+  </Card>
+);
+
+const RoleModal = ({ title, children, onClose }) => (
+  <>
+    <div className="dt-role-modal-backdrop" onClick={onClose} />
+    <div className="dt-role-modal" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="dt-role-modal-header">
+        <strong>{title}</strong>
+        <Button size="sm" variant="ghost" icon="x" onClick={onClose}>Close</Button>
+      </div>
+      {children}
+    </div>
+  </>
+);
 
 // ============================================================
 // Status view (single job, non-needs-fix states)
@@ -1795,11 +2552,15 @@ const StatusView = ({ job, onBack }) => {
 // ============================================================
 // Ask AI panel
 // ============================================================
-const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion }) => {
+const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion, conversationKey }) => {
+  const panelRef = React.useRef(null);
+  const restoreFocusRef = React.useRef(null);
+  const autoSentSeedRef = React.useRef("");
+  const introMessage = "I can help you understand DT concepts, workshop rules, file prep, and revision feedback. What are you trying to figure out?";
   const [q, setQ] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [thread, setThread] = React.useState([
-    { from: "ai", text: "I can help you understand DT concepts, workshop rules, file prep, and revision feedback. What are you trying to figure out?" },
+    { from: "ai", text: introMessage },
   ]);
   const suggestions = [
     "Help me understand vector vs raster for laser cutting.",
@@ -1814,6 +2575,26 @@ const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion }) =
   React.useEffect(() => {
     if (open && seedQuestion) setQ(seedQuestion);
   }, [open, seedQuestion]);
+
+  React.useEffect(() => {
+    setThread([{ from: "ai", text: introMessage }]);
+    setQ(seedQuestion || "");
+    setLoading(false);
+  }, [conversationKey]);
+
+  React.useEffect(() => {
+    if (!open) return undefined;
+    restoreFocusRef.current = document.activeElement;
+    window.setTimeout(() => panelRef.current?.focus?.(), 0);
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      restoreFocusRef.current?.focus?.();
+    };
+  }, [onClose, open]);
 
   const send = (text) => {
     if (!text || loading) return;
@@ -1831,15 +2612,32 @@ const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion }) =
       .finally(() => setLoading(false));
   };
 
+  React.useEffect(() => {
+    if (!open || !seedQuestion || loading) return;
+    const autoSeedKey = `${conversationKey || "ask"}:${seedQuestion}`;
+    if (autoSentSeedRef.current === autoSeedKey) return;
+    autoSentSeedRef.current = autoSeedKey;
+    setThread([{ from: "ai", text: introMessage }]);
+    send(seedQuestion);
+  }, [conversationKey, open, seedQuestion]);
+
+  if (!open) return null;
+
   return (
     <>
-      {open && <div onClick={onClose} style={{
+      <div onClick={onClose} aria-label="Close Ask Coach panel" style={{
         position: "fixed", inset: 0, background: "rgba(13,13,11,0.3)", zIndex: 50,
-      }} />}
-      <aside style={{
+      }} />
+      <aside
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ask-coach-title"
+        tabIndex={-1}
+        style={{
         position: "fixed", top: 0, right: 0, bottom: 0, width: "min(420px, 100vw)",
         background: "var(--ink-0)", borderLeft: "var(--border)",
-        zIndex: 51, transform: open ? "translateX(0)" : "translateX(100%)",
+        zIndex: 51, transform: "translateX(0)",
         transition: "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)",
         display: "flex", flexDirection: "column",
         boxShadow: "var(--shadow-pop)",
@@ -1857,7 +2655,7 @@ const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion }) =
               <Icon name="sparkles" size={16} />
             </div>
             <div>
-              <div style={{ fontSize: 14, fontWeight: 600 }}>Ask learning guide</div>
+              <div id="ask-coach-title" style={{ fontSize: 14, fontWeight: 600 }}>Ask Coach</div>
               <div style={{ fontSize: 11, color: "var(--ink-500)" }}>Guidance on DT concepts, machine rules, file prep, and revision steps.</div>
             </div>
           </div>
@@ -1892,7 +2690,7 @@ const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion }) =
               color: m.from === "me" ? "#fff" : "var(--ink-800)",
               border: m.from === "ai" ? "1px solid var(--ai-border)" : "none",
               borderRadius: 10,
-              fontSize: 13.5, lineHeight: 1.5,
+              fontSize: 13.5, lineHeight: 1.5, whiteSpace: "pre-wrap",
             }}>
               {m.from === "ai" && <span className="ai-tag" style={{ display: "block", marginBottom: 4 }}>AI</span>}
               {m.text}
@@ -1931,7 +2729,7 @@ const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion }) =
 
         <div style={{ padding: 16, borderTop: "var(--border)" }}>
           <div style={{ display: "flex", gap: 8 }}>
-            <TextInput placeholder="Ask anything about your job…" value={q} onChange={e => setQ(e.target.value)}
+            <TextInput placeholder="Ask Coach about your job…" value={q} onChange={e => setQ(e.target.value)}
               onKeyDown={e => e.key === "Enter" && q && send(q)} />
             <Button variant="primary" icon="send" onClick={() => q && send(q)} disabled={loading || !q} />
           </div>
@@ -2005,10 +2803,11 @@ const MobileSubmit = () => (
           </div>
         </div>
         <div style={{ flex: 1 }} />
-        <button style={{
+        <button disabled aria-label="Continue preview only" style={{
           background: "var(--ink-900)", color: "#fff", border: "none",
           padding: "12px", borderRadius: 10, fontSize: 13, fontWeight: 500,
-        }}>Continue</button>
+          opacity: 0.72, cursor: "not-allowed",
+        }}>Preview only</button>
       </div>
     </div>
   </div>

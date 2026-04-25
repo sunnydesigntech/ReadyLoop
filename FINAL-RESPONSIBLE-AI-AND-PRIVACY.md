@@ -1,5 +1,7 @@
 # Final Responsible AI And Privacy Statement
 
+Date: 2026-04-25
+
 ## AI Role
 
 AI in MakeReady / DT Learning Studio is a bounded learning coach. It helps students understand DT concepts, prepare files, interpret issue codes, retry quick checks, draft support questions, and reflect on improvement.
@@ -19,11 +21,18 @@ Teachers keep instructional and assessment judgement. Technicians keep workshop 
 
 ## Demo Data
 
-The public deployment uses demo/sample data for presentation. No real student information is shown in the public demo. Demo-safe rendering and masking are used where public/admin surfaces could otherwise expose personal data.
+The public deployment uses sample/demo data for presentation. No real student information is shown in the public demo. Demo-safe rendering and masking are used where public/admin surfaces could otherwise expose personal data.
 
 ## Data Scope
 
 The coach uses limited educational context already visible inside the platform, such as current job state, issue codes, concept cards, progress signals, and reflections. The purpose is to explain learning next steps, not to make hidden decisions.
+
+## Public Demo Safeguards
+
+- Public demo mode starts on the Overview page.
+- Admin emails are masked in public/sample views.
+- Demo wording states that sample data is being used.
+- AI answers are scoped to visible demo context and known DT learning concepts.
 
 ## Limitations
 

@@ -95,6 +95,10 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
   const [showDeepStudy, setShowDeepStudy] = React.useState(false);
   const [showCoachPrep, setShowCoachPrep] = React.useState(false);
   const [showSupportRoutes, setShowSupportRoutes] = React.useState(false);
+  const [activeJourneyLane, setActiveJourneyLane] = React.useState(() => (
+    needsFix.length > 0 ? "mistakes" : active.length > 0 ? "check" : "study"
+  ));
+  const [activeProgressPanel, setActiveProgressPanel] = React.useState("focus");
   const startRef = React.useRef(null);
   const studioRef = React.useRef(null);
   const mistakesRef = React.useRef(null);
@@ -160,6 +164,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
     ref.current.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
   const openPathway = React.useCallback((pathwayId, revealExplorer = false) => {
+    setActiveJourneyLane("study");
     if (pathwayId) setSelectedPathwayId(pathwayId);
     setShowDeepStudy(true);
     if (revealExplorer) setShowExplorer(true);
@@ -198,7 +203,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
             "Use the guide when a term or rule feels unclear.",
             "Submit only after the idea makes sense to you.",
           ],
-          actionLabel: spotlightMission ? "Start first mission" : "Open study studio",
+          actionLabel: spotlightMission ? "Start first mission" : "Study one concept",
           onAction: spotlightMission ? () => onOpenAsk(spotlightMission.prompt) : () => openPathway(foundationsPath?.id || camPath?.id),
           tone: "accent",
         }
@@ -220,7 +225,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
                 "Review one common mistake before you submit.",
                 "Open deeper study only if you want more detail.",
               ],
-          actionLabel: active[0] ? "Open current workflow" : "Open study studio",
+          actionLabel: active[0] ? "View current workflow" : "Study one concept",
           onAction: active[0] ? () => onOpenJob(active[0].id) : () => openPathway(foundationsPath?.id || camPath?.id),
           tone: "ink",
         },
@@ -314,6 +319,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
       ].filter(Boolean),
       actionLabel: "Open pre-submit checks",
       onAction: () => {
+        setActiveJourneyLane("check");
         setShowCoachPrep(true);
         requestAnimationFrame(() => scrollToRef(submissionPrepRef));
       },
@@ -336,7 +342,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
             "Turn common mistakes into a reusable self-check routine.",
             "Learn how reflection strengthens the next submission.",
           ],
-      actionLabel: needsFix[0] ? "Open revision clinic" : "Study revision habits",
+      actionLabel: needsFix[0] ? "Start revision clinic" : "Study revision habits",
       onAction: needsFix[0] ? () => onOpenJob(needsFix[0].id) : () => openPathway(revisionPath?.id),
     },
     {
@@ -350,8 +356,10 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
         "Progress is shown as honest evidence bands, not fake percentages.",
         "Open the deeper view only when you want the record behind the summary.",
       ],
-      actionLabel: "Open progress view",
+      actionLabel: "View progress",
       onAction: () => {
+        setActiveJourneyLane("progress");
+        setActiveProgressPanel("focus");
         setShowProgressDetails(true);
         requestAnimationFrame(() => scrollToRef(progressRef));
       },
@@ -411,6 +419,48 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
       ? `Next likely review target: ${recommendedFocus.title}`
       : "The next focus will appear once enough real evidence exists.",
   ].filter(Boolean);
+  const journeyLaneCards = [
+    {
+      key: "study",
+      eyebrow: "Learn now",
+      title: "Open one pathway",
+      body: "See one DT pathway at a time, with chapters and deeper concept notes only when you choose to open them.",
+      meta: activePathway?.title || "Study studio",
+      icon: "book",
+    },
+    {
+      key: "mistakes",
+      eyebrow: needsFix.length > 0 ? "Fix returned work" : "Prevent next mistake",
+      title: needsFix.length > 0 ? "Use the repair gallery" : "Review one common mistake",
+      body: needsFix.length > 0
+        ? "Study one returned-work idea at a time so revision feels like coaching, not punishment."
+        : "Use the mistake gallery as a low-pressure DT lesson before the workshop has to send work back.",
+      meta: needsFix.length > 0 ? `${needsFix.length} open revision loop${needsFix.length === 1 ? "" : "s"}` : `${commonMistakes.length} mistake card${commonMistakes.length === 1 ? "" : "s"}`,
+      icon: "warn",
+    },
+    {
+      key: "check",
+      eyebrow: "Prepare calmly",
+      title: "Run one pre-submit check",
+      body: "Use the coach like a checkpoint: understand what the machine reads, then upload only when the reasoning feels clear.",
+      meta: "Machine-aware self-checks",
+      icon: "check",
+    },
+    {
+      key: "progress",
+      eyebrow: "Look back lightly",
+      title: "See progress as a journey",
+      body: "Start with the short summary, then open the record behind it only if you want more detail.",
+      meta: `${compactDimensions.length} summary card${compactDimensions.length === 1 ? "" : "s"}`,
+      icon: "history",
+    },
+  ];
+  const progressPanelOptions = [
+    { value: "focus", label: "What now", icon: "sparkles" },
+    { value: "map", label: "Map", icon: "book" },
+    { value: "evidence", label: "Evidence", icon: "history" },
+    { value: "history", label: "History", icon: "eye" },
+  ];
   const journeySteps = [
     {
       label: "Understand",
@@ -500,7 +550,7 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
               </Button>
             ) : (
               <Button variant="primary" icon="sparkles" size="lg" onClick={() => onOpenAsk(`Help me choose the next DT fabrication skill to practise for ${year}.`)}>
-                Open learning guide
+                Ask learning guide
               </Button>
             )}
             <Button variant="default" icon="plus" size="lg" onClick={onNewSubmission}>
@@ -508,11 +558,11 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
             </Button>
             {!needsFix[0] && sampleJourneyJobs[0] && isDemoStudent && (
               <Button variant="ghost" icon="eye" size="lg" onClick={() => onOpenJob(sampleJourneyJobs[0].id)}>
-                Open sample learning walkthrough
+                View sample learning walkthrough
               </Button>
             )}
               <Button variant="ghost" icon="book" size="lg" onClick={() => openPathway(foundationsPath?.id || camPath?.id)}>
-                Open study studio
+                Study one concept
               </Button>
             {needsFix[0] && (
               <Button variant="ghost" icon="sparkles" size="lg" onClick={() => onOpenAsk(`Help me understand the feedback on ${needsFix[0].title}.`)}>
@@ -614,9 +664,40 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
         )}
       </div>
 
-      <div ref={studioRef} style={{ marginBottom: 30 }}>
+      <div style={{ marginBottom: 24 }}>
         <SectionLead
           step="3"
+          title="Guided journey"
+          intro="Open only one lane at a time. The rest stays quiet until you want a deeper study, checking, or progress record."
+        />
+        <div className="dt-learning-progress-grid" style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+          gap: 14,
+        }}>
+          {journeyLaneCards.map(card => (
+            <JourneyLaneCard
+              key={card.key}
+              card={card}
+              active={activeJourneyLane === card.key}
+              onClick={() => {
+                setActiveJourneyLane(card.key);
+                requestAnimationFrame(() => scrollToRef({
+                  study: studioRef,
+                  mistakes: mistakesRef,
+                  check: submissionPrepRef,
+                  progress: progressRef,
+                }[card.key]));
+              }}
+            />
+          ))}
+        </div>
+      </div>
+
+      {activeJourneyLane === "study" && (
+      <div ref={studioRef} style={{ marginBottom: 30 }}>
+        <SectionLead
+          step="3A"
           title="Study studio"
           intro="Study one pathway at a time. Each pathway is organised as short DT chapters so you can learn the idea, why it matters, and how to check it yourself."
           action={(
@@ -803,9 +884,12 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
         )}
       </div>
 
+      )}
+
+      {activeJourneyLane === "mistakes" && (
       <div ref={mistakesRef} style={{ marginBottom: 30 }}>
         <SectionLead
-          step="4"
+          step="3B"
           title="Common mistakes gallery"
           intro="Use these as mini DT lessons. Each one shows what students often do, why it fails, which concept sits behind it, and how to catch it earlier next time."
           action={commonMistakes.length > visibleMistakes.length ? (
@@ -842,9 +926,12 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
         )}
       </div>
 
+      )}
+
+      {activeJourneyLane === "check" && (
       <div ref={submissionPrepRef} style={{ marginBottom: 30 }}>
         <SectionLead
-          step="5"
+          step="3C"
           title="Check before submission"
           intro="Submission is a checkpoint after learning, not the start of the learning journey. Open one self-check first, then upload when the reasoning makes sense to you."
           action={(
@@ -881,13 +968,23 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
         </Card>
       </div>
 
+      )}
+
+      {activeJourneyLane === "progress" && (
       <div ref={progressRef}>
       <SectionLead
-        step="6"
+        step="3D"
         title="My learning progress"
         intro="Start with the summary. Open the deeper evidence view only when you want to inspect the record behind the progress labels."
         action={(
-          <Button size="sm" variant="ghost" onClick={() => setShowProgressDetails(!showProgressDetails)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setShowProgressDetails(!showProgressDetails);
+              if (!showProgressDetails) setActiveProgressPanel("focus");
+            }}
+          >
             {showProgressDetails ? "Hide detailed progress" : "Open detailed progress"}
           </Button>
         )}
@@ -913,6 +1010,16 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
 
       {showProgressDetails && (
         <>
+          <div style={{ marginBottom: 18 }}>
+            <Segmented
+              value={activeProgressPanel}
+              onChange={setActiveProgressPanel}
+              size="sm"
+              options={progressPanelOptions}
+            />
+          </div>
+
+          {activeProgressPanel === "focus" && (
           <div className="dt-student-guide-grid" style={{
             display: "grid",
             gridTemplateColumns: "1.05fr 0.95fr",
@@ -951,7 +1058,9 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
                 : onOpenAsk(`Give me one good DT starting point for ${year}.`)}
             />
           </div>
+          )}
 
+          {activeProgressPanel === "map" && (
           <div style={{ marginBottom: 28 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
               <div className="small-caps">Mastery map</div>
@@ -976,137 +1085,159 @@ const StudentHome = ({ jobs, actor, onOpenJob, onNewSubmission, onOpenAsk, year 
               ))}
             </div>
           </div>
-
-          {evidenceLedger.length > 0 && (
-            <div style={{ marginBottom: 28 }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
-                <div className="small-caps">Evidence ledger</div>
-                <Button size="sm" variant="ghost" onClick={() => setShowEvidenceLedger(!showEvidenceLedger)}>
-                  {showEvidenceLedger ? "Hide ledger" : "Show ledger"}
-                </Button>
-              </div>
-              {showEvidenceLedger && (
-                <div className="dt-learning-progress-grid" style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                  gap: 14,
-                }}>
-                  {evidenceLedger.map(entry => (
-                    <EvidenceLedgerCard key={entry.label} entry={entry} />
-                  ))}
-                </div>
-              )}
-            </div>
           )}
 
-          {latestReflection && (
-            <div style={{ marginBottom: 28 }}>
-              <div className="small-caps" style={{ marginBottom: 10 }}>Latest saved reflection</div>
-              <ReflectionSummaryCard
-                reflection={latestReflection}
-                reflectionEvidence={latestReflectionEvidence}
-                onOpenJob={() => onOpenJob(latestReflection.jobId)}
-                onAsk={() => onOpenAsk(`Help me turn this reflection into a stronger DT self-check: ${latestReflection.nextTimeCheck}`)}
-              />
-            </div>
-          )}
-
-          {isDemoStudent && sampleJourneyJobs.length > 0 && (
-            <div style={{ marginBottom: 28 }}>
-              <div className="small-caps" style={{ marginBottom: 12 }}>Demo learning journey</div>
-              <div className="dt-student-story-grid" style={{
-                display: "grid",
-                gridTemplateColumns: `repeat(${Math.min(sampleJourneyJobs.length, 4)}, 1fr)`,
-                gap: 14,
-              }}>
-                {sampleJourneyJobs.map(job => (
-                  <StoryCard key={job.id} job={job} onOpenJob={onOpenJob} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {myJobs.length === 0 ? (
-            <Card padding={22} style={{ marginBottom: 28 }}>
-              <div className="small-caps" style={{ marginBottom: 8 }}>How a submission becomes learning</div>
-              <BulletList
-                items={[
-                  "A technician reviews the file against workshop constraints.",
-                  "If something is unclear, the job comes back with structured issue coaching.",
-                  "Once approved, the job becomes real production evidence instead of only a digital file.",
-                ]}
-              />
-              <div className="dt-student-story-grid" style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(4, 1fr)",
-                gap: 14,
-                marginTop: 16,
-              }}>
-                <OutcomeCard title="Submitted" body="Your file enters review with enough information for someone else to understand and make it." state="submitted" />
-                <OutcomeCard title="Needs fix" body="You get structured issue codes and plain-language coaching on what concept to strengthen next." state="needs_fix" />
-                <OutcomeCard title="In queue" body="Once approved, the file proves it is fabrication-ready and joins the real workshop production line." state="in_queue" />
-                <OutcomeCard title="Completed" body="The finished piece is evidence of what you now understand about process, scale, and readiness." state="completed" />
-              </div>
-            </Card>
-          ) : (
-            <div className="dt-student-main-grid" style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 24, marginBottom: 28 }}>
-              <div>
-                <div className="small-caps" style={{ marginBottom: 12 }}>Current workflow</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {active.map(j => (
-                    <JobRow key={j.id} job={j} onClick={() => onOpenJob(j.id)} showQueue />
-                  ))}
-                  {active.length === 0 && (
-                    <div style={{ color: "var(--ink-400)", fontSize: 13, padding: "24px 0" }}>
-                      {(typeof t === "function" ? t("empty.no_jobs") : "Nothing in flight.")}
+          {activeProgressPanel === "evidence" && (
+            <>
+              {evidenceLedger.length > 0 && (
+                <div style={{ marginBottom: 28 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
+                    <div className="small-caps">Evidence ledger</div>
+                    <Button size="sm" variant="ghost" onClick={() => setShowEvidenceLedger(!showEvidenceLedger)}>
+                      {showEvidenceLedger ? "Hide ledger" : "Show ledger"}
+                    </Button>
+                  </div>
+                  {showEvidenceLedger && (
+                    <div className="dt-learning-progress-grid" style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                      gap: 14,
+                    }}>
+                      {evidenceLedger.map(entry => (
+                        <EvidenceLedgerCard key={entry.label} entry={entry} />
+                      ))}
                     </div>
                   )}
                 </div>
-              </div>
-              <div>
-                <div className="small-caps" style={{ marginBottom: 12 }}>Evidence of learning</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {done.map(j => (
-                    <JobRow key={j.id} job={j} onClick={() => onOpenJob(j.id)} dim />
-                  ))}
-                </div>
+              )}
 
-                {(() => {
-                  const freq = {};
-                  myJobs.forEach(j => {
-                    (j.issues || []).forEach(code => {
-                      const c = (code?.code || code || "").toString().trim();
-                      if (c) freq[c] = (freq[c] || 0) + 1;
-                    });
-                  });
-                  const top = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
-                  if (!top || top[1] < 2) return null;
-                  const [code, count] = top;
-                  const info = ISSUE_CODES[code];
-                  if (!info) return null;
-                  return (
-                    <div style={{ marginTop: 20 }}>
-                      <AIExplainer label={`pattern in your ${myJobs.length} submission${myJobs.length !== 1 ? "s" : ""}`}>
-                        <BulletList
-                          items={[
-                            `${info.title} has come up ${count} time${count !== 1 ? "s" : ""} in your submissions.`,
-                            info.short,
-                            "Use the guide to understand the concept before it appears again in a review.",
-                          ]}
-                        />
-                        <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
-                          <Button size="sm" variant="ghost" onClick={() => onOpenAsk(`Help me understand ${info.learnLink || info.title}.`)}>Ask about this concept</Button>
+              {latestReflection && (
+                <div style={{ marginBottom: 28 }}>
+                  <div className="small-caps" style={{ marginBottom: 10 }}>Latest saved reflection</div>
+                  <ReflectionSummaryCard
+                    reflection={latestReflection}
+                    reflectionEvidence={latestReflectionEvidence}
+                    onOpenJob={() => onOpenJob(latestReflection.jobId)}
+                    onAsk={() => onOpenAsk(`Help me turn this reflection into a stronger DT self-check: ${latestReflection.nextTimeCheck}`)}
+                  />
+                </div>
+              )}
+
+              {!evidenceLedger.length && !latestReflection && (
+                <Card padding={18} style={{ marginBottom: 28 }}>
+                  <div className="small-caps" style={{ marginBottom: 8 }}>Evidence builds later</div>
+                  <BulletList
+                    items={[
+                      "Evidence appears after real submissions, revision loops, and reflections exist.",
+                      "For now, stay with one study pathway and one pre-submit check.",
+                    ]}
+                  />
+                </Card>
+              )}
+            </>
+          )}
+
+          {activeProgressPanel === "history" && (
+            <>
+              {isDemoStudent && sampleJourneyJobs.length > 0 && (
+                <div style={{ marginBottom: 28 }}>
+                  <div className="small-caps" style={{ marginBottom: 12 }}>Demo learning journey</div>
+                  <div className="dt-student-story-grid" style={{
+                    display: "grid",
+                    gridTemplateColumns: `repeat(${Math.min(sampleJourneyJobs.length, 4)}, 1fr)`,
+                    gap: 14,
+                  }}>
+                    {sampleJourneyJobs.map(job => (
+                      <StoryCard key={job.id} job={job} onOpenJob={onOpenJob} />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {myJobs.length === 0 ? (
+                <Card padding={22} style={{ marginBottom: 28 }}>
+                  <div className="small-caps" style={{ marginBottom: 8 }}>How a submission becomes learning</div>
+                  <BulletList
+                    items={[
+                      "A technician reviews the file against workshop constraints.",
+                      "If something is unclear, the job comes back with structured issue coaching.",
+                      "Once approved, the job becomes real production evidence instead of only a digital file.",
+                    ]}
+                  />
+                  <div className="dt-student-story-grid" style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(4, 1fr)",
+                    gap: 14,
+                    marginTop: 16,
+                  }}>
+                    <OutcomeCard title="Submitted" body="Your file enters review with enough information for someone else to understand and make it." state="submitted" />
+                    <OutcomeCard title="Needs fix" body="You get structured issue codes and plain-language coaching on what concept to strengthen next." state="needs_fix" />
+                    <OutcomeCard title="In queue" body="Once approved, the file proves it is fabrication-ready and joins the real workshop production line." state="in_queue" />
+                    <OutcomeCard title="Completed" body="The finished piece is evidence of what you now understand about process, scale, and readiness." state="completed" />
+                  </div>
+                </Card>
+              ) : (
+                <div className="dt-student-main-grid" style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 24, marginBottom: 28 }}>
+                  <div>
+                    <div className="small-caps" style={{ marginBottom: 12 }}>Current workflow</div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                      {active.map(j => (
+                        <JobRow key={j.id} job={j} onClick={() => onOpenJob(j.id)} showQueue />
+                      ))}
+                      {active.length === 0 && (
+                        <div style={{ color: "var(--ink-400)", fontSize: 13, padding: "24px 0" }}>
+                          {(typeof t === "function" ? t("empty.no_jobs") : "Nothing in flight.")}
                         </div>
-                      </AIExplainer>
+                      )}
                     </div>
-                  );
-                })()}
-              </div>
-            </div>
+                  </div>
+                  <div>
+                    <div className="small-caps" style={{ marginBottom: 12 }}>Evidence of learning</div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                      {done.map(j => (
+                        <JobRow key={j.id} job={j} onClick={() => onOpenJob(j.id)} dim />
+                      ))}
+                    </div>
+
+                    {(() => {
+                      const freq = {};
+                      myJobs.forEach(j => {
+                        (j.issues || []).forEach(code => {
+                          const c = (code?.code || code || "").toString().trim();
+                          if (c) freq[c] = (freq[c] || 0) + 1;
+                        });
+                      });
+                      const top = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
+                      if (!top || top[1] < 2) return null;
+                      const [code, count] = top;
+                      const info = ISSUE_CODES[code];
+                      if (!info) return null;
+                      return (
+                        <div style={{ marginTop: 20 }}>
+                          <AIExplainer label={`pattern in your ${myJobs.length} submission${myJobs.length !== 1 ? "s" : ""}`}>
+                            <BulletList
+                              items={[
+                                `${info.title} has come up ${count} time${count !== 1 ? "s" : ""} in your submissions.`,
+                                info.short,
+                                "Use the guide to understand the concept before it appears again in a review.",
+                              ]}
+                            />
+                            <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
+                              <Button size="sm" variant="ghost" onClick={() => onOpenAsk(`Help me understand ${info.learnLink || info.title}.`)}>Ask about this concept</Button>
+                            </div>
+                          </AIExplainer>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </>
       )}
       </div>
+      )}
     </div>
   );
 };
@@ -1322,6 +1453,39 @@ const SectionLead = ({ step, title, intro, action }) => (
     </div>
     {action}
   </div>
+);
+
+const JourneyLaneCard = ({ card, active, onClick }) => (
+  <Card
+    padding={16}
+    interactive
+    onClick={onClick}
+    style={{
+      border: active ? "1px solid var(--ink-900)" : "var(--border)",
+      background: active ? "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" : "var(--ink-0)",
+    }}
+  >
+    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
+      <div>
+        <div className="small-caps" style={{ marginBottom: 6, color: active ? "var(--accent-ink)" : "var(--ink-500)" }}>{card.eyebrow}</div>
+        <div style={{ fontSize: 15.5, fontWeight: 600, lineHeight: 1.35 }}>{card.title}</div>
+      </div>
+      <div style={{
+        width: 34,
+        height: 34,
+        borderRadius: 12,
+        background: active ? "var(--ink-900)" : "var(--ink-100)",
+        color: active ? "#fff" : "var(--ink-700)",
+        display: "grid",
+        placeItems: "center",
+        flexShrink: 0,
+      }}>
+        <Icon name={card.icon || "book"} size={16} />
+      </div>
+    </div>
+    <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 10 }}>{card.body}</div>
+    <div className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)" }}>{card.meta}</div>
+  </Card>
 );
 
 const BulletList = ({ items, color = "var(--ink-700)", fontSize = 13.5 }) => (

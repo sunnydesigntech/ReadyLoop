@@ -95,6 +95,7 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
   const [reflectionSaving, setReflectionSaving] = React.useState(false);
   const [reflectionMessage, setReflectionMessage] = React.useState("");
   const [showReflection, setShowReflection] = React.useState(hasReflectionContent(reflectionTemplate));
+  const [repairStage, setRepairStage] = React.useState("understand");
 
   React.useEffect(() => {
     setReflection(reflectionTemplate);
@@ -163,6 +164,18 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
       tone: "ink",
     },
   ];
+  const repairStageOptions = [
+    { value: "understand", label: "Understand", icon: "book" },
+    { value: "fix", label: "Fix", icon: "check" },
+    { value: "reflect", label: "Reflect", icon: "message" },
+    { value: "resubmit", label: "Upload", icon: "upload" },
+  ];
+
+  React.useEffect(() => {
+    if (pct === 100) {
+      setRepairStage(reflectionHasContent ? "resubmit" : "reflect");
+    }
+  }, [pct, reflectionHasContent]);
 
   const handleSaveReflection = () => {
     if (!onSaveReflection || !reflectionHasContent) return;
@@ -277,157 +290,93 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
         </div>
       </div>
 
-      <div style={{ marginBottom: 22 }}>
-        <div className="small-caps" style={{ marginBottom: 10 }}>What to fix first</div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {issues.map((issue, idx) => (
-            <button
-              key={issue.code}
-              onClick={() => setOpenIssue(issue.code)}
-              style={{
-                padding: "8px 10px",
-                borderRadius: 999,
-                border: openIssue === issue.code ? "1px solid var(--s-needs-fix)" : "1px solid var(--ink-150)",
-                background: openIssue === issue.code ? "var(--s-needs-fix-bg)" : "var(--ink-0)",
-                color: openIssue === issue.code ? "var(--s-needs-fix)" : "var(--ink-700)",
-                fontSize: 11.5,
-                fontFamily: "var(--font-mono)",
-                cursor: "pointer",
-              }}
-            >
-              {idx + 1}. {issue.title}
-            </button>
-          ))}
+      <Card padding={16} style={{ marginBottom: 22, background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
+        <div className="small-caps" style={{ marginBottom: 8 }}>Repair mode</div>
+        <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 12 }}>
+          Stay with one stage at a time. You do not need the whole revision page open in your head at once.
         </div>
-      </div>
+        <Segmented value={repairStage} onChange={setRepairStage} size="sm" options={repairStageOptions} />
+      </Card>
 
-      {activeIssueInfo && (
-        <Card padding={16} style={{ marginBottom: 18, background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
-          <div className="small-caps" style={{ marginBottom: 8 }}>How the technician marked this</div>
-          <div className="dt-learning-progress-grid" style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-            gap: 12,
-          }}>
-            <IssueMetaTile
-              label="Preview marker"
-              value={activeIssuePin ? `Look for badge ${activeIssuePin.label} on the preview below.` : "This issue is explained in the card below."}
-            />
-            <IssueMetaTile
-              label="Fix first"
-              value={activeIssueInfo.title}
-            />
-            <IssueMetaTile
-              label="Why it matters"
-              value={activeIssueInfo.conceptTitle || activeIssueInfo.learnLink || activeIssueInfo.familyTitle || "Workshop practice"}
-            />
+
+      {(repairStage === "understand" || repairStage === "fix") && (
+        <>
+          <div style={{ marginBottom: 22 }}>
+            <div className="small-caps" style={{ marginBottom: 10 }}>What to fix first</div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {issues.map((issue, idx) => (
+                <button
+                  key={issue.code}
+                  onClick={() => setOpenIssue(issue.code)}
+                  style={{
+                    padding: "8px 10px",
+                    borderRadius: 999,
+                    border: openIssue === issue.code ? "1px solid var(--s-needs-fix)" : "1px solid var(--ink-150)",
+                    background: openIssue === issue.code ? "var(--s-needs-fix-bg)" : "var(--ink-0)",
+                    color: openIssue === issue.code ? "var(--s-needs-fix)" : "var(--ink-700)",
+                    fontSize: 11.5,
+                    fontFamily: "var(--font-mono)",
+                    cursor: "pointer",
+                  }}
+                >
+                  {idx + 1}. {issue.title}
+                </button>
+              ))}
+            </div>
           </div>
-        </Card>
-      )}
 
-      <div style={{ marginBottom: 24 }}>
-        <div className="small-caps" style={{ marginBottom: 10 }}>How to fix it</div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {issues.length === 0 && (
-            <div style={{ fontSize: 13.5, color: "var(--ink-500)", padding: "10px 0" }}>
-              No issue details recorded — check with your reviewer.
-            </div>
-          )}
-          {issues.map((iss, idx) => (
-            <IssueCard key={iss.code} issue={iss} idx={idx + 1}
-              open={openIssue === iss.code}
-              onToggle={() => setOpenIssue(openIssue === iss.code ? null : iss.code)}
-              checked={checked} setChecked={setChecked}
-              reviewerNote={idx === 0 ? job.note : null}
-              reviewerName={job.reviewer}
-              jobTitle={job.title}
-              pinLabel={issuePinMap[iss.code]?.label || null}
-              clinicEmail={clinicEmail}
-              clinicSubject={clinicSubject}
-              clinicBody={clinicBody}
-              onOpenAsk={onOpenAsk}
-            />
-          ))}
-        </div>
-      </div>
-
-      <details style={{
-        marginBottom: 24,
-        border: "1px solid var(--ink-150)",
-        borderRadius: "var(--radius-lg)",
-        background: "var(--ink-0)",
-        overflow: "hidden",
-      }}>
-        <summary style={{
-          cursor: "pointer",
-          padding: "14px 18px",
-          fontSize: 13.5,
-          fontWeight: 600,
-          color: "var(--ink-800)",
-          background: "var(--ink-50)",
-        }}>
-          See your submitted file and revision timeline
-        </summary>
-        <div style={{ padding: 18 }}>
-          <div className="small-caps" style={{ marginBottom: 10 }}>Your submitted file</div>
-          <Card padding={0} style={{ overflow: "hidden" }}>
-            <FilePreviewCanvas issues={issues} issuePins={job.issuePins} openIssue={openIssue} onPickIssue={setOpenIssue} job={job} />
-            <div style={{ padding: "10px 14px", borderTop: "var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-              <div className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>
-                {job.file_name || job.title || "Submitted file"}
-                {job.file_size_kb ? ` · ${job.file_size_kb} KB` : ""}
-                {job.dimensions ? ` · ${job.dimensions}` : ""}
-              </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                icon="ext"
-                onClick={() => {
-                  if (job.file_url) window.open(job.file_url, "_blank");
-                  else openSubmissionReference_(job, "file");
-                }}
-                disabled={!job.file_url && !job.file_drive_id}
-              >
-                {job.file_url ? "Open file" : "Open file reference"}
-              </Button>
-            </div>
-          </Card>
-
-          <div style={{ marginTop: 18 }}>
-            <div className="small-caps" style={{ marginBottom: 10, display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <span>Revision timeline</span>
-              <span style={{ textTransform: "none", letterSpacing: 0, color: "var(--ink-400)", fontSize: 10 }}>
-                this submission only
-              </span>
-            </div>
-            <Card padding={16}>
-              {job.submitted && (
-                <TimelineEntry author="You" when={job.submitted} label="Submitted" dotState="submitted" />
-              )}
-              {job.reviewer && (
-                <TimelineEntry author={job.reviewer} when={job.updated_at || job.submitted || ""}
-                  label="Marked Needs fix" dotState="needs-fix"
-                  body={job.note || "See the coaching cards below."} />
-              )}
-              <TimelineEntry author="AI helper" ai when={job.updated_at || job.submitted || ""}
-                label="Plain-language guidance drafted"
-                body="Issue codes translated into student-facing explanations. Technician reviewed before sending."
-                last={!reflectionHasContent} />
-              {reflectionHasContent && (
-                <TimelineEntry
-                  author="You"
-                  when={reflection.updated_at || job.updated_at || job.submitted || ""}
-                  label="Saved revision reflection"
-                  dotState="approved"
-                  body={reflection.conceptLearned || reflection.whatChanged || "Reflection note saved for this revision."}
-                  last
+          {activeIssueInfo && (
+            <Card padding={16} style={{ marginBottom: 18, background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
+              <div className="small-caps" style={{ marginBottom: 8 }}>How the technician marked this</div>
+              <div className="dt-learning-progress-grid" style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: 12,
+              }}>
+                <IssueMetaTile
+                  label="Preview marker"
+                  value={activeIssuePin ? `Look for badge ${activeIssuePin.label} on the preview below.` : "This issue is explained in the card below."}
                 />
-              )}
+                <IssueMetaTile
+                  label="Fix first"
+                  value={activeIssueInfo.title}
+                />
+                <IssueMetaTile
+                  label="Why it matters"
+                  value={activeIssueInfo.conceptTitle || activeIssueInfo.learnLink || activeIssueInfo.familyTitle || "Workshop practice"}
+                />
+              </div>
             </Card>
-          </div>
-        </div>
-      </details>
+          )}
 
+          <div style={{ marginBottom: 24 }}>
+            <div className="small-caps" style={{ marginBottom: 10 }}>How to fix it</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {issues.length === 0 && (
+                <div style={{ fontSize: 13.5, color: "var(--ink-500)", padding: "10px 0" }}>
+                  No issue details recorded — check with your reviewer.
+                </div>
+              )}
+              {issues.map((iss, idx) => (
+                <IssueCard key={iss.code} issue={iss} idx={idx + 1}
+                  open={openIssue === iss.code}
+                  onToggle={() => setOpenIssue(openIssue === iss.code ? null : iss.code)}
+                  checked={checked} setChecked={setChecked}
+                  reviewerNote={idx === 0 ? job.note : null}
+                  reviewerName={job.reviewer}
+                  jobTitle={job.title}
+                  pinLabel={issuePinMap[iss.code]?.label || null}
+                  clinicEmail={clinicEmail}
+                  clinicSubject={clinicSubject}
+                  clinicBody={clinicBody}
+                  onOpenAsk={onOpenAsk}
+                />
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+      {repairStage === "reflect" && (
       <div style={{ marginBottom: 24 }}>
         <div className="small-caps" style={{ marginBottom: 10 }}>What you learned</div>
         <Card padding={18} style={{ background: "linear-gradient(135deg, rgba(245,247,250,0.96), rgba(255,255,255,1))" }}>
@@ -493,7 +442,9 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
         </Card>
       </div>
 
-      {job.teacher_follow_up && (
+      )}
+
+      {repairStage === "understand" && job.teacher_follow_up && (
         <details style={{
           marginBottom: 24,
           border: "1px solid var(--ink-150)",
@@ -523,6 +474,7 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
         </details>
       )}
 
+      {repairStage === "resubmit" && (
       <div style={{
         padding: 18,
         border: "2px dashed var(--ink-200)",
@@ -544,6 +496,7 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
           Upload revised version
         </Button>
       </div>
+      )}
     </div>
   );
 };

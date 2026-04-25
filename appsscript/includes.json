@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-04-22T01:01:43.339Z",
+  "generatedAt": "2026-04-25T07:39:48.705Z",
   "scripts": [
     "icon_jsx",
     "data_jsx",
@@ -10,7 +10,9 @@
     "ai_jsx",
     "primitives_jsx",
     "appbar_jsx",
+    "student_assets_jsx",
     "studenthome_jsx",
+    "studentstudio_jsx",
     "submissionform_jsx",
     "needsfixview_jsx",
     "roleviews_jsx",
