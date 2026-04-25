@@ -1,4 +1,6 @@
 {
+  "name": "readyloop",
+  "private": true,
   "scripts": {
     "test": "node tests/run.mjs",
     "sync": "node scripts/sync-to-appsscript.mjs",
