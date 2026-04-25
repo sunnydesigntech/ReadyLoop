@@ -1,314 +1,397 @@
-# VSA DT Fabrication Dashboard v2
+<div align="center">
 
-A GenAI-supported guidance and feedback environment for design-to-fabrication learning — Victoria Shanghai Academy, Design & Technology department. AIREA 2026 Stream 1 submission.
+# ReadyLoop
 
-## Entry points
+## AI-Supported DT Learning Before Fabrication
 
-| File | Purpose |
+### 準備好，先好交
+
+**Learn · Check · Submit · Revise · Reflect**
+
+[![AIREA 2026](https://img.shields.io/badge/AIREA_2026-Stream_1-7C5CFF?style=for-the-badge)](#competition-framing)
+[![IB Design Technology](https://img.shields.io/badge/IB_Design_Technology-Fabrication_Learning-00A0C6?style=for-the-badge)](#why-this-matters)
+[![Responsible AI](https://img.shields.io/badge/Responsible_AI-Human_Led-2EAD7A?style=for-the-badge)](#responsible-ai-boundaries)
+[![Google Apps Script](https://img.shields.io/badge/Google_Apps_Script-Deployed-F4B400?style=for-the-badge)](#system-architecture)
+
+**Public demo:**
+https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec
+
+</div>
+
+---
+
+## Project In One Sentence
+
+**ReadyLoop is the GitHub home for MakeReady: Learn Before You Submit, a GenAI-supported IB Design Technology learning layer inside DT Learning Studio that helps students understand fabrication concepts before they submit laser cutting or 3D printing work.**
+
+It turns a normal school fabrication request into a guided learning loop:
+
+```mermaid
+flowchart LR
+  A["Learn<br/>DT concept cards"] --> B["Check<br/>pre-submit issues"]
+  B --> C["Submit<br/>guided upload"]
+  C --> D["Revise<br/>issue codes and coaching"]
+  D --> E["Reflect<br/>next check for future work"]
+  E --> A
+```
+
+---
+
+## Competition Framing
+
+| Item | Detail |
 | --- | --- |
-| `Dashboard.html` | Live prototype — role switcher: student / teacher / technician / admin / demo |
-| `Design Notes.html` | Design-canvas: thesis, information architecture, state machine, AI integration map |
-| `appsscript/` | Apps Script project for production deployment (Google Sheets + Drive + Mail backend) |
+| Project title | **MakeReady: Learn Before You Submit** |
+| Repository / system name | **ReadyLoop** |
+| Platform name | **DT Learning Studio** |
+| Competition | **AIREA 2026** |
+| Stream | **Stream 1: Use of GenAI Tools** |
+| School context | **Victoria Shanghai Academy, IB Design Technology** |
+| Existing dashboard origin | https://bit.ly/dtjobs |
+| Live demo data | **Sample/demo data only** |
 
-## Competition submission: MakeReady
+ReadyLoop is not mainly a chatbot. It is a practical GenAI learning layer embedded into an existing Design Technology fabrication workflow.
 
-- Entry title: **MakeReady: Learn Before You Submit**
-- Platform name: **DT Learning Studio**
-- Stream: **AIREA 2026 · Stream 1 · Use of GenAI Tools**
-- Public demo: https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec
-- Final checklist: `MAKE_READY_FINAL_SUBMISSION_CHECKLIST.md`
-- Submission form copy: `SUBMISSION-FORM-ANSWERS-MAKEREADY.md`
-- Pitch script: `PITCH-SCRIPT-3-MINUTES.md`
-- Slide outline: `SLIDE-DECK-OUTLINE-15-SLIDES.md`
-- Demo click path: `FINAL-DEMO-CLICK-PATH.md`
-- Responsible AI and privacy: `FINAL-RESPONSIBLE-AI-AND-PRIVACY.md`
+---
 
-## Quick start
+## Why This Matters
 
+Students often submit fabrication files that look correct on screen but are not machine-ready.
+
+Common problems include:
+
+| Fabrication area | What students often miss |
+| --- | --- |
+| Laser cutting | open paths, wrong line colour, duplicate lines, unconverted text, raster images instead of vector paths |
+| 3D printing | non-manifold STL geometry, wrong scale, thin walls, poor orientation, missing supports |
+| Material logic | kerf, tolerance, material thickness, tab-and-slot fit |
+| Design communication | CAD vs CAM, orthographic views, isometric views, dimensions, technical communication |
+
+In the original workflow, students might only learn these issues after a teacher or technician returns the job. ReadyLoop moves the learning moment earlier, while still keeping human review central.
+
+---
+
+## Real Workflow Origin
+
+The original DT fabrication dashboard was built quickly using **Google Apps Script + Google Workspace**:
+
+| Tool | Role in the system |
+| --- | --- |
+| Google Apps Script | web app, routing, server logic, deployment |
+| Google Sheets | job data, audit records, users, workflow state |
+| Google Drive | student file references and upload storage |
+| Gmail | workflow notifications |
+
+Within two months, the original dashboard supported **nearly 500 laser cutting and 3D printing submissions**.
+
+ReadyLoop extends that working operational base into a learning-first system.
+
+---
+
+## How The Whole System Works
+
+### 1. Learn
+
+Students start with short IB DT concept cards instead of a long instruction document.
+
+Examples:
+
+| Concept | Student-friendly purpose |
+| --- | --- |
+| CAD vs CAM | understand the difference between design and machine preparation |
+| Vector vs raster | know why laser cutters need editable paths |
+| Kerf and tolerance | predict whether parts will actually fit |
+| STL and manifold geometry | understand what makes a 3D model printable |
+| Orthographic vs isometric | communicate shape and dimensions clearly |
+
+### 2. Check
+
+The Pre-Submit Check helps students catch likely fabrication issues before uploading.
+
+It shows:
+
+| Check area | Example guidance |
+| --- | --- |
+| Laser cut vectors | check closed paths, line colour, line weight, duplicate lines, text outlines |
+| 3D print readiness | check STL/3MF, scale, wall thickness, manifold geometry, supports, orientation |
+| Material fit | check real material thickness, kerf allowance, slot width, tab size |
+
+### 3. Submit
+
+Students use a guided upload flow rather than a plain form.
+
+The form asks for:
+
+| Field | Why it matters |
+| --- | --- |
+| machine | laser cutting and 3D printing have different rules |
+| material | thickness, fit, heat, and production time depend on material |
+| brief | helps reviewers understand design intent |
+| file reference | connects learning to real fabrication work |
+
+### 4. Revise
+
+If work is returned, the Revision Clinic turns issue codes into learning.
+
+Example:
+
+| Issue code | Learning link |
+| --- | --- |
+| `LC_OPEN_PATHS` | closed vector paths |
+| `LC_TEXT_NOT_CONVERTED` | text to outlines/curves |
+| `LC_LINE_COLOUR_MISMATCH` | machine-readable line colour |
+| `P3_NON_MANIFOLD` | watertight 3D geometry |
+| `P3_SUPPORT_ORIENTATION` | overhangs, supports, and print orientation |
+
+### 5. Reflect
+
+Students write a short next-step reflection so the learning transfers to the next fabrication task.
+
+The aim is not just to fix one file. The aim is to improve DT judgement.
+
+---
+
+## Role Views
+
+ReadyLoop is designed as a full school workflow, not a single student page.
+
+| Role | What the role sees | What the role can do |
+| --- | --- | --- |
+| Student | learning studio, pre-submit check, guided upload, revision clinic, concepts, progress, reflection, help | learn concepts, check work, ask coach, submit, revise, reflect |
+| Teacher | class pulse, Teaching Studio planner, submission signals, reteach library, reflection evidence | identify misconceptions, plan mini-lessons, nudge students, use feedback as teaching evidence |
+| Technician | workshop queue, job detail, issue picker, human review actions | approve, queue, send back, reject, attach issue codes, write student-friendly feedback |
+| Admin | system safeguards, ops/storage, users/roles, machines, audit log, AI safeguards | monitor demo safety, role access, audit evidence, privacy wording, system readiness |
+| Visitor / judge | Overview landing page | understand the project story, AI boundary, live demo pathways, and school workflow |
+
+---
+
+## AI Coach
+
+The Ask Coach panel is a bounded learning guide, not an autonomous assessor.
+
+It can answer:
+
+| Category | Example question |
+| --- | --- |
+| DT foundations | "Teach me the DT foundations I should know before a fabrication submission." |
+| Laser cutting | "Why do red lines matter?" |
+| 3D printing | "What does manifold mean?" |
+| CAD/CAM | "What is the difference between CAD and CAM?" |
+| Revision | "Why was my file returned?" |
+| Reflection | "How do I turn this feedback into a next step?" |
+| Teacher support | "Draft a 5-minute mini-lesson for CAM foundations." |
+| Technician support | "Draft student-friendly feedback for open paths." |
+| Admin/judge | "Does AI grade students?" |
+
+The AI answers are supported by structured curriculum-linked content and deterministic fallback guards in both the frontend and Apps Script backend.
+
+---
+
+## Responsible AI Boundaries
+
+ReadyLoop uses AI to support learning, explanation, retry, and reflection.
+
+It does **not**:
+
+| AI must not do | Human responsible party |
+| --- | --- |
+| grade students | teachers |
+| approve fabrication jobs | technicians |
+| reject student files | technicians |
+| schedule machine production | technicians / workshop process |
+| fabricate work | humans and machines under supervision |
+| replace teachers or technicians | school staff |
+| expose real student information in public demo | admin governance |
+
+The public demo uses sample/demo data only.
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart TB
+  subgraph Client["Client UI"]
+    O["Overview"]
+    S["Student Studio"]
+    T["Teacher Studio"]
+    W["Technician Queue"]
+    A["Admin Safeguards"]
+    C["Ask Coach"]
+  end
+
+  subgraph AppsScript["Google Apps Script Backend"]
+    Code["Code.gs router"]
+    Jobs["Jobs.gs workflow"]
+    Auth["Auth.gs role boundary"]
+    Audit["Audit.gs audit log"]
+    AI["AI.gs deterministic AI guard"]
+    Mail["Mail.gs notifications"]
+  end
+
+  subgraph Workspace["Google Workspace"]
+    Sheets["Google Sheets<br/>Jobs, Users, Audit"]
+    Drive["Google Drive<br/>file references"]
+    Gmail["Gmail<br/>notifications"]
+  end
+
+  O --> Code
+  S --> Code
+  T --> Code
+  W --> Code
+  A --> Code
+  C --> AI
+  Code --> Jobs
+  Code --> Auth
+  Jobs --> Sheets
+  Audit --> Sheets
+  Jobs --> Drive
+  Mail --> Gmail
 ```
-# Preview locally (any static server)
+
+---
+
+## What Makes It Different
+
+| Difference | Why it matters |
+| --- | --- |
+| Built on a real workflow | The project extends an existing DT dashboard instead of inventing a disconnected demo. |
+| Feedback becomes teaching material | Issue codes become concept cards, mini-lessons, revision prompts, and reflections. |
+| AI is embedded, not centralised | Students meet AI at learning moments, not as a separate chatbot destination. |
+| Human-led decisions | Teachers and technicians remain responsible for judgement, safety, approval, rejection, and grading. |
+| Scalable pattern | The same Learn -> Check -> Submit -> Revise -> Reflect model can extend to other practical subjects. |
+
+---
+
+## Repository Map
+
+| Path | Purpose |
+| --- | --- |
+| `Dashboard.html` | standalone browser prototype shell |
+| `lib/` | React source for app shell, student, teacher, technician, admin, AI, data, and UI primitives |
+| `appsscript/` | generated Apps Script deployable project |
+| `assets/` | student-facing and concept visual assets |
+| `prompts/` | versioned AI prompt specifications |
+| `tests/` | Node-based regression tests |
+| `scripts/sync-to-appsscript.mjs` | syncs frontend source into Apps Script HTML fragments |
+| `SUBMISSION-FORM-ANSWERS-MAKEREADY.md` | competition form copy |
+| `PITCH-SCRIPT-3-MINUTES.md` | 3-minute presentation script |
+| `SLIDE-DECK-OUTLINE-15-SLIDES.md` | 15-slide deck outline with slide text, visual direction, and speaker notes |
+| `FINAL-DEMO-CLICK-PATH.md` | exact live demo path |
+| `FINAL-RESPONSIBLE-AI-AND-PRIVACY.md` | responsible AI and privacy statement |
+
+---
+
+## Presentation Pack
+
+This repository includes a complete competition support pack.
+
+| File | Use |
+| --- | --- |
+| `SUBMISSION-FORM-ANSWERS-MAKEREADY.md` | copy into the AIREA submission form |
+| `PITCH-SCRIPT-3-MINUTES.md` | video or live presentation script |
+| `SLIDE-DECK-OUTLINE-15-SLIDES.md` | visual slide-by-slide plan |
+| `FINAL-DEMO-CLICK-PATH.md` | rehearse the live demo |
+| `FINAL-RISK-AND-SAFETY-NOTES.md` | safety and privacy notes |
+| `MAKE_READY_FINAL_SUBMISSION_CHECKLIST.md` | final submission checklist |
+
+The slide outline is written to be visual, attractive, tech-forward, and not boring. Each slide includes main slide text, visual direction, and speaker notes.
+
+---
+
+## Quick Start For Developers
+
+```bash
+npm install
+npm test
+```
+
+Local static preview:
+
+```bash
 npx serve .
-open http://localhost:3000/Dashboard.html
-
-# Run smoke tests
-node tests/run.mjs
+# open Dashboard.html from the served directory
 ```
 
-## Layout
+Sync frontend source into Apps Script fragments:
 
-```
-Dashboard.html                    Live React prototype (Babel-standalone, zero build)
-Design Notes.html                 Design canvas
-lib/
-  App.jsx                         Shell + routing only
-  api.jsx                         Async data adapter (in-memory → Apps Script)
-  state.jsx                       Workflow state machine + reducer
-  audit.jsx                       Append-only audit log (every state + AI call)
-  ai.jsx                          Typed AI client with deterministic fallback
-  i18n.jsx                        EN / 繁中 translations
-  data.jsx                        Fixtures: MACHINES, YEAR_RULES, ISSUE_CODES, DEMO_JOBS
-  AppBar.jsx                      Top chrome
-  StudentHome.jsx, SubmissionForm.jsx, NeedsFixView.jsx
-  RoleViews.jsx                   Technician queue + Teacher overview
-  Admin.jsx                       Admin surfaces (rules, users, machines, audit log)
-  Judge.jsx                       AIREA judge landing (extracted from App)
-  Tweaks.jsx                      Dev-only prototype harness panel
-  primitives.jsx                  Button, Card, StateChip, AIExplainer, AIBadge
-  Icon.jsx, tokens.css
-appsscript/
-  Code.gs                         doGet(), include(), router
-  Config.gs, Jobs.gs, Files.gs, Mail.gs, Audit.gs, AI.gs, Auth.gs
-  Index.html, tokens_css.html, *_jsx.html
-  appsscript.json
-tests/
-  run.mjs                         Smoke-test runner (plain Node + node:assert)
-  state-machine.test.mjs
-prompts/
-  paraphrase-issues.md            Versioned AI prompt templates
-  explain-rule.md
-  ask-sidekick.md
-uploads/                          Student file uploads (in local dev)
+```bash
+npm run sync
 ```
 
-## Architecture
+Push to Apps Script:
 
-```
-┌────────────── Client (React via Babel-standalone) ──────────────┐
-│                                                                  │
-│   UI  →  dispatch(action)  →  state reducer                      │
-│                    ↓                                             │
-│                 api.jsx  ────→  in-memory (demo)                 │
-│                          ────→  google.script.run.* (prod)       │
-│                    ↓                                             │
-│                 audit.jsx — every state + AI call logged         │
-│                    ↓                                             │
-│                 ai.jsx   ────→  fallback paraphraser (no key)    │
-│                          ────→  AI.gs → Anthropic API (prod)     │
-└──────────────────────────────────────────────────────────────────┘
+```bash
+npm run push
 ```
 
-## GenAI safeguards
+---
 
-- AI never approves, rejects, grades, schedules, or sends email.
-- Every AI-generated string wears a violet `<AIBadge>` tag.
-- Every AI call is logged (actor, prompt version, model, input, output) to the Audit sheet.
-- Technician reviews AI-drafted student-facing text before send.
-- `askSidekick` is scoped to workshop concepts + the student's own submissions; rate-limited per-user per-day; refusal surface for off-topic queries.
-- Prompts are versioned in `prompts/`. Changes bump the version.
+## Apps Script Deployment
 
-See `Design Notes.html` → "Where GenAI lives (and where it doesn't)".
+The live public Apps Script deployment is:
 
-## Sheets schema (inferred — verify before production)
+https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec
 
-This is the column schema the code assumes. If the live v1 master sheet differs, update `appsscript/Config.gs → SHEET_COLUMNS` before pushing.
+Apps Script editor project:
 
-**Jobs sheet (23 columns, A–W as of v44)**
+https://script.google.com/home/projects/1klJEk_uepgEF7nqceMDnSNS0zFGSmKbXlWhQZm7olMq8UjvajevqZm0f/edit
 
-| col | name | type | notes |
-| --- | --- | --- | --- |
-| A | id | string | `J-` prefix + monotonic integer |
-| B | student_email | string | always set server-side from the actor's identity |
-| C | student_name | string | resolved from Users sheet; never trusted from client |
-| D | year | string | `Y6`..`Y12` — resolved from Users sheet |
-| E | class | string | e.g. `9D-DT` — resolved from Users sheet; required for teacher filtering |
-| F | title | string |  |
-| G | pathway | string | `dt` \| `special` |
-| H | machine | string | key from `MACHINES` |
-| I | material | string |  |
-| J | file_drive_id | string | Drive file ID of the source file |
-| K | thumbnail_drive_id | string | Drive file ID of dimension screenshot (required for 3D print jobs) |
-| L | submitted_at | ISO string |  |
-| M | state | string | workflow state key |
-| N | reviewer_email | string |  |
-| O | issues_json | string | JSON array of issue codes |
-| P | note | string | technician note (+ AI paraphrase ref if any) |
-| Q | queue_pos | number |  |
-| R | progress | number | 0..1 |
-| S | due_back | ISO string |  |
-| T | updated_at | ISO string |  |
-| U | brief | string | student's design brief / intention |
-| V | teacher_email | string | required when `pathway === 'special'` |
-| W | file_url | string | public Drive view URL — derived from `file_drive_id` for legacy rows |
+Required script properties for a real deployment:
 
-**Audit sheet** (append-only)
+| Property | Purpose |
+| --- | --- |
+| `SHEET_ID_JOBS` | spreadsheet containing Jobs, Users, Audit |
+| `DRIVE_FOLDER_ID` | Drive folder for uploaded/reference files |
+| `DEMO_MODE` | public demo write guard |
+| `ANTHROPIC_API_KEY` | optional live AI provider key; deterministic fallback works without it |
 
-| col | name | notes |
-| --- | --- | --- |
-| A | ts | ISO string |
-| B | actor_email | who did this |
-| C | job_id |  |
-| D | action | e.g. `state_change`, `ai_call`, `file_upload` |
-| E | before_json | prior state (for state_change) |
-| F | after_json | new state |
-| G | meta_json | e.g. AI prompt version, model, token counts |
+---
 
-**Users sheet**
+## Testing
 
-| col | name | notes |
-| --- | --- | --- |
-| A | email | Google account |
-| B | display_name |  |
-| C | role | `student` \| `teacher` \| `technician` \| `admin` |
-| D | year | for students |
-| E | class | for students |
-| F | active | boolean |
+The regression suite checks:
 
-## Assumptions, to confirm
+| Area | Coverage |
+| --- | --- |
+| student flow | learning loop, CardQuest demo, quick checks, CTAs |
+| teacher role | Teaching Studio planner, class pulse, reteach actions |
+| technician role | human-controlled review, guarded send-back/reject, issue picker |
+| admin role | privacy masking, safeguards, audit/ops surfaces |
+| AI content | DT foundations, fabrication concepts, role-specific and judge prompts |
+| deployment safety | Apps Script fragment sync, prompt guard parity |
+| responsive layout | top bar, role shell, right rail, laptop breakpoints |
 
-1. The current live sheet schema matches the columns above. _If not: update `Config.gs → SHEET_COLUMNS` and `Jobs.gs → rowToJob / jobToRow`._
-2. File uploads go to a single top-level Drive folder, `DT Fabrication/`, organised `/{year}/{student_email}/{job_id}/{file}`.
-3. Anthropic API key lives in Apps Script `PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY')`. If absent, AI falls back to deterministic paraphrasing (still safe, less eloquent).
-4. Demo / judge mode never writes to Sheets; guarded at the API adapter.
+Latest full validation:
 
-## Deployment
-
-```
-# From repo root:
-npm run push         # sync lib/ → appsscript/ then clasp push
+```txt
+322 passed, 0 failed
 ```
 
-Or manually:
-```
-node scripts/sync-to-appsscript.mjs
-cd appsscript && npx clasp push -f
-```
+---
 
-Script property setup (once, in Apps Script editor → Project Settings → Script properties):
+## Current Status
 
-```
-SHEET_ID_JOBS=<spreadsheet id>
-DRIVE_FOLDER_ID=<drive folder id>
-DEMO_MODE=false
-ANTHROPIC_API_KEY=sk-ant-...   # optional — fallback works without it
-```
+ReadyLoop is competition-demo ready.
 
-## Live ops (terminal commands)
+| Area | Status |
+| --- | --- |
+| Student learning loop | ready |
+| Teacher Teaching Studio | ready |
+| Technician review studio | ready |
+| Admin safeguards | ready |
+| Overview visitor page | ready |
+| Ask Coach content | ready with bounded known answers |
+| Public demo | deployed with sample/demo data |
+| Tests | passing |
 
-After the one-time API setup below, run live diagnostics from the repo root:
+---
 
-```
-npm run live:setup            # migrate/create sheets on the live project
-npm run live:preflight        # verify configuration (print report)
-npm run live:preflight:save   # verify + save report to ops/
-```
+## Final Message
 
-**One-time prerequisites for these commands:**
-1. Run `npx clasp login` (browser OAuth — use the school Google account).
-2. Go to <https://script.google.com/home/usersettings> → turn on **Google Apps Script API**.
-3. In the Apps Script editor: **Deploy → New deployment → API executable → Deploy** (enables Execution API access).
+ReadyLoop helps IB Design Technology students become more fabrication-ready before machine time starts.
 
-The scripts use the Execution API directly (no extra npm packages). They fail with a clear message if either prerequisite is missing.
+It does not try to make AI the judge.
+It uses AI to make learning clearer, earlier, calmer, and more accessible.
 
-## Step-by-step first deploy
-
-These steps take ~30 minutes for someone who has not used Apps Script before.
-
-### 1 — Prerequisites
-
-```
-node --version       # 18+ required
-npm install -g @google/clasp
-clasp login          # browser OAuth — use the school Google account
-```
-
-### 2 — Create the spreadsheet
-
-1. Go to [sheets.new](https://sheets.new) and create a new Google Spreadsheet.
-2. Note the spreadsheet ID from the URL:  
-   `https://docs.google.com/spreadsheets/d/**{SHEET_ID}**/edit`
-
-### 3 — Create the Drive upload folder
-
-1. Go to [drive.google.com](https://drive.google.com).
-2. Create a folder named `DT Fabrication` (or any name — only the ID matters).
-3. Open the folder. The URL will look like:  
-   `https://drive.google.com/drive/folders/**{FOLDER_ID}**`
-4. Note that folder ID.
-
-### 4 — Push the code
-
-```
-cd appsscript
-clasp push
-clasp open     # opens the Apps Script editor
-```
-
-### 5 — Set Script Properties
-
-In the Apps Script editor: **Project Settings** → **Script properties** → **Add**:
-
-| Key | Value |
-|---|---|
-| `SHEET_ID_JOBS` | the spreadsheet ID from Step 2 |
-| `DRIVE_FOLDER_ID` | the Drive folder ID from Step 3 |
-| `ANTHROPIC_API_KEY` | your Anthropic key (optional — fallback works without it) |
-| `DEMO_MODE` | `false` |
-
-### 6 — Create or migrate the sheets
-
-In the Apps Script editor, select **setup** in the function picker and click **▶ Run**.  
-This creates the `Jobs`, `Audit`, and `Users` sheets with the correct column headers.  
-For existing sheets it appends any missing column headers without touching existing data.  
-Safe to run again at any time — idempotent.
-
-### 6a — Enable live terminal ops (one-time, optional but recommended)
-
-To run `npm run live:preflight` or `npm run live:setup` from the terminal you need **two** one-time steps:
-
-**A. Enable the Google Apps Script API** (user-level, ~30 s):
-1. Go to <https://script.google.com/home/usersettings> → turn on **Google Apps Script API**.
-2. Run `npx clasp login` in the repo root (if not done yet).
-
-**B. Create an API executable deployment** (project-level, ~1 min):
-1. Open the Apps Script editor (`clasp open`).
-2. **Deploy** → **New deployment** → set the type to **API executable** → click **Deploy**.
-3. You don't need to note the deployment ID — `devMode: true` runs the current saved code regardless.
-
-After both steps, run the live ops from the terminal:
-
-```
-npm run live:setup           # migrate/create sheets (same as clicking ▶ Run on setup())
-npm run live:preflight       # verify configuration (prints a structured report)
-npm run live:preflight:save  # verify + save report to ops/
-```
-
-If any step fails the script prints a clear error message with the exact fix.  
-Common real-world blocker: a generic `403 PERMISSION_DENIED` usually means the current `clasp` OAuth token is missing the `spreadsheets` scope, not that the Apps Script API itself is off. The script now tells you the exact re-login command when that happens.  
-Without this setup you can still trigger both functions from the Apps Script editor function picker.
-
-### 7 — Provision users
-
-Open the `Users` sheet in your spreadsheet. Add a row for every person who will use the system:
-
-| email | display_name | role | year | class | active |
-|---|---|---|---|---|---|
-| your@school.edu | Your Name | admin | | | true |
-| tech@school.edu | Tech Name | technician | | | true |
-| teacher@school.edu | Teacher Name | teacher | | 9D-DT | true |
-| student@school.edu | Student Name | student | Y9 | 9D-DT | true |
-
-**Students must have a Users sheet row** with `year` and `class` filled in before they can submit jobs.  
-An unprovisioned or incomplete student sees: _"Your account is not configured in the DT dashboard yet. Contact the workshop admin."_  
-Admin and technician rows may leave `year` and `class` blank.
-
-### 8 — Deploy a web app
-
-In the Apps Script editor:  
-**Deploy** → **New deployment** → **Web app**  
-- Execute as: **Me**  
-- Who has access: **Anyone with a Google account in your Workspace domain**
-
-Copy the deployment URL — that is your live dashboard.
-
-> **Note:** A web app deployment and an API executable deployment are two separate things.  
-> Step 6a requires creating an **API executable** deployment (for terminal live-ops).  
-> Step 8 creates a **web app** deployment (for the browser dashboard URL).  
-> You need both if you want terminal access — they can coexist in the same script project.
-
-### 9 — Verify
-
-1. Open the deployment URL.
-2. Log in with your Google account.
-3. You should see the Admin view (because your email is in Users with role `admin`).
-4. Run `npm run live:preflight` to verify the live configuration, or select **preflight** in the Apps Script editor and click **▶ Run** (then View → Logs).
-5. Check `REAL-USE-CHECKLIST.md` and complete all items before going live.
+**準備好，先好交.**
