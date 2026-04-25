@@ -1,0 +1,18 @@
+.DS_Store
+node_modules/
+dist/
+*.log
+.env
+.env.local
+
+# clasp
+.clasp.json
+.clasprc.json
+
+# Apps Script local scaffold (generated)
+appsscript/.last-push
+
+# Local QA/browser scratch artifacts
+.tmp-*
+.claude/
+*.webarchive

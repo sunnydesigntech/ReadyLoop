@@ -1,0 +1,42 @@
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const roleSrc = readFileSync(path.join(__dirname, "../lib/RoleViews.jsx"), "utf8");
+
+const tests = {};
+function test(name, fn) { tests[name] = fn; }
+
+test("technician role UI completion: human-controlled hero and queue controls remain explicit", () => {
+  [
+    "Technician POV",
+    "Human-controlled fabrication review",
+    "Approve, queue, return, or reject safely",
+    "Attach issue codes students can learn from",
+    "AI may explain terms, not approve production",
+    "Open Jobs sheet",
+    "Open uploads folder",
+    "sorted newest first",
+  ].forEach(text => assert.ok(roleSrc.includes(text), `missing ${text}`));
+});
+
+test("technician role UI completion: review actions are guarded and demo-visible", () => {
+  assert.match(roleSrc, /Send back with issues/);
+  assert.match(roleSrc, /Confirm — send back/);
+  assert.match(roleSrc, /disabled=\{busy \|\| selectedCodes\.length === 0\}/);
+  assert.match(roleSrc, /Confirm rejection/);
+  assert.match(roleSrc, /disabled=\{busy \|\| !noteText\.trim\(\)\}/);
+  assert.match(roleSrc, /Copy technician note/);
+  assert.match(roleSrc, /Open file reference/);
+});
+
+test("technician role UI completion: issue picker has AI explanation without making decisions", () => {
+  assert.match(roleSrc, /AI explanation/);
+  assert.match(roleSrc, /Draft student-friendly feedback for \$\{ic\.code\}/);
+  assert.match(roleSrc, /without approving, rejecting, or grading the work/);
+  assert.match(roleSrc, /Explain \$\{firstIssueCode\} in student-friendly language/);
+});
+
+export default tests;

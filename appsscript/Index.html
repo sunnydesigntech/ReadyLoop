@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>DT Learning Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <?!= include('tokens_css') ?>
+  <script>
+    // Bootstrap data injected server-side — never round-tripped through the URL
+    window.__DT_ACTOR = <?!= JSON.stringify(actor) ?>;
+    window.__DT_ROLE = <?!= JSON.stringify(role) ?>;
+    window.__DT_DEMO_MODE = <?!= JSON.stringify(!!demoMode) ?>;
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React 18 UMD (production) -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- Babel standalone for JSX transpilation in-browser -->
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin></script>
+
+  <!-- App modules — order matters (dependencies before dependents) -->
+  <?!= include('icon_jsx') ?>
+  <?!= include('data_jsx') ?>
+  <?!= include('i18n_jsx') ?>
+  <?!= include('state_jsx') ?>
+  <?!= include('audit_jsx') ?>
+  <?!= include('api_jsx') ?>
+  <?!= include('ai_jsx') ?>
+  <?!= include('primitives_jsx') ?>
+  <?!= include('appbar_jsx') ?>
+  <?!= include('student_assets_jsx') ?>
+  <?!= include('studenthome_jsx') ?>
+  <?!= include('studentstudio_jsx') ?>
+  <?!= include('submissionform_jsx') ?>
+  <?!= include('needsfixview_jsx') ?>
+  <?!= include('roleviews_jsx') ?>
+  <?!= include('admin_jsx') ?>
+  <?!= include('app_jsx') ?>
+</body>
+</html>

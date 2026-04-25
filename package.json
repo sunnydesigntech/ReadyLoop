@@ -1,0 +1,14 @@
+{
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "sync": "node scripts/sync-to-appsscript.mjs",
+    "push": "node scripts/sync-to-appsscript.mjs && cd appsscript && npx clasp push -f",
+    "live:setup": "node scripts/live-setup.mjs",
+    "live:preflight": "node scripts/live-preflight.mjs",
+    "live:preflight:save": "node scripts/live-preflight.mjs --save"
+  },
+  "devDependencies": {
+    "@babel/parser": "^7.28.4",
+    "@google/clasp": "^3.3.0"
+  }
+}
