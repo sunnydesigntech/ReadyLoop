@@ -440,7 +440,7 @@ const App = () => {
       {AppBarView ? (
         <AppBarView
           role={role} setRole={handleRoleChange}
-          onOpenAsk={() => openAsk(defaultAskSeed)}
+          onOpenAsk={() => openAsk("")}
           demoState={tweaks.demoState} setDemoState={(v) => setTweak("demoJobState", v)}
           genaiLevel={tweaks.genaiLevel} setGenaiLevel={(v) => setTweak("genaiLevel", v)}
           year={tweaks.year} setYear={(v) => setTweak("year", v)}

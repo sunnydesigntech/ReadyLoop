@@ -31,4 +31,10 @@ test("phase 27: role switching closes Ask Coach and clears stale seed prompt", (
   assert.match(appSrc, /setScreen\(\{ name: "home", jobId: null \}\)/);
 });
 
+test("phase 27: top-bar Ask Coach opens without auto-sending a page default prompt", () => {
+  assert.match(appSrc, /onOpenAsk=\{\(\) => openAsk\(""\)\}/);
+  assert.doesNotMatch(appSrc, /onOpenAsk=\{\(\) => openAsk\(defaultAskSeed\)\}/);
+  assert.match(appSrc, /const defaultAskSeed =/);
+});
+
 export default tests;
