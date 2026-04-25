@@ -1874,13 +1874,26 @@ input, textarea, select { font-family: inherit; }
   overflow: hidden;
 }
 
+.dt-studio-coach-robot {
+  min-height: 82px;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dt-studio-coach-robot-inner {
+  display: grid;
+  place-items: center;
+}
+
 @media (max-height: 820px) and (min-width: 981px) {
   .dt-studio-coach-card {
     padding: 12px !important;
   }
 
   .dt-studio-coach-robot {
-    max-height: 46px !important;
+    min-height: 72px;
   }
 }
 

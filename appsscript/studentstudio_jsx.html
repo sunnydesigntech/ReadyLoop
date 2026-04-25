@@ -1583,9 +1583,9 @@ const StudentSidebar = ({ compact, page, onNavigate, onOpenAsk }) => (
       <div style={{ fontSize: 12.8, color: "var(--ink-700)", lineHeight: 1.48, marginBottom: 10 }}>
         Ask for one concept, one check, or one next move.
       </div>
-      <div className="dt-studio-coach-robot" style={{ maxHeight: 76, overflow: "hidden", display: "flex", alignItems: "flex-start" }}>
-        <div style={{ transform: "scale(0.82)", transformOrigin: "left top" }}>
-          <RobotMini />
+      <div className="dt-studio-coach-robot">
+        <div className="dt-studio-coach-robot-inner">
+          <RobotMini compact />
         </div>
       </div>
       <Button size="sm" variant="accent" icon="sparkles" onClick={() => onOpenAsk(coachPromptForNextMove_("the DT Learning Studio home page"))} style={{ width: "100%", justifyContent: "center", marginTop: 10, borderRadius: 12 }}>

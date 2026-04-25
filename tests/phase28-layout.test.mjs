@@ -36,7 +36,11 @@ test("phase 28: sidebar is compact and avoids awkward internal scrollbars", () =
   assert.match(cssSrc, /\.dt-studio-sidebar\s*\{[^}]*overflow:\s*visible/);
   assert.match(studioSrc, /padding: compact \? "9px 11px" : "10px 12px"/);
   assert.match(studioSrc, /Ask for one concept, one check, or one next move\./);
-  assert.match(studioSrc, /transform:\s*"scale\(0\.82\)"/);
+  assert.match(studioSrc, /<RobotMini compact \/>/);
+  assert.match(cssSrc, /\.dt-studio-coach-robot\s*\{[^}]*overflow:\s*visible/);
+  assert.match(cssSrc, /\.dt-studio-coach-robot\s*\{[^}]*min-height:\s*82px/);
+  assert.doesNotMatch(studioSrc, /dt-studio-coach-robot" style=\{\{ maxHeight/);
+  assert.doesNotMatch(cssSrc, /\.dt-studio-coach-robot\s*\{[^}]*max-height/);
 });
 
 test("phase 28: student route changes reset scroll in Apps Script iframe contexts", () => {
