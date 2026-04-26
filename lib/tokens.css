@@ -2180,6 +2180,25 @@ input, textarea, select { font-family: inherit; }
   }
 }
 
+@media (max-width: 1800px) and (min-width: 1181px) {
+  .dt-role-shell {
+    grid-template-columns: clamp(170px, 14vw, 204px) minmax(0, 1fr);
+    max-width: 1280px;
+  }
+
+  .dt-role-right-rail {
+    position: static;
+    grid-column: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: none;
+    overflow: visible;
+  }
+
+  .dt-role-right-rail .dt-role-table-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 980px) {
   .dt-role-shell {
     grid-template-columns: minmax(0, 1fr);

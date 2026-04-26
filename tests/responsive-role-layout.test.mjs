@@ -12,6 +12,7 @@ function test(name, fn) { tests[name] = fn; }
 test("responsive role layout: shared role shell supports laptop and narrow layouts", () => {
   [
     "grid-template-columns: minmax(176px, 220px) minmax(0, 1fr) minmax(300px, 360px)",
+    "@media (max-width: 1800px) and (min-width: 1181px)",
     "@media (max-width: 1180px)",
     "@media (max-width: 980px)",
     ".dt-role-right-rail",
@@ -26,6 +27,13 @@ test("responsive role layout: role cards avoid crushed columns", () => {
   assert.match(cssSrc, /\.dt-role-cluster-grid[\s\S]*repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(cssSrc, /\.dt-role-hero[\s\S]*minmax\(0, 1fr\)/);
   assert.match(cssSrc, /\.dt-teaching-studio-grid[\s\S]*minmax\(250px, 0\.85fr\)/);
+});
+
+test("responsive role layout: right rail stacks before normal laptop widths clip it", () => {
+  assert.match(cssSrc, /@media \(max-width: 1800px\) and \(min-width: 1181px\)[\s\S]*\.dt-role-shell\s*\{[\s\S]*grid-template-columns:\s*clamp\(170px, 14vw, 204px\) minmax\(0, 1fr\)/);
+  assert.match(cssSrc, /@media \(max-width: 1800px\) and \(min-width: 1181px\)[\s\S]*\.dt-role-right-rail\s*\{[\s\S]*grid-column:\s*2/);
+  assert.match(cssSrc, /@media \(max-width: 1800px\) and \(min-width: 1181px\)[\s\S]*\.dt-role-right-rail\s*\{[\s\S]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(cssSrc, /@media \(max-width: 1800px\) and \(min-width: 1181px\)[\s\S]*\.dt-role-right-rail\s*\{[\s\S]*overflow:\s*visible/);
 });
 
 export default tests;
