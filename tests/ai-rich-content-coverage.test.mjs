@@ -164,7 +164,15 @@ test("AI rich content coverage: auto-generated UI prompts have prepared answers"
 	      /machine reads paths|line weights|line colours|text is converted/i,
 	    ],
 	    [
+	      "Why can a laser file look fine but still fail fabrication?",
+	      /machine reads paths|line weights|line colours|text is converted/i,
+	    ],
+	    [
 	      "Help me with this DT submission question: how to use this guided upload flow. Context: this DT submission. Give me a direct answer, one concept to learn, one self-check, and one next action.",
+	      /guided upload flow|learning checkpoint|machine-readable/i,
+	    ],
+	    [
+	      "What should I learn before I finish this upload?",
 	      /guided upload flow|learning checkpoint|machine-readable/i,
 	    ],
 	    [

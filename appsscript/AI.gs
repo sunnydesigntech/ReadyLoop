@@ -373,10 +373,10 @@ function knownSidekickAnswer_(question) {
       'Open Study Studio for the concept, then run Pre-Submit Check before you upload.'
     );
   }
-  if (sidekickQuestionIncludes_(q, ['how to use this guided upload flow', 'what to learn before i finish this upload', 'guided upload flow', 'open learning guide', 'ask upload guide'])) {
+  if (sidekickQuestionIncludes_(q, ['how to use this guided upload flow', 'what to learn before i finish this upload', 'what should i learn before i finish this upload', 'guided upload flow', 'open learning guide', 'ask upload guide'])) {
     return 'Use the guided upload flow as a learning checkpoint, not just a form. Confirm the machine, file type, material or filament, and the one DT concept most likely to affect fabrication. Check whether the file is machine-readable: vectors and line rules for laser cutting, or STL/3MF scale and mesh health for 3D printing. Next action: fill the required fields, run the relevant pre-submit check, then write one short note about what you checked before upload.';
   }
-  if (sidekickQuestionIncludes_(q, ['why a laser file can look fine but still fail fabrication', 'file can look fine but still fail fabrication', 'looks fine but still fail', 'looks correct on screen but fail', 'laser file looks fine'])) {
+  if (sidekickQuestionIncludes_(q, ['why a laser file can look fine but still fail fabrication', 'why can a laser file look fine but still fail fabrication', 'file can look fine but still fail fabrication', 'looks fine but still fail', 'looks correct on screen but fail', 'laser file looks fine'])) {
     return 'A laser file can look correct on screen but still fail because the machine reads paths, colours, line weights, and geometry rules rather than your visual intention. Check whether cut lines are true vectors, paths are closed, text is converted to outlines, duplicate lines are removed, and line colours match the workshop rule. Next action: open the Laser Cut pre-submit check and inspect the first highlighted path or colour issue before uploading.';
   }
   if (sidekickQuestionIncludes_(q, ['help me understand the feedback on', 'understand the feedback on', 'help me understand my feedback', 'feedback on my returned work'])) {
