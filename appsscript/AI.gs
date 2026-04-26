@@ -364,7 +364,7 @@ function knownSidekickAnswer_(question) {
       'Use the coach to understand one concept, then let the normal human review workflow continue.'
     );
   }
-  if (sidekickQuestionIncludes_(q, ['what should i focus on next in my learning journey', 'focus on next in my learning journey', 'choose the next dt fabrication skill', 'good dt starting point', 'one good dt starting point', 'one calm next move', 'dt learning studio home page', 'lessons that best fit my next dt build', 'what should i review next', 'strengthen fabrication judgement'])) {
+  if (sidekickQuestionIncludes_(q, ['what should i focus on next in my learning journey', 'focus on next in my learning journey', 'choose the next dt fabrication skill', 'good dt starting point', 'one good dt starting point', 'one calm next move', 'dt learning studio home page', 'lessons that best fit my next dt build', 'what should i review next', 'strengthen fabrication judgement', 'strengthen concept confidence'])) {
     return learningPathwayAnswer_(
       'Choose your next DT learning move',
       'Choose one next move that makes your next fabrication decision stronger. Start with the concept closest to your file: CAD/CAM if you are preparing machine instructions, vector/raster or line colour if it is a laser file, kerf/tolerance/material thickness if parts need to fit, and STL/manifold/support orientation if it is a 3D print. Keep it small: learn one term, check one piece of evidence in the file, then decide whether to submit, revise, or ask for help.',
@@ -372,6 +372,21 @@ function knownSidekickAnswer_(question) {
       'Can I name the one DT concept that will most improve my next upload?',
       'Open Study Studio for the concept, then run Pre-Submit Check before you upload.'
     );
+  }
+  if (sidekickQuestionIncludes_(q, ['how to use this guided upload flow', 'what to learn before i finish this upload', 'guided upload flow', 'open learning guide', 'ask upload guide'])) {
+    return 'Use the guided upload flow as a learning checkpoint, not just a form. Confirm the machine, file type, material or filament, and the one DT concept most likely to affect fabrication. Check whether the file is machine-readable: vectors and line rules for laser cutting, or STL/3MF scale and mesh health for 3D printing. Next action: fill the required fields, run the relevant pre-submit check, then write one short note about what you checked before upload.';
+  }
+  if (sidekickQuestionIncludes_(q, ['why a laser file can look fine but still fail fabrication', 'file can look fine but still fail fabrication', 'looks fine but still fail', 'looks correct on screen but fail', 'laser file looks fine'])) {
+    return 'A laser file can look correct on screen but still fail because the machine reads paths, colours, line weights, and geometry rules rather than your visual intention. Check whether cut lines are true vectors, paths are closed, text is converted to outlines, duplicate lines are removed, and line colours match the workshop rule. Next action: open the Laser Cut pre-submit check and inspect the first highlighted path or colour issue before uploading.';
+  }
+  if (sidekickQuestionIncludes_(q, ['help me understand the feedback on', 'understand the feedback on', 'help me understand my feedback', 'feedback on my returned work'])) {
+    return 'Read feedback as one fixable DT concept first, not as a judgement about the whole project. Check the issue code or technician note and decide whether it is about CAD communication, CAM setup, material fit, printability, or self-check habits. Next action: open Revision Clinic, learn the term behind the first issue, then fix and recheck that cause before changing anything else.';
+  }
+  if (sidekickQuestionIncludes_(q, ['what issue family keeps repeating in my work', 'issue family keeps repeating', 'repeating issue family', 'which issue family repeats', 'what pattern keeps repeating in my work'])) {
+    return 'Look for the repeated family behind the issues: laser path logic, text conversion, line colour, material fit, STL mesh health, or support/orientation. Check the latest issue tags and ask which concept would have helped you catch the problem before upload. Next action: choose one repeated family and turn it into a next-time sentence: Before I upload, I will check ___.';
+  }
+  if (sidekickQuestionIncludes_(q, ['create three quick-check questions for', 'create three quick check questions for', 'quick-check questions for cam foundations', 'quick check questions for cam foundations'])) {
+    return 'Use three short questions: one vocabulary question, one spot-the-mistake question, and one transfer question students can apply to their next file. For CAM foundations: ask what turns CAD into machine instructions, what setting or path could stop the machine reading the file, and what the student should verify before upload. Use the answers to choose a reteach move, not to grade students automatically.';
   }
   if (sidekickQuestionIncludes_(q, ['create a calm mini-lesson on revision and self-check habits', 'revision and self-check habits', 'repeated fabrication returns', 'draft a 5-minute mini-lesson for cam foundations', 'plan mini-lesson', 'create mini lesson', '5-minute mini-lesson', 'mini lesson for cam'])) {
     return 'Use a five-minute structure: engage with one flawed file, model the machine or workflow rule, then ask students to write one next file check. Keep it to one misconception, such as CAM settings, self-check habits, or file-readiness evidence. This is formative teaching support, not grading.';
@@ -443,7 +458,7 @@ function knownSidekickAnswer_(question) {
   if (sidekickQuestionIncludes_(q, ['how should i interpret repeated issue codes', 'interpret repeated issue codes', 'repeated issue codes', 'use workshop feedback as ib dt teaching evidence'])) {
     return 'Repeated issue codes become IB DT teaching evidence when they reveal a shared misconception, not when they are treated as grades. Group them into CAD communication, CAM preparation, material logic, printability, or self-check habits, then run one targeted reteach and ask students to state one next file check.';
   }
-  if (sidekickQuestionIncludes_(q, ['how can i use reflections without grading them', 'use reflections without grading', 'reflection evidence not grades', 'feedback wording for reflection'])) {
+  if (sidekickQuestionIncludes_(q, ['how can i use reflections without grading them', 'use reflections without grading', 'reflection evidence not grades', 'feedback wording for reflection', 'supportive feedback sentence', 'student reflection about kerf', 'student reflection about material fit'])) {
     return 'Use reflections as evidence of reasoning: can the student name the concept, explain the cause, and choose a next check? Do not score the reflection automatically. Give one supportive sentence and one next improvement step, while teacher judgement stays human.';
   }
   if (sidekickQuestionIncludes_(q, ['who makes final fabrication decisions', 'how should returned files be explained', 'how can issue tags help students learn', 'issue tags learning'])) {
@@ -491,7 +506,7 @@ function knownSidekickAnswer_(question) {
   if (sidekickQuestionIncludes_(q, ['what should i fix first', 'which issue first', 'where should i start fixing'])) {
     return 'Fix the issue that blocks the machine from reading the file before you polish appearance or layout. Open Revision Clinic and work through the active issue one at a time. If the first issue is unclear, ask about that exact DT term before changing the file.';
   }
-  if (sidekickQuestionIncludes_(q, ['how do i turn feedback into a next step', 'turn feedback into a next step', 'turn reflection into next step'])) {
+  if (sidekickQuestionIncludes_(q, ['how do i turn feedback into a next step', 'turn feedback into a next step', 'turn reflection into next step', 'phrase a reflection', 'what should i say i learned', 'help me phrase a reflection'])) {
     return 'Turn the feedback into one small, specific next step tied to the concept behind the issue. A useful pattern is: Before I upload next time, I will check ___. That keeps reflection light and makes the lesson transfer into the next build.';
   }
   if (sidekickQuestionIncludes_(q, ['what if my file is too large', 'file too large', 'upload too large'])) {

@@ -91,10 +91,14 @@ test("AI rich content coverage: Apps Script guard and prompt spec mirror rich-ro
   [
     "draft a 5-minute mini-lesson for cam foundations",
     "draft student-friendly feedback for open paths",
-    "what should i check before approving",
-    "how does google workspace support the system",
-    "teach me the dt foundations i should know before a fabrication submission",
-  ].forEach(text => assert.ok(aiServerSrc.toLowerCase().includes(text), `missing server guard ${text}`));
+	    "what should i check before approving",
+	    "how does google workspace support the system",
+	    "teach me the dt foundations i should know before a fabrication submission",
+	    "why a laser file can look fine but still fail fabrication",
+	    "help me understand the feedback on",
+	    "create three quick-check questions for",
+	    "what issue family keeps repeating in my work",
+	  ].forEach(text => assert.ok(aiServerSrc.toLowerCase().includes(text), `missing server guard ${text}`));
   assert.match(coachPrompt, /version: "5\.8"/);
   assert.match(coachPrompt, /teacher asks about reteaching/);
   assert.match(coachPrompt, /technician asks about issue codes/);
@@ -151,11 +155,43 @@ test("AI rich content coverage: auto-generated UI prompts have prepared answers"
       "Teach me line colour mapping as one short DT mini lesson. Start with a student-friendly definition, explain why it matters in a laser-cut workflow, point out one common misconception, give one quick self-check, and finish with one follow-up question I can answer next.",
       /line colour|fabrication instruction|cut|engrave|follow-up/i,
     ],
-    [
-      "How should MakeReady explain admin safeguards, demo privacy, role-based access, and human oversight?",
-      /demo-safe|sample data|human oversight|does not grade|approve|reject/i,
-    ],
-  ];
+	    [
+	      "How should MakeReady explain admin safeguards, demo privacy, role-based access, and human oversight?",
+	      /demo-safe|sample data|human oversight|does not grade|approve|reject/i,
+	    ],
+	    [
+	      "Help me with this DT submission question: why a laser file can look fine but still fail fabrication. Context: the laser-cut workflow. Give me a direct answer, one concept to learn, one self-check, and one next action.",
+	      /machine reads paths|line weights|line colours|text is converted/i,
+	    ],
+	    [
+	      "Help me with this DT submission question: how to use this guided upload flow. Context: this DT submission. Give me a direct answer, one concept to learn, one self-check, and one next action.",
+	      /guided upload flow|learning checkpoint|machine-readable/i,
+	    ],
+	    [
+	      "Help me understand the feedback on Celtic knot wall piece.",
+	      /fixable DT concept|Revision Clinic|issue code/i,
+	    ],
+	    [
+	      "Help me phrase a reflection for Text not converted. I changed: Convert all editable text into outlines/curves before exporting. What should I say I learned?",
+	      /next step|Workflow transfer|pre-submit check/i,
+	    ],
+	    [
+	      "Create three quick-check questions for CAM foundations in IB Design Technology.",
+	      /vocabulary question|spot-the-mistake|transfer question|CAM foundations/i,
+	    ],
+	    [
+	      "What issue family keeps repeating in my work?",
+	      /repeated family|laser path logic|STL mesh health|next-time sentence/i,
+	    ],
+	    [
+	      "Help me strengthen concept confidence for Y9 DT work. Explain one concept and one check.",
+	      /learning move|Learn, Check, Submit, Revise, or Reflect|DT foundations/i,
+	    ],
+	    [
+	      "Help me write one supportive feedback sentence for a student reflection about kerf and material fit. Do not grade it; give one next improvement step.",
+	      /reflections as evidence|not scoring|Reflection evidence/i,
+	    ],
+	  ];
 
   for (const [question, pattern] of prompts) {
     const r = await ask(question);

@@ -1282,12 +1282,52 @@
 
   const SUPPORT_GUIDE_LIBRARY = {
     next_learning_focus: supportGuide(
-      ["what should i focus on next in my learning journey", "focus on next in my learning journey", "choose the next dt fabrication skill", "good dt starting point", "one good dt starting point", "one calm next move", "dt learning studio home page", "lessons that best fit my next dt build", "what should i review next", "strengthen fabrication judgement"],
+      ["what should i focus on next in my learning journey", "focus on next in my learning journey", "choose the next dt fabrication skill", "good dt starting point", "one good dt starting point", "one calm next move", "dt learning studio home page", "lessons that best fit my next dt build", "what should i review next", "strengthen fabrication judgement", "strengthen concept confidence"],
       "Start with one small learning move that makes your next file easier for the machine and reviewer to understand.",
       "Check which stage you are in: Learn, Check, Submit, Revise, or Reflect. Then choose one concept that matches that stage.",
       "Learning pathway selection",
       "If you are unsure, begin with DT foundations, then run Pre-Submit Check before upload.",
       "If a current returned issue exists, start in Revision Clinic instead of opening a new topic."
+    ),
+    submission_flow_learning: supportGuide(
+      ["how to use this guided upload flow", "what to learn before i finish this upload", "guided upload flow", "open learning guide", "ask upload guide"],
+      "Use the guided upload flow as a learning checkpoint, not just a form. Confirm the machine, file type, material or filament, and the one DT concept most likely to affect fabrication.",
+      "Check whether the file is machine-readable: vectors and line rules for laser cutting, or STL/3MF scale and mesh health for 3D printing.",
+      "Guided submission workflow",
+      "Fill the required fields, run the relevant pre-submit check, then write one short note about what you checked before upload.",
+      "If a required field is unclear, ask about that exact field before submitting."
+    ),
+    laser_visual_failure: supportGuide(
+      ["why a laser file can look fine but still fail fabrication", "file can look fine but still fail fabrication", "looks fine but still fail", "looks correct on screen but fail", "laser file looks fine"],
+      "A laser file can look correct on screen but still fail because the machine reads paths, colours, line weights, and geometry rules rather than your visual intention.",
+      "Check whether cut lines are true vectors, paths are closed, text is converted to outlines, duplicate lines are removed, and line colours match the workshop rule.",
+      "Machine-readable laser geometry",
+      "Open the Laser Cut pre-submit check and inspect the first highlighted path or colour issue before uploading.",
+      "If the file still looks right to you, ask the workshop about the exact line or path the machine may misread."
+    ),
+    feedback_understanding: supportGuide(
+      ["help me understand the feedback on", "understand the feedback on", "help me understand my feedback", "feedback on my returned work"],
+      "Read feedback as one fixable DT concept first, not as a judgement about the whole project.",
+      "Check the issue code or technician note and decide whether it is about CAD communication, CAM setup, material fit, printability, or self-check habits.",
+      "Issue-to-concept revision",
+      "Open Revision Clinic, learn the term behind the first issue, then fix and recheck that cause before changing anything else.",
+      "If the note is still unclear, draft a short workshop question naming the exact issue code."
+    ),
+    repeated_issue_family: supportGuide(
+      ["what issue family keeps repeating in my work", "issue family keeps repeating", "repeating issue family", "which issue family repeats", "what pattern keeps repeating in my work"],
+      "Look for the repeated family behind the issues: laser path logic, text conversion, line colour, material fit, STL mesh health, or support/orientation.",
+      "Check the latest issue tags and ask which concept would have helped you catch the problem before upload.",
+      "Pattern-based self-check",
+      "Choose one repeated family and turn it into a next-time sentence: Before I upload, I will check ___.",
+      "If different issue families appear, start with the one that blocks fabrication rather than the easiest cosmetic fix."
+    ),
+    teacher_quick_check_generation: supportGuide(
+      ["create three quick-check questions for", "create three quick check questions for", "quick-check questions for cam foundations", "quick check questions for cam foundations"],
+      "Use three short questions: one vocabulary question, one spot-the-mistake question, and one transfer question students can apply to their next file.",
+      "Check that each question tests the misconception, not memory of a long definition.",
+      "Formative quick check",
+      "For CAM foundations: ask what turns CAD into machine instructions, what setting/path could stop the machine reading the file, and what the student should verify before upload.",
+      "Use the answers to choose a reteach move, not to grade students automatically."
     ),
     teacher_issue_pattern: supportGuide(
       ["explain this repeated issue pattern for a teacher", "teacher repeated issue pattern", "rank concept gaps from issue-code patterns", "what misconception should i reteach first", "use workshop feedback as ib design technology teaching evidence", "without overgrading fabrication mistakes"],
@@ -1442,7 +1482,7 @@
       "Do not convert issue counts into grades; use them to choose human teaching priorities."
     ),
     teacher_reflection_use: supportGuide(
-      ["how can i use reflections without grading them", "use reflections without grading", "reflection evidence not grades", "feedback wording for reflection"],
+      ["how can i use reflections without grading them", "use reflections without grading", "reflection evidence not grades", "feedback wording for reflection", "supportive feedback sentence", "student reflection about kerf", "student reflection about material fit"],
       "Use reflections as evidence of thinking: can the student name the concept, explain the cause, and choose a next check?",
       "Check the reasoning quality rather than scoring the student automatically.",
       "Reflection evidence",
@@ -1693,7 +1733,7 @@
       "A short useful check is better than a long reflection."
     ),
     next_step: reflectionGuide(
-      ["turn this reflection into a next step", "turn reflection into next step", "next action from reflection", "turn feedback into a next step", "how do i turn feedback into a next step"],
+      ["turn this reflection into a next step", "turn reflection into next step", "next action from reflection", "turn feedback into a next step", "how do i turn feedback into a next step", "phrase a reflection", "what should i say i learned", "help me phrase a reflection"],
       "The best next step is small, specific, and tied to the same concept that caused the issue.",
       "Notice whether you need another concept check, a file cleanup step, or a physical test.",
       "Workflow transfer",
