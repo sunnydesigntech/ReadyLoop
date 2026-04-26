@@ -30,6 +30,14 @@ async function ask(question) {
   return window.AI.askSidekick({ question, yearLevel: "Y9", locale: "en", scopedContext: {} });
 }
 
+function assertUsefulCoachAnswer(result, question) {
+  assert.ok(result?.text, `missing answer for ${question}`);
+  assert.equal(result.refused, undefined, `prompt was refused: ${question}`);
+  assert.doesNotMatch(result.text, /Try asking from one of your concept cards/i, question);
+  assert.doesNotMatch(result.text, /come find the technician during open workshop hours/i, question);
+  assert.doesNotMatch(result.text, /need more background/i, question);
+}
+
 test("AI rich content coverage: DT foundation pathway returns a structured mini-lesson", async () => {
   const r = await ask("Teach me the DT foundations I should know before a fabrication submission.");
   assert.match(r.text, /DT foundations before you submit/i);
@@ -74,8 +82,8 @@ test("AI rich content coverage: role-specific prompts do not fall back generical
   ];
   for (const [question, pattern] of prompts) {
     const r = await ask(question);
+    assertUsefulCoachAnswer(r, question);
     assert.match(r.text, pattern, question);
-    assert.doesNotMatch(r.text, /Try asking from one of your concept cards/i);
   }
 });
 
@@ -87,9 +95,73 @@ test("AI rich content coverage: Apps Script guard and prompt spec mirror rich-ro
     "how does google workspace support the system",
     "teach me the dt foundations i should know before a fabrication submission",
   ].forEach(text => assert.ok(aiServerSrc.toLowerCase().includes(text), `missing server guard ${text}`));
+  assert.match(coachPrompt, /version: "5\.8"/);
   assert.match(coachPrompt, /teacher asks about reteaching/);
   assert.match(coachPrompt, /technician asks about issue codes/);
   assert.match(coachPrompt, /admin or judge asks about safeguards/);
+});
+
+test("AI rich content coverage: auto-generated UI prompts have prepared answers", async () => {
+  const prompts = [
+    [
+      "Help me with this DT support question: What should I focus on next in my learning journey? Context: my current learning journey. Give me a direct answer, one concept to learn, one self-check, and one next action.",
+      /next DT learning move|CAD\/CAM|Pre-Submit Check/i,
+    ],
+    [
+      "Create a calm mini-lesson on revision and self-check habits for students with repeated fabrication returns.",
+      /five-minute|flawed file|self-check|formative/i,
+    ],
+    [
+      "Explain this repeated issue pattern for a teacher: CAM foundations. Do not grade students; suggest one reteach task.",
+      /teaching evidence|mini-lesson|not grades|reteach/i,
+    ],
+    [
+      "Explain this repeated issue pattern for a teacher: CAD foundations. Do not grade students; suggest one reteach task.",
+      /teaching evidence|mini-lesson|not grades|reteach/i,
+    ],
+    [
+      "Explain this issue without approving or rejecting. What issue code should I attach?",
+      /issue code|technician|final review|production decision/i,
+    ],
+    [
+      "How should a technician explain returned fabrication files while keeping final review human-controlled?",
+      /technician|issue code|final review|production decision/i,
+    ],
+    [
+      "Give me one calm next move for the DT Learning Studio home page. Explain why it matters and what I should try next.",
+      /next DT learning move|file|submit|revise|ask for help/i,
+    ],
+    [
+      "Help me turn what I should revise next in my DT work into one useful next step. Give me a sentence I can use, one DT term to include, and one check I should do next time.",
+      /revision|concept|recheck|reflection/i,
+    ],
+    [
+      "Help me choose the next DT fabrication skill to practise for Y9.",
+      /next DT learning move|CAD\/CAM|line colour|STL/i,
+    ],
+    [
+      "Give me one good DT starting point for Y9.",
+      /next DT learning move|CAD\/CAM|Pre-Submit Check/i,
+    ],
+    [
+      "I need one calm DT concept refresher about line colour mapping. Keep it short and give one self-check.",
+      /line colour|fabrication instruction|cut|engrave|self-check/i,
+    ],
+    [
+      "Teach me line colour mapping as one short DT mini lesson. Start with a student-friendly definition, explain why it matters in a laser-cut workflow, point out one common misconception, give one quick self-check, and finish with one follow-up question I can answer next.",
+      /line colour|fabrication instruction|cut|engrave|follow-up/i,
+    ],
+    [
+      "How should MakeReady explain admin safeguards, demo privacy, role-based access, and human oversight?",
+      /demo-safe|sample data|human oversight|does not grade|approve|reject/i,
+    ],
+  ];
+
+  for (const [question, pattern] of prompts) {
+    const r = await ask(question);
+    assertUsefulCoachAnswer(r, question);
+    assert.match(r.text, pattern, question);
+  }
 });
 
 export default tests;

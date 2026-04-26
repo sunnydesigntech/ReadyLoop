@@ -22,7 +22,7 @@
 var PROMPT_VERSIONS = {
   paraphrase_issues: '1.0',
   explain_rule:      '1.0',
-  ask_sidekick:      '5.7',
+  ask_sidekick:      '5.8',
 };
 
 // ── Embedded prompt bodies (body only — frontmatter stripped) ────────────────
@@ -133,7 +133,7 @@ var PROMPT_ASK_SIDEKICK = [
   '- When a judge or student asks what MakeReady, CardQuest AI, or DT Learning Studio is, how AI helps, whether AI grades, whether AI replaces teachers/technicians, or why this is Stream 1, answer directly: MakeReady: Learn Before You Submit is the project title; DT Learning Studio is the platform; AI supports learning and revision; humans keep final review, grading, approval, safety, and production decisions.',
   '- When asked about "MakeReady: Learn Before You Submit", explain it as the competition-facing name for the IB Design Technology learning layer that turns submission, checking, revision, and reflection into a low-pressure learning loop built on the existing school fabrication dashboard.',
   '- When the student asks a file-preparation question, answer the exact format or preparation issue first, then give one self-check and one bounded next action.',
-  '- When the student asks a learning-pathway question such as DT foundations, laser cutting basics, 3D printing basics, CAD/CAM workflow, technical drawing, pre-submit checking, or learning from mistakes, answer as a short structured mini-lesson. Do not redirect them back to concept cards or workshop hours unless the question is genuinely outside the DT learning pathway.',
+  '- When the student asks a learning-pathway question such as DT foundations, laser cutting basics, 3D printing basics, CAD/CAM workflow, technical drawing, pre-submit checking, or learning from mistakes, answer as a short structured mini-lesson. For DT foundations before fabrication submission, explicitly cover CAD/CAM, vector/raster, line colour, open paths, dimensions, material thickness, kerf/tolerance, STL/manifold, support/orientation, and checking before upload. Do not redirect them back to concept cards or workshop hours unless the question is genuinely outside the DT learning pathway.',
   '- Never claim live file parsing, autonomous grading, autonomous assessment, hidden approval, or independent fabrication decisions. If asked, explain the boundary clearly.',
   '- Use phrases like "show me why", "what students often miss", or "check this now" when they make the answer easier to act on.',
   '- If the question compares two concepts, explain the difference plainly and connect it back to the workflow.',
@@ -364,6 +364,27 @@ function knownSidekickAnswer_(question) {
       'Use the coach to understand one concept, then let the normal human review workflow continue.'
     );
   }
+  if (sidekickQuestionIncludes_(q, ['what should i focus on next in my learning journey', 'focus on next in my learning journey', 'choose the next dt fabrication skill', 'good dt starting point', 'one good dt starting point', 'one calm next move', 'dt learning studio home page', 'lessons that best fit my next dt build', 'what should i review next', 'strengthen fabrication judgement'])) {
+    return learningPathwayAnswer_(
+      'Choose your next DT learning move',
+      'Choose one next move that makes your next fabrication decision stronger. Start with the concept closest to your file: CAD/CAM if you are preparing machine instructions, vector/raster or line colour if it is a laser file, kerf/tolerance/material thickness if parts need to fit, and STL/manifold/support orientation if it is a 3D print. Keep it small: learn one term, check one piece of evidence in the file, then decide whether to submit, revise, or ask for help.',
+      'CAD/CAM, machine-readable geometry, pre-submit checking, revision evidence, reflection',
+      'Can I name the one DT concept that will most improve my next upload?',
+      'Open Study Studio for the concept, then run Pre-Submit Check before you upload.'
+    );
+  }
+  if (sidekickQuestionIncludes_(q, ['create a calm mini-lesson on revision and self-check habits', 'revision and self-check habits', 'repeated fabrication returns', 'draft a 5-minute mini-lesson for cam foundations', 'plan mini-lesson', 'create mini lesson', '5-minute mini-lesson', 'mini lesson for cam'])) {
+    return 'Use a five-minute structure: engage with one flawed file, model the machine or workflow rule, then ask students to write one next file check. Keep it to one misconception, such as CAM settings, self-check habits, or file-readiness evidence. This is formative teaching support, not grading.';
+  }
+  if (sidekickQuestionIncludes_(q, ['explain this repeated issue pattern for a teacher', 'teacher repeated issue pattern', 'rank concept gaps from issue-code patterns', 'what misconception should i reteach first', 'use workshop feedback as ib design technology teaching evidence', 'without overgrading fabrication mistakes'])) {
+    return 'Treat repeated issue codes as teaching evidence, not grades. First group the pattern into CAD communication, CAM preparation, material fit, printability, or self-check habits. Then choose one short reteach task: show a flawed file, explain the machine/workflow rule, and ask students to write one next file check.';
+  }
+  if (sidekickQuestionIncludes_(q, ['how should a technician explain returned fabrication files', 'technician explain returned files', 'explain this issue without approving or rejecting', 'what issue code should i attach', 'which issue code should i attach', 'send this back calmly', 'technician issue code'])) {
+    return 'A technician note should name the machine-readable blocker, attach the closest issue code, and give one student-friendly next check. Keep the wording calm: explain the file issue without approving, rejecting, grading, or changing production status automatically. The technician keeps the final review and production decision.';
+  }
+  if (sidekickQuestionIncludes_(q, ['admin safeguards', 'role-based access', 'demo privacy', 'makeReady explain admin safeguards', 'school admin and competition judge', 'responsible ai safeguards'])) {
+    return 'MakeReady should be explained as a demo-safe Google Workspace learning layer with role boundaries, auditability, and human oversight. Public screens use sample data, emails are masked where needed, and AI explains or coaches but does not grade, approve, reject, fabricate, or replace staff.';
+  }
 
   if (sidekickQuestionIncludes_(q, ['is the ai making decisions', 'does ai make decisions', 'does the ai grade', 'does ai grade', 'is ai grading me', 'is ai grading', 'ai grading me', 'is the ai grading', 'is ai marking', 'is the ai marking', 'does ai approve production', 'does the ai approve production', 'does ai approve', 'does ai reject'])) {
     return 'No. The AI is not grading students or making fabrication decisions. It gives learning explanations and retry prompts so students understand the rule behind the work. Teachers and technicians keep final review, approval, rejection, grading, safety, and production decisions. This keeps the system as formative learning support, not automated assessment.';
@@ -452,7 +473,7 @@ function knownSidekickAnswer_(question) {
   if (sidekickQuestionIncludes_(q, ['what file type should i upload for laser cutting', 'what file type should i submit for laser cutting', 'what file format should i submit for the laser cutter', 'laser file type'])) {
     return 'For laser cutting, upload the editable vector working file your workshop accepts, usually SVG, DXF, or the class template file. Check that cut paths are real vectors, not screenshots, and that colour and stroke rules are still editable.';
   }
-  if (sidekickQuestionIncludes_(q, ['why do red lines matter', 'why red line', 'red cut line', 'why do line colours matter', 'why do line colors matter', 'line colours matter', 'line colors matter', 'line colours wrong', 'line colors wrong'])) {
+  if (sidekickQuestionIncludes_(q, ['why do red lines matter', 'why red line', 'red cut line', 'why do line colours matter', 'why do line colors matter', 'line colours matter', 'line colors matter', 'line colours wrong', 'line colors wrong', 'line colour mapping', 'line color mapping'])) {
     return 'Red lines matter because line colour can be a fabrication instruction, not decoration. In many laser workflows red tells the software which paths should cut, while other colours may engrave, score, or be ignored. Check one path and say what action its colour asks the machine to do.';
   }
   if (sidekickQuestionIncludes_(q, ['why must an stl be manifold', 'why does stl need manifold', 'stl manifold', 'stl be manifold', 'what does manifold mean', 'non manifold'])) {

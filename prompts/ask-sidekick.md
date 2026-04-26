@@ -1,6 +1,6 @@
 ---
 id: ask_sidekick
-version: "5.7"
+version: "5.8"
 description: Contextual Q&A scoped to workshop concepts, concept library, mastery-map signals, revision reflections, and the student's own submissions. Refuses off-topic, state-changing, and grading questions.
 locale_aware: true
 ---

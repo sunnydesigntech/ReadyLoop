@@ -23,12 +23,13 @@
   const PROMPT_VERSIONS = {
     paraphrase_issues: "1.0",
     explain_rule:      "1.0",
-    ask_sidekick:      "5.7",
+    ask_sidekick:      "5.8",
   };
 
   // Off-topic guardrail for the Ask sidekick
   const OFFTOPIC_RE = /(grade|mark\s+this|change\s+status|approve|reject|personal|home\s+address|phone\s+number|my\s+email|personal\s+email|password)/i;
   const AI_ROLE_QUESTION_RE = /\b(ai|coach|system|cardquest|learning guide)\b.*\b(grade|grading|mark|marking|assess|approve|reject|decision|decisions|replace|teacher|technician|ethical|oversight|stream|data|privacy)\b/i;
+  const ROLE_EXPLANATION_RE = /(do not grade|without grading|not grading|does not grade|do not approve|without approving|without approving or rejecting|without rejecting|does not approve|does not reject|human[- ]controlled|human oversight|final review|teacher|technician|admin|judge|safeguard|privacy|sample data|demo data|role-based|reteach|mini-lesson|supportive nudge|feedback wording|issue code|returned fabrication files)/i;
 
   async function paraphraseIssues(issueCodes, yearLevel, locale) {
     const L = locale || (window.i18n?.getLocale() || "en");
@@ -81,7 +82,7 @@
     }
     const L = locale || (window.i18n?.getLocale() || "en");
     // Refusal surface — test the actual question string
-    if (OFFTOPIC_RE.test(question) && !AI_ROLE_QUESTION_RE.test(question)) {
+    if (OFFTOPIC_RE.test(question) && !AI_ROLE_QUESTION_RE.test(question) && !ROLE_EXPLANATION_RE.test(question)) {
       const refused = {
         text: window.t ? window.t("ai.off_topic", null, L) : "That's outside what I can help with here. I cover file prep, machine rules, revision steps, and workshop guidance.",
         refused: true,
@@ -1239,7 +1240,7 @@
       "Run the matching Pre-Submit Check, then inspect the first issue instead of guessing."
     ),
     revision_and_reflection: learningPathwayGuide(
-      ["help me learn from my fabrication mistake", "learn from mistakes", "learn from my mistake", "common dt mistakes", "repeatable self-check habit", "turn common dt mistakes into a repeatable self-check habit"],
+      ["help me learn from my fabrication mistake", "learn from mistakes", "learn from my mistake", "common dt mistakes", "repeatable self-check habit", "turn common dt mistakes into a repeatable self-check habit", "revision and self-check habits", "calm mini-lesson on revision and self-check habits", "repeated fabrication returns", "what i should revise next"],
       "Learn from a fabrication mistake",
       "Help me learn from my fabrication mistake.",
       "Revision and reflection loop",
@@ -1247,6 +1248,16 @@
       "Use five small steps:\n1. Name the issue.\n2. Connect it to a DT concept.\n3. Fix the cause, not only the symptom.\n4. Recheck the file.\n5. Write one reflection for next time.\nMistakes are part of design iteration. The aim is not to avoid every mistake, but to understand and improve.",
       "Can I explain the cause of the mistake, not just the edit I made?",
       "Open Revision Clinic, retry the quick check, then save one next-time reflection."
+    ),
+    next_learning_move: learningPathwayGuide(
+      ["what should i focus on next in my learning journey", "choose the next dt fabrication skill", "good dt starting point", "one calm next move", "current dt workflow in the studio", "dt learning studio home page", "lessons that best fit my next dt build", "recommended next concept", "what should i review next", "strengthen fabrication judgement"],
+      "Choose your next DT learning move",
+      "What should I focus on next in my learning journey?",
+      "Personal next-step learning pathway",
+      ["CAD/CAM", "machine-readable geometry", "pre-submit checking", "revision evidence", "reflection"],
+      "Choose one next move that makes your next fabrication decision stronger. Start with the concept that is closest to the file you are working on: CAD/CAM if you are preparing machine instructions, vector/raster or line colour if it is a laser file, kerf/tolerance/material thickness if parts need to fit, and STL/manifold/support orientation if it is a 3D print.\nKeep it small: learn one term, check one piece of evidence in the file, then decide whether to submit, revise, or ask for help.",
+      "Can I name the one DT concept that will most improve my next upload?",
+      "Open Study Studio for the concept, then run Pre-Submit Check before you upload."
     ),
     stream_one: learningPathwayGuide(
       ["how does makeready fit airea stream 1", "makeready fit airea stream 1", "stream 1", "airea stream 1"],
@@ -1271,6 +1282,46 @@
   };
 
   const SUPPORT_GUIDE_LIBRARY = {
+    next_learning_focus: supportGuide(
+      ["what should i focus on next in my learning journey", "focus on next in my learning journey", "choose the next dt fabrication skill", "good dt starting point", "one good dt starting point", "one calm next move", "dt learning studio home page", "lessons that best fit my next dt build", "what should i review next", "strengthen fabrication judgement"],
+      "Start with one small learning move that makes your next file easier for the machine and reviewer to understand.",
+      "Check which stage you are in: Learn, Check, Submit, Revise, or Reflect. Then choose one concept that matches that stage.",
+      "Learning pathway selection",
+      "If you are unsure, begin with DT foundations, then run Pre-Submit Check before upload.",
+      "If a current returned issue exists, start in Revision Clinic instead of opening a new topic."
+    ),
+    teacher_issue_pattern: supportGuide(
+      ["explain this repeated issue pattern for a teacher", "teacher repeated issue pattern", "rank concept gaps from issue-code patterns", "what misconception should i reteach first", "use workshop feedback as ib design technology teaching evidence", "without overgrading fabrication mistakes"],
+      "Treat repeated issue codes as teaching evidence, not grades. Pick the pattern that blocks the most students from preparing files independently.",
+      "Check whether the pattern is CAD communication, CAM preparation, material fit, printability, or self-check habits.",
+      "Teacher reteach signal",
+      "Turn the pattern into one five-minute mini-lesson with a flawed example, one rule, and one student self-check.",
+      "Use teacher judgement for follow-up; the AI can suggest wording but cannot assess students."
+    ),
+    teacher_mini_lesson: supportGuide(
+      ["create a calm mini-lesson on revision and self-check habits", "draft a 5-minute mini-lesson for cam foundations", "plan mini-lesson", "create mini lesson", "5-minute mini-lesson", "mini lesson for cam", "revision and self-check habits for students with repeated fabrication returns"],
+      "Use a five-minute structure: engage with one flawed file, model the machine/workflow rule, then ask students to write one next file check.",
+      "Check that the lesson targets one misconception instead of trying to reteach the whole unit.",
+      "Mini-lesson planning",
+      "Use the draft in Teaching Studio, then ask students to save one reflection or before/after evidence.",
+      "Keep it formative: the mini-lesson supports learning and does not generate grades."
+    ),
+    technician_feedback_language: supportGuide(
+      ["how should a technician explain returned fabrication files", "explain this issue without approving or rejecting", "what issue code should i attach", "which issue code should i attach", "send this back calmly", "technician explain returned files", "technician issue code"],
+      "A technician note should name the machine-readable blocker, attach the closest issue code, and give one student-friendly next check.",
+      "Check whether the blocker is path logic, text conversion, line colour, duplicate lines, material fit, mesh health, or support orientation.",
+      "Human-controlled fabrication review",
+      "Write one calm sentence that explains the issue without approving, rejecting, grading, or changing production status automatically.",
+      "The technician keeps the final review and production decision."
+    ),
+    admin_safeguard_context: supportGuide(
+      ["admin safeguards", "role-based access", "demo privacy", "sample data", "makeReady explain admin safeguards", "school admin and competition judge", "responsible ai safeguards"],
+      "MakeReady should be explained as a demo-safe Google Workspace learning layer with role boundaries, auditability, and human oversight.",
+      "Check that public screens show sample data only, emails are masked where needed, and AI boundaries are visible.",
+      "Responsible AI governance",
+      "Use the Admin safeguards view to show that AI explains and coaches, but does not grade, approve, reject, fabricate, or replace staff.",
+      "In production, keep role-based access, audit logs, and school data policies in place."
+    ),
     laser_file_type: supportGuide(
       ["what file type should i upload for laser cutting", "what file type should i submit for laser cutting", "what file format should i submit for the laser cutter", "laser file type", "laser cutter file format"],
       "For laser cutting, upload the editable vector working file your workshop accepts, usually SVG, DXF, or the class template file.",
@@ -1368,7 +1419,7 @@
       "Avoid using the AI response as a grade or ranking; it should guide a human support choice."
     ),
     teacher_mini_lesson: supportGuide(
-      ["draft a 5-minute mini-lesson for cam foundations", "plan mini-lesson", "create mini lesson", "5-minute mini-lesson", "mini lesson for cam"],
+      ["create a calm mini-lesson on revision and self-check habits", "revision and self-check habits for students with repeated fabrication returns", "draft a 5-minute mini-lesson for cam foundations", "plan mini-lesson", "create mini lesson", "5-minute mini-lesson", "mini lesson for cam"],
       "A strong five-minute reteach uses one flawed example, one machine/workflow rule, and one quick check.",
       "Check that the lesson targets a misconception such as 'a good-looking CAD file is already CAM-ready'.",
       "Misconception-led mini-lesson",
@@ -1830,7 +1881,7 @@
   }
 
   function _renderConceptGuide(entry) {
-    return `${entry.short_title}: ${entry.student_friendly_definition} Why it matters: ${entry.why_it_matters} Students often mix this up by thinking ${entry.common_misconception.toLowerCase()} What the workflow really needs is this: ${entry.machine_or_workflow_truth} Check this now: ${entry.self_check} Example: ${entry.mini_example} Try this next: ${entry.retry_prompt} If that makes sense now, remember this: ${entry.reinforcement_if_correct} Follow-up: ${entry.follow_up_question}`;
+    return `${entry.short_title}: ${entry.student_friendly_definition} Why it matters: ${entry.why_it_matters} Common mix-up: ${entry.common_misconception} What the workflow really needs is this: ${entry.machine_or_workflow_truth} Check this now: ${entry.self_check} Example: ${entry.mini_example} Try this next: ${entry.retry_prompt} If that makes sense now, remember this: ${entry.reinforcement_if_correct} Follow-up: ${entry.follow_up_question}`;
   }
 
   function _renderSupportGuide(entry) {
@@ -1971,11 +2022,26 @@
     const matchedCompetitionGuide = _matchGuideEntry(q, COMPETITION_GUIDE_LIBRARY);
     const matchedLearningPathwayGuide = _matchGuideEntry(q, LEARNING_PATHWAY_GUIDES);
     const matchedQuestionGuide = _matchQuestionGuide(q);
+    const roleSupportPrompt = /(teacher|technician|admin|judge|mini-lesson|mini lesson|reteach|issue pattern|supportive nudge|feedback wording|approving|rejecting|issue code|human-controlled|human controlled|safeguard|privacy|role-based|sample data|demo data)/.test(q);
+
+    if (matchedSupportGuide && roleSupportPrompt) {
+      return {
+        text: _renderSupportGuide(matchedSupportGuide),
+        model: "pre-authored-v6",
+      };
+    }
 
     if (matchedLearningPathwayGuide && !/(what comes next|what should i study after|what should i learn after|what should i study before|what comes before|prerequisite)/.test(q)) {
       return {
         text: _renderLearningPathwayGuide(matchedLearningPathwayGuide),
         model: "pre-authored-v8-learning-pathway",
+      };
+    }
+
+    if (matchedConceptGuide && /(one calm dt concept refresher|short dt mini lesson|teach me|learn more|show me why|teach me the term|help me understand|concept card|concept refresher)/.test(q)) {
+      return {
+        text: _renderConceptGuide(matchedConceptGuide),
+        model: "pre-authored-v6",
       };
     }
 

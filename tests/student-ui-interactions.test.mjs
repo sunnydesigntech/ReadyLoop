@@ -100,7 +100,7 @@ test("submission flow: stopgap hero art is selected by workflow context", () => 
 });
 
 test("student studio: sidekick prompt and fallback stay aligned to phase 21", () => {
-  assert.match(aiSrc, /ask_sidekick:\s+"5\.7"/);
+  assert.match(aiSrc, /ask_sidekick:\s+"5\.8"/);
   assert.match(aiSrc, /double lines\|duplicate lines/);
   assert.match(aiSrc, /why pre-submit\|why does pre-submit matter/);
   assert.match(aiSrc, /why reflection\|why does reflection matter/);
@@ -110,7 +110,7 @@ test("student studio: sidekick prompt and fallback stay aligned to phase 21", ()
   assert.match(aiSrc, /REFLECTION_GUIDE_LIBRARY/);
   assert.match(aiSrc, /COMPETITION_GUIDE_LIBRARY/);
   assert.match(aiSrc, /QUESTION_BANK_LIBRARY/);
-  assert.match(coachPrompt, /version: "5\.7"/);
+  assert.match(coachPrompt, /version: "5\.8"/);
   assert.match(coachPrompt, /When it fits, shape the answer in this order:/);
 });
 
