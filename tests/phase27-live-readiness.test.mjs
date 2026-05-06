@@ -23,6 +23,8 @@ test("phase 27: Ask Coach supports escape close and focus restoration", () => {
   assert.match(roleSrc, /panelRef\.current\?\.focus/);
   assert.match(roleSrc, /restoreFocusRef\.current\?\.focus/);
   assert.match(roleSrc, /aria-label="Close Ask Coach panel"/);
+  assert.match(roleSrc, /ariaLabel="Close Ask Coach panel"/);
+  assert.match(roleSrc, /ariaLabel="Send Ask Coach question"/);
 });
 
 test("phase 27: role switching closes Ask Coach and clears stale seed prompt", () => {

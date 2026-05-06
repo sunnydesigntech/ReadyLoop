@@ -1,21 +1,80 @@
 // The submission flow: single smart page that reveals constraints live.
 
-function studentAssetSrc_(key) {
-  return (window.STUDENT_IMAGE_ASSETS && window.STUDENT_IMAGE_ASSETS[key]) || "";
+function submissionAssetSrc_(key) {
+  const assets = window.STUDENT_IMAGE_ASSETS || {};
+  const aliases = {
+    coachRobotWave: "coachBadgeReadyLoop",
+    coachRobotThink: "coachContextVisual",
+    conceptCadToCam: "lessonCadCamFoundations",
+    conceptVectorVsRaster: "lessonVectorRaster",
+    conceptOpenVsClosedPath: "issueOpenPathPreview",
+    conceptNonManifoldVsPrintable: "lesson3dPrintBasics",
+    pathwayLaserCutBasics: "sampleSvgAnalysisVisual",
+    pathway3dPrintBasics: "sampleStlAnalysisVisual",
+  };
+  return (aliases[key] && assets[aliases[key]]) || assets[key] || "";
 }
 
 function submissionCoachPrompt_(topic, context = "this DT submission") {
   return `Help me with one guided submission question about ${topic}. First identify the most likely student misunderstanding, explain why it matters in ${context}, teach one DT term, give one practical self-check, and end with one calm next move.`;
 }
 
-const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => {
+function submissionReferenceLooksValid_(value, demoMode) {
+  const ref = String(value || "").trim();
+  if (!ref) return true;
+  if (/^https:\/\/(drive|docs)\.google\.com\//i.test(ref)) return true;
+  if (demoMode && /^[\w .()[\]-]+\.(svg|dxf|af|afdesign|stl|3mf|pdf|png|jpe?g)$/i.test(ref)) return true;
+  return false;
+}
+
+function driveEvidenceFromReference_(value, demoMode) {
+  const ref = String(value || "").trim();
+  if (!ref) return { driveId: null, url: null, reference: "" };
+  const idMatch =
+    ref.match(/\/d\/([A-Za-z0-9_-]{10,})/) ||
+    ref.match(/[?&]id=([A-Za-z0-9_-]{10,})/) ||
+    ref.match(/\/folders\/([A-Za-z0-9_-]{10,})/);
+  if (idMatch) return { driveId: idMatch[1], url: ref, reference: ref };
+  if (demoMode) return { driveId: `demo-reference-${Date.now()}`, url: null, reference: ref };
+  return { driveId: null, url: null, reference: ref };
+}
+
+const READYLOOP_SAMPLE_SVG_ANALYSIS = {
+  clean: {
+    label: "Clean laser SVG",
+    text: `<svg xmlns="http://www.w3.org/2000/svg" width="120mm" height="80mm" viewBox="0 0 120 80"><path d="M10 10 H110 V70 H10 Z" stroke="#ff0000" fill="none"/></svg>`,
+  },
+  raster: {
+    label: "SVG with raster image",
+    text: `<svg xmlns="http://www.w3.org/2000/svg" width="120mm" height="80mm" viewBox="0 0 120 80"><image href="logo.png" x="10" y="10" width="80" height="40"/><path d="M5 5 H115 V75 H5 Z" stroke="#ff0000" fill="none"/></svg>`,
+  },
+  text: {
+    label: "SVG with editable text",
+    text: `<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="60mm" viewBox="0 0 100 60"><text x="10" y="30">Name</text><path d="M5 5 H95 V55 H5 Z" stroke="#ff0000" fill="none"/></svg>`,
+  },
+  open: {
+    label: "SVG with possible open paths",
+    text: `<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="60mm" viewBox="0 0 100 60"><path d="M10 10 H90 V50 H10" stroke="#ff0000" fill="none"/><polyline points="10,55 40,55 40,45" stroke="#0000ff" fill="none"/></svg>`,
+  },
+  duplicate: {
+    label: "SVG with duplicate path",
+    text: `<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80"><path d="M10 10 H70 V70 H10 Z" stroke="#ff0000" fill="none"/><path d="M10 10 H70 V70 H10 Z" stroke="#ff0000" fill="none"/></svg>`,
+  },
+};
+
+const FILE_ANALYSIS_HUMAN_BOUNDARY =
+  "Technician still reviews. Technician review is still required. ReadyLoop can explain likely issues, but it does not approve, reject, grade, schedule, or fabricate.";
+
+const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel, revisionSourceJob = null }) => {
   const [pathway, setPathway] = React.useState("dt");
   const [machine, setMachine] = React.useState("");
   const [material, setMaterial] = React.useState("");
   const [title, setTitle] = React.useState("");
   const [brief, setBrief] = React.useState("");
   const [file, setFile] = React.useState(null);           // { name, size, _base64 }
+  const [fileReference, setFileReference] = React.useState("");
   const [screenshotFile, setScreenshotFile] = React.useState(null); // 3D printer dimensions
+  const [dimensionReference, setDimensionReference] = React.useState("");
   const [teacher, setTeacher] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [submitError, setSubmitError] = React.useState(null);
@@ -25,21 +84,37 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
   const [showAllCoachChecks, setShowAllCoachChecks] = React.useState(false);
   const [showMoreMistakes, setShowMoreMistakes] = React.useState(false);
   const [submitQuizAnswer, setSubmitQuizAnswer] = React.useState(null);
+  const [localSvgText, setLocalSvgText] = React.useState("");
 
   const rules = YEAR_RULES[year] || YEAR_RULES.Y9;
+  const demoMode = !!(window.API?.getMode?.().demo);
   const selectedMachine = machine ? MACHINES[machine] : null;
+  const revisionIssueCodes = React.useMemo(() => {
+    if (!revisionSourceJob || !Array.isArray(revisionSourceJob.issues)) return [];
+    return revisionSourceJob.issues
+      .map(issue => typeof issue === "string" ? issue : issue?.code)
+      .filter(Boolean);
+  }, [revisionSourceJob]);
+  const revisionNumber = revisionSourceJob
+    ? (Number(revisionSourceJob.revisionNumber || revisionSourceJob.revision_number || 0) + 1)
+    : null;
   const isLaser = selectedMachine?.kind === "Laser cutter";
   const isPrinter = selectedMachine?.kind === "3D printer";
   const coach = window.derivePreSubmissionCoach_
     ? window.derivePreSubmissionCoach_(year, machine, pathway)
     : { headline: "Learn before you submit", checks: [], commonMistakes: [] };
+  const fileReferenceValid = submissionReferenceLooksValid_(fileReference, demoMode);
+  const hasFileEvidence = !!file || (fileReference.trim().length > 0 && fileReferenceValid);
+  const dimensionReferenceValid = submissionReferenceLooksValid_(dimensionReference, demoMode);
+  const hasDimensionEvidence = !isPrinter || !!screenshotFile || (dimensionReference.trim().length > 0 && dimensionReferenceValid);
   const canSubmit = (
     title.trim().length > 0 &&
+    brief.trim().length > 0 &&
     machine &&
     material &&
-    file &&
+    hasFileEvidence &&
     (pathway !== "special" || teacher.trim().length > 0) &&
-    (!isPrinter || screenshotFile)
+    hasDimensionEvidence
   );
   const visibleChecks = showAllCoachChecks ? (coach.checks || []) : (coach.checks || []).slice(0, 3);
   const visibleMistakes = showMoreMistakes ? (coach.commonMistakes || []) : (coach.commonMistakes || []).slice(0, 2);
@@ -59,7 +134,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
           body: "Material changes what the technician expects and how realistic the build is for school production.",
           meta: "Finish setup before upload",
         }
-      : !file || !title.trim() || (isPrinter && !screenshotFile)
+      : !hasFileEvidence || !title.trim() || !brief.trim() || !hasDimensionEvidence
         ? {
             title: "Run one short self-check",
             body: "Use the quick checks below, then finish the remaining upload evidence when the logic makes sense.",
@@ -88,8 +163,8 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
     {
       key: "check",
       label: "Check",
-      done: !!selectedMachine && !!material && !!file && (!isPrinter || !!screenshotFile),
-      active: !!selectedMachine && !!material && (!file || (isPrinter && !screenshotFile)),
+      done: !!selectedMachine && !!material && hasFileEvidence && hasDimensionEvidence,
+      active: !!selectedMachine && !!material && (!hasFileEvidence || !hasDimensionEvidence),
       onClick: () => setCoachPanel("check"),
     },
     {
@@ -173,13 +248,38 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
           options: ["A nice perspective view", "A dimension screenshot", "A colourful render"],
           answer: "A dimension screenshot",
         };
-  const heroAssetKey = !selectedMachine
-    ? "modernMakerWorkspaceWithCreativeTools"
-    : isPrinter
-      ? "creativeWorkspaceWith3dDesignTools"
-      : "modernMakerWorkspaceWithLaserCuttingSetup";
-  const heroAssetSrc = studentAssetSrc_(heroAssetKey);
-  const coachRobotSrc = studentAssetSrc_(isPrinter ? "coachRobotThink" : "coachRobotWave");
+  const heroAssetKey = "heroGuidedSubmit";
+  const heroAssetSrc = submissionAssetSrc_(heroAssetKey);
+  const coachRobotSrc = submissionAssetSrc_(isPrinter ? "coachRobotThink" : "coachRobotWave");
+  const fileAnalysisPayload = React.useMemo(() => ({
+    fileName: file?.name || fileReference.trim(),
+    file_reference: fileReference.trim() || file?.name || "",
+    file_url: fileReference.trim(),
+    machine,
+    machineLabel: selectedMachine?.kind || selectedMachine?.name || "",
+    material,
+    materialThickness: String(material || "").match(/\b\d+(\.\d+)?\s*mm\b/i)?.[0] || "",
+    dimension_reference: dimensionReference.trim(),
+    design_intention: brief.trim(),
+    brief: brief.trim(),
+    dataMode: demoMode ? "PUBLIC_DEMO" : "SCHOOL_INTERNAL",
+    svgText: localSvgText.trim(),
+  }), [brief, demoMode, dimensionReference, file, fileReference, localSvgText, machine, material, selectedMachine]);
+  const fileAnalysis = React.useMemo(() => {
+    if (!window.ReadyLoopFileAnalysis?.analyseAvailableSubmissionFile) return null;
+    return window.ReadyLoopFileAnalysis.analyseAvailableSubmissionFile(fileAnalysisPayload);
+  }, [fileAnalysisPayload]);
+  const fileAnalysisIssues = fileAnalysis?.detectedIssues || [];
+  const fileAnalysisBlockers = fileAnalysisIssues.filter(issue => issue.severity === "BLOCKER");
+  const fileAnalysisModeLabel = fileAnalysis?.mode === "CONTENT_ANALYSIS"
+    ? "Content analysis"
+    : fileAnalysis?.mode === "METADATA_OR_REFERENCE_CHECK"
+      ? "Metadata/reference check"
+      : "Checklist guidance";
+  const fileAnalysisPrimaryNextAction = fileAnalysis?.nextActions?.[0]
+    || (fileAnalysisBlockers.length
+      ? "Fix the first blocker before submitting, then re-run the check."
+      : "Do one final self-check, then submit for technician review.");
 
   // Allowed machines by pathway
   const allowedMachines = pathway === "dt"
@@ -188,11 +288,14 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
 
   const missingFields = [
     !title.trim() && "project title",
+    !brief.trim() && "design intention",
     !machine && "machine",
     !material && "material",
-    !file && "design file",
+    !hasFileEvidence && "design file or Drive reference",
+    fileReference.trim() && !fileReferenceValid && "valid Google Drive link or demo filename",
     pathway === "special" && !teacher.trim() && "teacher / sponsor email",
-    isPrinter && !screenshotFile && "dimension screenshot",
+    isPrinter && !hasDimensionEvidence && "dimension screenshot or reference",
+    isPrinter && dimensionReference.trim() && !dimensionReferenceValid && "valid dimension screenshot reference",
   ].filter(Boolean);
 
   React.useEffect(() => {
@@ -200,12 +303,12 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
       setCoachPanel("why");
       return;
     }
-    if (!file || !title.trim() || (isPrinter && !screenshotFile)) {
+    if (!hasFileEvidence || !title.trim() || !brief.trim() || !hasDimensionEvidence) {
       setCoachPanel("check");
       return;
     }
     setCoachPanel("machine");
-  }, [selectedMachine, material, file, title, isPrinter, screenshotFile]);
+  }, [selectedMachine, material, hasFileEvidence, hasDimensionEvidence, title, brief]);
 
   React.useEffect(() => {
     setSubmitQuizAnswer(null);
@@ -217,7 +320,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
     setSubmitError(null);
     setSharingWarning(false);
 
-    const doCreate = (driveId, driveUrl, sharingFailed, thumbDriveId) => {
+    const doCreate = (driveId, driveUrl, sharingFailed, thumbDriveId, fileReferenceValue = "") => {
       if (sharingFailed) setSharingWarning(true);
       const payload = {
         title: title.trim(),
@@ -228,22 +331,36 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
         teacher_email: teacher.trim() || null,
         file_drive_id: driveId || null,
         file_url: driveUrl || null,
+        file_reference: fileReferenceValue || file?.name || driveUrl || null,
         thumbnail_drive_id: thumbDriveId || null,
+        dimension_reference: dimensionReference.trim() || null,
+        data_mode: demoMode ? "DEMO" : "LIVE",
+        ai_summary: fileAnalysis
+          ? `${fileAnalysis.mode}: ${(fileAnalysis.detectedIssues || []).length} issue(s), ${(fileAnalysis.unsupportedChecks || []).length} unsupported/manual check(s). ${fileAnalysis.aiBoundaryMessage || FILE_ANALYSIS_HUMAN_BOUNDARY}`
+          : (coachNow?.body || null),
+        fileAnalysis: fileAnalysis || null,
+        file_analysis_json: fileAnalysis ? JSON.stringify(fileAnalysis) : "",
+        pre_submit_issue_codes: fileAnalysis ? (fileAnalysis.detectedIssues || []).map(issue => issue.issueCode).filter(Boolean) : [],
+        originalSubmissionId: revisionSourceJob?.originalSubmissionId || revisionSourceJob?.original_submission_id || revisionSourceJob?.id || null,
+        revisionNumber,
+        resubmittedAt: revisionSourceJob ? new Date().toISOString() : null,
+        previousIssueCodes: revisionIssueCodes,
         // student_email / student_name / year / class are resolved server-side
         // from the authenticated actor's Users sheet row — never sent by the client.
       };
       API.createJob(payload)
-        .then(() => { setSubmitting(false); onSubmit(); })
+        .then((job) => { setSubmitting(false); onSubmit(job); })
         .catch(err => { setSubmitting(false); setSubmitError(String(err)); });
     };
 
     const uploadScreenshot = (driveId, driveUrl, sharingFailed) => {
       if (screenshotFile && screenshotFile._base64) {
         API.uploadFile(screenshotFile._base64, screenshotFile.name)
-          .then(r => doCreate(driveId, driveUrl, sharingFailed || r.sharingFailed, r.driveId))
-          .catch(() => doCreate(driveId, driveUrl, sharingFailed, null));
+          .then(r => doCreate(driveId, driveUrl, sharingFailed || r.sharingFailed, r.driveId, fileReference.trim()))
+          .catch(() => doCreate(driveId, driveUrl, sharingFailed, null, fileReference.trim()));
       } else {
-        doCreate(driveId, driveUrl, sharingFailed, null);
+        const dimensionEvidence = driveEvidenceFromReference_(dimensionReference, demoMode);
+        doCreate(driveId, driveUrl, sharingFailed, dimensionEvidence.driveId, fileReference.trim());
       }
     };
 
@@ -252,12 +369,33 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
         .then(result => uploadScreenshot(result.driveId, result.url, result.sharingFailed))
         .catch(err => { setSubmitting(false); setSubmitError("File upload failed: " + String(err)); });
     } else {
-      uploadScreenshot(null, null, false);
+      const evidence = driveEvidenceFromReference_(fileReference, demoMode);
+      if (!evidence.driveId) {
+        setSubmitting(false);
+        setSubmitError("Use a Google Drive file link here, or upload a file directly.");
+        return;
+      }
+      uploadScreenshot(evidence.driveId, evidence.url, false);
     }
   };
 
   return (
     <div style={{ maxWidth: 1100, margin: "0 auto", padding: "24px 32px 80px" }}>
+      {revisionSourceJob ? (
+        <Card padding={14} style={{ marginBottom: 16, background: "var(--accent-soft)", borderColor: "color-mix(in oklab, var(--accent) 24%, white)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+            <div>
+              <div className="small-caps" style={{ marginBottom: 4 }}>Revision resubmission</div>
+              <div style={{ fontSize: 13, color: "var(--ink-700)", lineHeight: 1.5 }}>
+                This upload is linked to {revisionSourceJob.id}. Revision #{revisionNumber} keeps the previous issue codes connected to the new file.
+              </div>
+            </div>
+            <span className="chip" style={{ background: "var(--ink-0)", color: "var(--accent-ink)" }}>
+              {revisionIssueCodes.length ? revisionIssueCodes.join(", ") : "No issue code"}
+            </span>
+          </div>
+        </Card>
+      ) : null}
       <Card padding={0} style={{ overflow: "hidden", marginBottom: 22, borderRadius: 24, boxShadow: "var(--shadow-pop)" }}>
         <div className="dt-student-hero-grid" style={{ alignItems: "stretch" }}>
           <div style={{ padding: "24px 26px 20px" }}>
@@ -289,9 +427,10 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
           <div style={{ minHeight: 206, position: "relative", background: "linear-gradient(135deg, rgba(234,240,255,1), rgba(255,241,232,0.98))", overflow: "hidden" }}>
             {heroAssetSrc ? (
               <img
+                className="rl-image--hero-contain"
                 src={heroAssetSrc}
                 alt={isPrinter ? "3D printing workspace preview" : "Laser cutting workspace preview"}
-                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: 8, boxSizing: "border-box", display: "block" }}
               />
             ) : null}
             <div style={{ position: "absolute", inset: 20, borderRadius: 22, background: "rgba(255,255,255,0.32)", border: "1px solid rgba(130,96,250,0.16)", backdropFilter: "blur(2px)" }} />
@@ -304,6 +443,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                 </div>
                 {coachRobotSrc ? (
                   <img
+                    className="rl-image--coach-badge"
                     src={coachRobotSrc}
                     alt="Studio coach robot"
                     style={{ width: 64, height: 64, objectFit: "contain", justifySelf: "end", filter: "drop-shadow(0 10px 18px rgba(20,24,30,0.1))" }}
@@ -359,7 +499,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
             body={keyRuleCard.body}
             footer={(keyRuleCard.terms || []).join(" · ")}
             accent="var(--accent)"
-            mediaKey={!selectedMachine ? null : isLaser ? "conceptVectorVsRaster" : "conceptNonManifoldVsPrintable"}
+            mediaKey={!selectedMachine ? null : isLaser ? "lessonVectorRaster" : "lesson3dPrintBasics"}
             mediaAlt={isLaser ? "Vector versus raster concept visual" : "Printable versus non-manifold model visual"}
             mediaFit="contain"
           />
@@ -369,7 +509,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
             body={whatStudentsMiss}
             footer={selectedMachine ? (isLaser ? "Vector logic · line rules" : "Scale proof · printability") : "Pick a workflow first"}
             accent="oklch(72% 0.16 48)"
-            mediaKey={!selectedMachine ? null : isLaser ? "conceptOpenVsClosedPath" : "conceptNonManifoldVsPrintable"}
+            mediaKey={!selectedMachine ? null : isLaser ? "issueOpenPathPreview" : "sampleStlAnalysisVisual"}
             mediaAlt={isLaser ? "Open versus closed path mistake visual" : "3D print model validation visual"}
             mediaFit="contain"
           />
@@ -379,7 +519,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
             body={(machinePerspective?.reads || coachQuickQuestions || []).slice(0, 2).join(" ")}
             footer={selectedMachine ? "Use this when you explain your file." : "Choose the machine to unlock the right view."}
             accent="oklch(67% 0.14 225)"
-            mediaKey={!selectedMachine ? null : isLaser ? "presubmitLaserAnalysis" : "presubmit3dprintAnalysis"}
+            mediaKey={!selectedMachine ? null : isLaser ? "sampleSvgAnalysisVisual" : "sampleStlAnalysisVisual"}
             mediaAlt={isLaser ? "Laser workshop preview" : "3D print workshop preview"}
             mediaFit="contain"
           />
@@ -547,7 +687,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
               </div>
 
               <div style={{ marginBottom: 18 }}>
-                <FieldLabel hint="A sentence or two helps the reviewer">What are you making, and what are you trying to learn?</FieldLabel>
+                <FieldLabel required hint="A sentence or two helps the reviewer">What are you making, and what are you trying to learn?</FieldLabel>
                 <textarea value={brief} onChange={e => setBrief(e.target.value)} rows={3}
                   placeholder="A wall piece inspired by Celtic knots. It's one of a set of 3 — this is the largest."
                   style={{
@@ -561,18 +701,56 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
 
               <div className="dt-studio-two-up">
                 <div>
-                  <FieldLabel required hint={selectedMachine ? `Accepted: ${selectedMachine.files.join(", ")}` : "Pick a machine first"}>
-                    Your design file
+                  <FieldLabel required hint={selectedMachine ? `Accepted: ${selectedMachine.files.join(", ")} or a Google Drive link` : "Pick a machine first"}>
+                    Your design file or Drive reference
                   </FieldLabel>
                   <FileDrop onPick={setFile} file={file} machine={selectedMachine} />
+                  <div style={{ marginTop: 10 }}>
+                    <TextInput
+                      value={fileReference}
+                      onChange={(e) => setFileReference(e.target.value)}
+                      placeholder={demoMode ? "Or paste a Drive link / type a demo filename, e.g. maya_laser_panel.svg" : "Or paste a Google Drive file link"}
+                    />
+                    <div style={{
+                      marginTop: 6,
+                      fontSize: 11.5,
+                      color: fileReference.trim() && !fileReferenceValid ? "var(--s-needs-fix)" : "var(--ink-500)",
+                      lineHeight: 1.45,
+                    }}>
+                      {fileReference.trim() && !fileReferenceValid
+                        ? "Use a Google Drive link. In public demo mode, a realistic filename is also accepted as a safe reference."
+                        : demoMode
+                          ? "Public demo mode saves this as a browser-session reference only. No real Drive folder or student record is changed."
+                          : "Live mode stores the Drive file link with the submission metadata."}
+                    </div>
+                  </div>
                 </div>
                 <div>
                   {isPrinter ? (
                     <>
                       <FieldLabel required hint="Show the X / Y / Z measurements from your modelling app">
-                        Dimension screenshot
+                        Dimension screenshot or reference
                       </FieldLabel>
                       <FileDrop small label="Drop screenshot (PNG/JPG)" onPick={setScreenshotFile} file={screenshotFile} accept="image/*" />
+                      <div style={{ marginTop: 10 }}>
+                        <TextInput
+                          value={dimensionReference}
+                          onChange={(e) => setDimensionReference(e.target.value)}
+                          placeholder={demoMode ? "Or type/paste a demo dimension screenshot reference" : "Or paste a Drive link to the dimension screenshot"}
+                        />
+                        <div style={{
+                          marginTop: 6,
+                          fontSize: 11.5,
+                          color: dimensionReference.trim() && !dimensionReferenceValid ? "var(--s-needs-fix)" : "var(--ink-500)",
+                          lineHeight: 1.45,
+                        }}>
+                          {dimensionReference.trim() && !dimensionReferenceValid
+                            ? "Use a Google Drive link. In public demo mode, an image/PDF filename is also accepted as a safe reference."
+                            : demoMode
+                              ? "Public demo mode keeps this as dimension evidence metadata only. No real Drive upload is performed."
+                              : "Live mode stores this as supporting dimension evidence for human review."}
+                        </div>
+                      </div>
                     </>
                   ) : (
                     <div style={{
@@ -592,6 +770,98 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                     </div>
                   )}
                 </div>
+              </div>
+
+              <div style={{
+                marginTop: 18,
+                padding: "16px 16px",
+                borderRadius: 18,
+                background: "linear-gradient(135deg, rgba(240,249,255,0.82), rgba(255,255,255,1))",
+                border: "1px solid color-mix(in oklab, var(--accent) 16%, white)",
+              }}>
+                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
+                  <div>
+                    <div className="small-caps" style={{ color: "var(--accent-ink)", marginBottom: 4 }}>Bounded file analysis</div>
+                    <div style={{ fontSize: 16, fontWeight: 800 }}>{fileAnalysisModeLabel}</div>
+                  </div>
+                  <span className="chip" style={{ background: fileAnalysisBlockers.length ? "var(--s-needs-fix-bg)" : "var(--ink-0)", color: fileAnalysisBlockers.length ? "var(--s-needs-fix)" : "var(--accent-ink)" }}>
+                    {fileAnalysisIssues.length} issue{fileAnalysisIssues.length === 1 ? "" : "s"} found
+                  </span>
+                </div>
+                <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 12 }}>
+                  ReadyLoop separates checklist guidance, metadata/reference checks, and real content analysis. A Drive link or filename is not treated as hidden file inspection; pasted/sample SVG text can be analysed locally in this public demo, and no Drive file is fetched.
+                </div>
+                <div style={{
+                  padding: "10px 12px",
+                  borderRadius: 12,
+                  border: "1px solid color-mix(in oklab, var(--accent) 18%, white)",
+                  background: "rgba(255,255,255,0.78)",
+                  marginBottom: 12,
+                }}>
+                  <div className="small-caps" style={{ marginBottom: 4, color: "var(--accent-ink)" }}>Best next action</div>
+                  <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55 }}>
+                    {fileAnalysisPrimaryNextAction}
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+                  {Object.entries(READYLOOP_SAMPLE_SVG_ANALYSIS).map(([key, sample]) => (
+                    <Button key={key} size="sm" variant="ghost" onClick={() => setLocalSvgText(sample.text)}>
+                      {sample.label}
+                    </Button>
+                  ))}
+                  {localSvgText ? (
+                    <Button size="sm" variant="ghost" onClick={() => setLocalSvgText("")}>
+                      Clear SVG content
+                    </Button>
+                  ) : null}
+                </div>
+                <textarea
+                  value={localSvgText}
+                  onChange={(e) => setLocalSvgText(e.target.value)}
+                  rows={localSvgText ? 4 : 2}
+                  placeholder="Optional: paste safe SVG markup for local/demo content analysis. No Drive file is fetched and no file is uploaded."
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    border: "1px solid var(--ink-200)",
+                    borderRadius: 14,
+                    fontSize: 12.5,
+                    resize: "vertical",
+                    fontFamily: "var(--font-mono)",
+                    outline: "none",
+                    marginBottom: 12,
+                  }}
+                />
+                {fileAnalysis ? (
+                  <div style={{ display: "grid", gap: 10 }}>
+                    {(fileAnalysis.detectedIssues || []).slice(0, 4).map(issue => (
+                      <div key={`${issue.issueCode}-${issue.evidence}`} style={{
+                        padding: "10px 12px",
+                        borderRadius: 12,
+                        border: "1px solid var(--ink-150)",
+                        background: issue.severity === "BLOCKER" ? "var(--s-needs-fix-bg)" : "var(--ink-0)",
+                      }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
+                          <strong style={{ fontSize: 12.5, color: "var(--ink-800)" }}>{issue.issueCode}</strong>
+                          <span className="mono" style={{ fontSize: 10.5, color: issue.severity === "BLOCKER" ? "var(--s-needs-fix)" : "var(--ink-500)" }}>{issue.severity}</span>
+                        </div>
+                        <div style={{ fontSize: 12, color: "var(--ink-600)", lineHeight: 1.5 }}>
+                          {issue.evidence} {issue.suggestedFix ? `Next: ${issue.suggestedFix}` : ""}
+                        </div>
+                      </div>
+                    ))}
+                    {(fileAnalysis.unsupportedChecks || []).length ? (
+                      <div style={{ fontSize: 12, color: "var(--ink-500)", lineHeight: 1.55 }}>
+                        <strong>Manual checks still needed:</strong> {(fileAnalysis.unsupportedChecks || []).slice(0, 2).join(" ")}
+                      </div>
+                    ) : null}
+                    <div style={{ fontSize: 12, color: "var(--ink-500)", lineHeight: 1.55 }}>
+                      {fileAnalysis.aiBoundaryMessage || FILE_ANALYSIS_HUMAN_BOUNDARY}
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 12, color: "var(--ink-500)" }}>File-analysis utilities are not loaded yet; checklist guidance still applies.</div>
+                )}
               </div>
             </Card>
 
@@ -666,7 +936,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                         : "In a print workflow, CAD creates the model and CAM happens when the model becomes a real print plan with scale, orientation, supports, and slicing decisions."}
                       footer={isLaser ? "CAD · CAM · vector · toolpath" : "CAD · CAM · STL · slicing"}
                       accent="var(--accent)"
-                      mediaKey="conceptCadToCam"
+                      mediaKey="lessonCadCamFoundations"
                       mediaAlt="CAD to CAM workflow visual"
                       mediaFit="contain"
                     />
@@ -678,7 +948,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel }) => 
                         : "Make sure the upload proves the real dimensions, the likely support need, and why the model should print successfully at school scale."}
                       footer={isLaser ? "line colour · open path · duplicate lines" : "dimensions · support · wall thickness"}
                       accent="oklch(72% 0.16 48)"
-                      mediaKey={isLaser ? "presubmitLaserAnalysis" : "presubmit3dprintAnalysis"}
+                      mediaKey={isLaser ? "sampleSvgAnalysisVisual" : "sampleStlAnalysisVisual"}
                       mediaAlt={isLaser ? "Laser pre-submit guide preview" : "3D print pre-submit guide preview"}
                       mediaFit="contain"
                     />
@@ -1041,7 +1311,7 @@ const SubmitStepCard = ({ step }) => (
 );
 
 const SubmissionLearningPromptCard = ({ eyebrow, title, body, footer, accent, mediaKey, mediaAlt, mediaFit = "cover" }) => {
-  const mediaSrc = mediaKey ? studentAssetSrc_(mediaKey) : "";
+  const mediaSrc = mediaKey ? submissionAssetSrc_(mediaKey) : "";
 
   return (
     <div style={{
@@ -1053,10 +1323,12 @@ const SubmissionLearningPromptCard = ({ eyebrow, title, body, footer, accent, me
     }}>
       {mediaSrc ? (
         <div style={{ marginBottom: 12, borderRadius: 14, overflow: "hidden", border: "1px solid var(--ink-150)", background: "var(--ink-50)", minHeight: mediaFit === "contain" ? 140 : 120 }}>
-          <img
+          <ZoomableImage
             src={mediaSrc}
             alt={mediaAlt || title}
-            style={{ width: "100%", height: mediaFit === "contain" ? 140 : 120, objectFit: mediaFit, display: "block" }}
+            caption={`${mediaAlt || title}. The surrounding card text contains the readable submission guidance.`}
+            imageClassName={mediaFit === "contain" ? "rl-image--card-close" : "rl-image--hero-cover"}
+            imageStyle={{ width: "100%", height: mediaFit === "contain" ? 140 : 120, objectFit: mediaFit === "contain" ? "contain" : mediaFit, padding: mediaFit === "contain" ? 6 : 0, boxSizing: "border-box", display: "block" }}
           />
         </div>
       ) : null}

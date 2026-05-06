@@ -4,7 +4,7 @@
  * Covers:
  *   1. Jobs_create() — server-side required-field rejection
  *   2. Jobs_create() — server-side identity enrichment from Users sheet
- *   3. Row/schema round-trip for newly persisted fields (brief, teacher_email, file_url, issue_pins_json, student_reflection_json)
+ *   3. Row/schema round-trip for newly persisted fields (brief, teacher_email, file_url, issue_pins_json, student_reflection_json, file_analysis_json)
  *   4. Audit render safety with real Audit_read() output shape
  */
 
@@ -24,6 +24,8 @@ const JOB_COLS = [
   "issue_pins_json",
   // v75 additions
   "student_reflection_json",
+  // v86 additions
+  "file_analysis_json",
 ];
 
 const USER_COLS = ["email", "display_name", "role", "year", "class", "active"];
@@ -98,9 +100,11 @@ function rowToJob_(row) {
   try { job.issues = job.issues_json ? JSON.parse(job.issues_json) : []; } catch(e) { job.issues = []; }
   try { job.issuePins = job.issue_pins_json ? JSON.parse(job.issue_pins_json) : []; } catch(e) { job.issuePins = []; }
   try { job.studentReflection = job.student_reflection_json ? JSON.parse(job.student_reflection_json) : null; } catch(e) { job.studentReflection = null; }
+  try { job.fileAnalysis = job.file_analysis_json ? JSON.parse(job.file_analysis_json) : null; } catch(e) { job.fileAnalysis = null; }
   delete job.issues_json;
   delete job.issue_pins_json;
   delete job.student_reflection_json;
+  delete job.file_analysis_json;
   return job;
 }
 
@@ -109,6 +113,7 @@ function jobToRow_(job) {
     if (c === 'issues_json') return JSON.stringify(job.issues || []);
     if (c === 'issue_pins_json') return JSON.stringify(job.issuePins || []);
     if (c === 'student_reflection_json') return job.studentReflection ? JSON.stringify(job.studentReflection) : '';
+    if (c === 'file_analysis_json') return job.fileAnalysis ? JSON.stringify(job.fileAnalysis) : '';
     return job[c] === undefined ? '' : job[c];
   });
 }
@@ -399,6 +404,20 @@ export default {
     assert.equal(JSON.stringify(recovered.studentReflection), JSON.stringify(studentReflection));
   },
 
+  "round-trip: fileAnalysis survives jobToRow_ → rowToJob_"() {
+    const ctx = makeJobsCtx();
+    const fileAnalysis = {
+      mode: "CONTENT_ANALYSIS",
+      detectedIssues: [{ issueCode: "LC_RASTER_IMAGE", severity: "BLOCKER" }],
+      unsupportedChecks: ["Technician still reviews."],
+      aiBoundaryMessage: "Technician review is still required.",
+    };
+    const job = { ...validPayload(), id: "J-1", state: "submitted", issues: [], issuePins: [], fileAnalysis, note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@demo.school", student_name: "S", year: "Y9", class: "9D-DT" };
+    const row = ctx.jobToRow_(job);
+    const recovered = ctx.rowToJob_(row);
+    assert.equal(JSON.stringify(recovered.fileAnalysis), JSON.stringify(fileAnalysis));
+  },
+
   "round-trip: null new fields become empty string in row and survive back as empty string"() {
     const ctx = makeJobsCtx();
     const job = { ...validPayload({ brief: null, teacher_email: null, file_url: null }), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@demo.school", student_name: "S", year: "Y9", class: "9D-DT" };
@@ -410,12 +429,12 @@ export default {
     assert.ok(recovered.brief == null || recovered.brief === "");
   },
 
-  "round-trip: row has correct column count (JOB_COLS.length = 25)"() {
+  "round-trip: row has correct column count (JOB_COLS.length = 26)"() {
     const ctx = makeJobsCtx();
     const job = { ...validPayload(), id: "J-1", state: "submitted", issues: [], note: "", submitted_at: "NOW", updated_at: "NOW", student_email: "s@demo.school", student_name: "S", year: "Y9", class: "9D-DT" };
     const row = ctx.jobToRow_(job);
     assert.equal(row.length, JOB_COLS.length);
-    assert.equal(row.length, 25);
+    assert.equal(row.length, 26);
   },
 
   // ── Audit render safety ─────────────────────────────────────────────────────

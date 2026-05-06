@@ -28,8 +28,18 @@ test("technician role UI completion: review actions are guarded and demo-visible
   assert.match(roleSrc, /disabled=\{busy \|\| selectedCodes\.length === 0\}/);
   assert.match(roleSrc, /Confirm rejection/);
   assert.match(roleSrc, /disabled=\{busy \|\| !noteText\.trim\(\)\}/);
-  assert.match(roleSrc, /Copy technician note/);
+  assert.match(roleSrc, /Copy student-friendly note/);
   assert.match(roleSrc, /Open file reference/);
+});
+
+test("technician role UI completion: demo submissions expose file references without implying Drive upload", () => {
+  assert.match(roleSrc, /isDemoSubmission/);
+  assert.match(roleSrc, /job\.file_url \|\| job\.file_reference \|\| job\.file_name/);
+  assert.match(roleSrc, /demo\/file reference/);
+  assert.match(roleSrc, /no real Drive upload/);
+  assert.match(roleSrc, /public demo does not upload real files or write production rows/);
+  assert.match(roleSrc, /Public demo submissions store file references only/);
+  assert.match(roleSrc, /job\.file_drive_id \|\| job\.file_reference \|\| job\.file_name/);
 });
 
 test("technician role UI completion: issue picker has AI explanation without making decisions", () => {

@@ -576,12 +576,194 @@ input, textarea, select { font-family: inherit; }
   background: color-mix(in oklab, var(--accent-soft) 55%, white);
 }
 
-.dt-role-hero-image img {
+.dt-role-hero-image > img,
+.dt-role-hero-image > .rl-zoomable-image > .rl-zoomable-image__trigger > img {
   width: 100%;
   height: 100%;
   display: block;
+  object-fit: contain;
+  object-position: center;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.rl-image-frame {
+  isolation: isolate;
+}
+
+.rl-image--hero-contain {
+  object-fit: contain;
+  object-position: center;
+}
+
+.rl-image--hero-cover {
   object-fit: cover;
   object-position: center;
+}
+
+.rl-image--card-close,
+.rl-image--lesson-thumb img,
+.rl-image--issue-preview img {
+  object-fit: contain;
+  object-position: center;
+}
+
+.rl-image--coach-badge {
+  object-fit: contain;
+  object-position: center;
+}
+
+.rl-zoomable-image {
+  position: relative;
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+
+.rl-zoomable-image--fill,
+.rl-zoomable-image--fill .rl-zoomable-image__trigger {
+  width: 100%;
+  height: 100%;
+}
+
+.rl-zoomable-image--absolute {
+  position: absolute;
+  inset: 0;
+}
+
+.rl-zoomable-image__trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: zoom-in;
+  text-align: inherit;
+  overflow: hidden;
+}
+
+.rl-zoomable-image__trigger img {
+  max-width: 100%;
+}
+
+.rl-zoomable-image__badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100% - 16px);
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.92);
+  color: var(--ink-700);
+  border: 1px solid rgba(20,24,30,0.12);
+  box-shadow: 0 8px 18px rgba(20,24,30,0.12);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.rl-zoomable-image__caption {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-600);
+}
+
+.rl-image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 3vw, 34px);
+  background: rgba(13,13,11,0.72);
+  backdrop-filter: blur(8px);
+}
+
+.rl-image-lightbox__panel {
+  width: min(1120px, 96vw);
+  max-height: 94vh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--ink-0);
+  border: 1px solid rgba(255,255,255,0.25);
+  box-shadow: 0 30px 80px rgba(0,0,0,0.35);
+}
+
+.rl-image-lightbox__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px 10px 18px;
+  border-bottom: 1px solid var(--ink-150);
+}
+
+.rl-image-lightbox__title {
+  min-width: 0;
+  color: var(--ink-800);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.rl-image-lightbox__close {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ink-150);
+  border-radius: 8px;
+  background: var(--ink-0);
+  color: var(--ink-700);
+  cursor: pointer;
+}
+
+.rl-image-lightbox__media {
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  padding: clamp(10px, 2vw, 22px);
+  background: linear-gradient(180deg, var(--ink-50), var(--ink-0));
+}
+
+.rl-image-lightbox__image {
+  display: block;
+  max-width: 100%;
+  max-height: min(74vh, 760px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.rl-image-lightbox__caption {
+  padding: 10px 18px 14px;
+  border-top: 1px solid var(--ink-150);
+  color: var(--ink-600);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.dt-role-hero-image .rl-zoomable-image,
+.dt-overview-hero-visual .rl-zoomable-image {
+  height: 100%;
 }
 
 .dt-role-stat-grid {
@@ -1209,6 +1391,23 @@ input, textarea, select { font-family: inherit; }
   letter-spacing: 0.01em;
 }
 
+.dt-overview-loop-tagline {
+  width: fit-content;
+  max-width: 100%;
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(124, 92, 255, 0.16);
+  color: var(--ink-650);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
 .dt-overview-headline {
   margin: 12px 0 14px;
   max-width: 790px;
@@ -1237,12 +1436,15 @@ input, textarea, select { font-family: inherit; }
   box-shadow: 0 22px 54px rgba(114, 85, 210, 0.12);
 }
 
-.dt-overview-hero-visual img {
+.dt-overview-hero-visual > img,
+.dt-overview-hero-visual > .rl-zoomable-image > .rl-zoomable-image__trigger > img {
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center center;
+  padding: clamp(10px, 1.2vw, 18px);
+  box-sizing: border-box;
 }
 
 .dt-overview-hero-fallback {
@@ -1874,7 +2076,7 @@ input, textarea, select { font-family: inherit; }
 }
 
 .dt-studio-coach-robot {
-  min-height: 82px;
+  min-height: 118px;
   overflow: visible;
   display: flex;
   align-items: center;
@@ -1892,12 +2094,79 @@ input, textarea, select { font-family: inherit; }
   }
 
   .dt-studio-coach-robot {
-    min-height: 72px;
+    min-height: 104px;
   }
 }
 
 .dt-studio-shell-main {
   min-width: 0;
+}
+
+.dt-studio-next-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in oklab, var(--accent) 18%, white);
+  background: linear-gradient(135deg, rgba(242,238,255,0.92), rgba(255,255,255,0.98));
+  box-shadow: 0 14px 34px rgba(34, 28, 65, 0.06);
+}
+
+.dt-studio-next-action--warn {
+  border-color: color-mix(in oklab, var(--s-needs-fix) 26%, white);
+  background: linear-gradient(135deg, rgba(255,244,232,0.94), rgba(255,255,255,0.98));
+}
+
+.dt-studio-next-action--check {
+  border-color: color-mix(in oklab, var(--s-submitted) 24%, white);
+  background: linear-gradient(135deg, rgba(235,248,255,0.96), rgba(255,255,255,0.98));
+}
+
+.dt-studio-next-action--reflect {
+  border-color: color-mix(in oklab, var(--s-completed) 22%, white);
+  background: linear-gradient(135deg, rgba(236,252,244,0.96), rgba(255,255,255,0.98));
+}
+
+.dt-studio-next-action-copy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.dt-studio-next-action-label {
+  width: fit-content;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(130,96,250,0.11);
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dt-studio-next-action-copy strong {
+  color: var(--ink-900);
+  font-size: 16px;
+  line-height: 1.22;
+}
+
+.dt-studio-next-action-copy em {
+  color: var(--ink-600);
+  font-size: 12.5px;
+  font-style: normal;
+  line-height: 1.45;
+}
+
+.dt-studio-next-action-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .dt-studio-backtop {
@@ -1982,10 +2251,21 @@ input, textarea, select { font-family: inherit; }
 
 .dt-studio-lesson-card-main {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-columns: minmax(132px, 38%) minmax(0, 1fr);
   gap: 14px;
   align-items: center;
   min-width: 0;
+}
+
+.dt-studio-lesson-preview-art {
+  width: 100%;
+  min-height: 152px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1));
+  border: 1px solid var(--ink-150);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
 }
 
 .dt-studio-lesson-card-action {
@@ -1997,27 +2277,28 @@ input, textarea, select { font-family: inherit; }
 }
 
 .dt-studio-pathway-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 
 .dt-studio-lesson-grid {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: stretch;
 }
 
 .dt-studio-concept-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 }
 
 .dt-studio-three-up {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
 
 .dt-studio-four-up {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 }
 
 .dt-studio-two-up {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 }
 
 .dt-studio-metric-grid {
@@ -2098,8 +2379,32 @@ input, textarea, select { font-family: inherit; }
 
 .dt-studio-mistake-strip {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 14px;
+}
+
+.dt-studio-lesson-grid > *,
+.dt-studio-mistake-strip > *,
+.dt-studio-pathway-grid > *,
+.dt-studio-concept-grid > * {
+  min-width: 0;
+}
+
+.dt-studio-lesson-tile {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dt-studio-lesson-tile-title {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.dt-studio-mistake-card {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
 }
 
 @media (max-width: 1180px) {
@@ -2145,6 +2450,14 @@ input, textarea, select { font-family: inherit; }
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   }
 
+  .dt-studio-next-action {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dt-studio-next-action-actions {
+    justify-content: flex-start;
+  }
+
   .dt-studio-pathway-grid,
   .dt-studio-concept-grid,
   .dt-studio-metric-grid,
@@ -2153,7 +2466,7 @@ input, textarea, select { font-family: inherit; }
   .dt-studio-presubmit-flow,
   .dt-studio-submit-learning-grid,
   .dt-studio-submit-quiz-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   }
 
   .dt-studio-presubmit-shell,
@@ -2166,7 +2479,7 @@ input, textarea, select { font-family: inherit; }
   }
 
   .dt-studio-lesson-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   }
 
   .dt-studio-submission-row {
@@ -2273,5 +2586,13 @@ input, textarea, select { font-family: inherit; }
 
   .dt-studio-submission-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dt-studio-lesson-card-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dt-studio-lesson-preview-art {
+    min-height: 184px;
   }
 }

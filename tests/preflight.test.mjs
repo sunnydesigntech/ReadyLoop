@@ -21,6 +21,7 @@ const JOB_COLS = [
   "submitted_at", "state", "reviewer_email", "issues_json", "note",
   "queue_pos", "progress", "due_back", "updated_at",
   "brief", "teacher_email", "file_url",
+  "issue_pins_json", "student_reflection_json", "file_analysis_json",
 ];
 const AUDIT_COLS = ["ts", "actor_email", "job_id", "action", "before_json", "after_json", "meta_json"];
 const USER_COLS  = ["email", "display_name", "role", "year", "class", "active"];
@@ -362,8 +363,8 @@ export default {
 
   // ── Header status ───────────────────────────────────────────────────────────
 
-  "preflight: Jobs sheet missing v44 headers → lists them, not ready"() {
-    // Simulate pre-v44 sheet with 20 cols (no brief, teacher_email, file_url)
+  "preflight: Jobs sheet missing appended headers → lists them, not ready"() {
+    // Simulate pre-v44 sheet with 20 cols (no appended ReadyLoop fields)
     const sheets = {
       ...HEALTHY_SHEETS,
       Jobs: JOB_COLS.slice(0, 20),  // original 20 cols only
@@ -372,7 +373,7 @@ export default {
     const r = run(ctx);
     assert.equal(r.ready, false);
     assert.equal(r.sheets.Jobs.headers.allPresent, false);
-    assert.deepEqual(r.sheets.Jobs.headers.missing, ["brief", "teacher_email", "file_url"]);
+    assert.deepEqual(r.sheets.Jobs.headers.missing, ["brief", "teacher_email", "file_url", "issue_pins_json", "student_reflection_json", "file_analysis_json"]);
     assert.ok(r.warnings.some((w) => w.includes("brief") && w.includes("Jobs")));
   },
 

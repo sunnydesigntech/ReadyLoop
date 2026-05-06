@@ -10,7 +10,7 @@ const cssSrc = readFileSync(path.join(__dirname, "../lib/tokens.css"), "utf8");
 const tests = {};
 function test(name, fn) { tests[name] = fn; }
 
-test("teacher role UI completion: role-specific nav and hero match MakeReady teaching studio", () => {
+test("teacher role UI completion: role-specific nav and hero match ReadyLoop teaching studio", () => {
   [
     "Home",
     "Class Pulse",

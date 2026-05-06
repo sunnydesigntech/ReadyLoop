@@ -14,6 +14,7 @@
  */
 function Audit_append(record, actor) {
   var sh = getSheet_(SHEET_NAMES.AUDIT);
+  ReadyLoop_requireSheetHeaders_(sh, AUDIT_COLS, 'audit');
   var row = [
     new Date().toISOString(),                          // ts
     actor || 'system',                                 // actor_email

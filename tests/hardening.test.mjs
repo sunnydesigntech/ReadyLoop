@@ -86,14 +86,15 @@ function makeAnonCtx() {
 // ── 2. canSubmit logic ────────────────────────────────────────────────────────
 
 // Mirror the canSubmit function from SubmissionForm.jsx
-function canSubmit({ title, machine, material, file, pathway, teacher, isPrinter, screenshotFile }) {
+function canSubmit({ title, brief, machine, material, file, pathway, teacher, isPrinter, screenshotFile, dimensionReference }) {
   return (
     (title || "").trim().length > 0 &&
+    (brief || "").trim().length > 0 &&
     !!machine &&
     !!material &&
     !!file &&
     (pathway !== "special" || (teacher || "").trim().length > 0) &&
-    (!isPrinter || !!screenshotFile)
+    (!isPrinter || !!screenshotFile || !!dimensionReference)
   );
 }
 
@@ -160,47 +161,56 @@ export default {
 
   // ── Required field enforcement ─────────────────────────────────────────────
   "canSubmit: requires title"() {
-    assert.equal(canSubmit({ title: "", machine: "laser", material: "3mm Birch ply", file: {}, pathway: "dt" }), false);
-    assert.equal(canSubmit({ title: "My piece", machine: "laser", material: "3mm Birch ply", file: {}, pathway: "dt" }), true);
+    assert.equal(canSubmit({ title: "", brief: "Intent", machine: "laser", material: "3mm Birch ply", file: {}, pathway: "dt" }), false);
+    assert.equal(canSubmit({ title: "My piece", brief: "Intent", machine: "laser", material: "3mm Birch ply", file: {}, pathway: "dt" }), true);
+  },
+
+  "canSubmit: requires design intention"() {
+    assert.equal(canSubmit({ title: "My piece", brief: "", machine: "laser", material: "3mm Birch ply", file: {}, pathway: "dt" }), false);
+    assert.equal(canSubmit({ title: "My piece", brief: "Intent", machine: "laser", material: "3mm Birch ply", file: {}, pathway: "dt" }), true);
   },
 
   "canSubmit: requires machine"() {
-    assert.equal(canSubmit({ title: "T", machine: "", material: "3mm Birch ply", file: {}, pathway: "dt" }), false);
+    assert.equal(canSubmit({ title: "T", brief: "Intent", machine: "", material: "3mm Birch ply", file: {}, pathway: "dt" }), false);
   },
 
   "canSubmit: requires material"() {
-    assert.equal(canSubmit({ title: "T", machine: "laser", material: "", file: {}, pathway: "dt" }), false);
+    assert.equal(canSubmit({ title: "T", brief: "Intent", machine: "laser", material: "", file: {}, pathway: "dt" }), false);
   },
 
   "canSubmit: requires design file"() {
-    assert.equal(canSubmit({ title: "T", machine: "laser", material: "3mm Birch ply", file: null, pathway: "dt" }), false);
+    assert.equal(canSubmit({ title: "T", brief: "Intent", machine: "laser", material: "3mm Birch ply", file: null, pathway: "dt" }), false);
   },
 
   "canSubmit: special pathway requires teacher email"() {
     assert.equal(
-      canSubmit({ title: "T", machine: "laser", material: "3mm Birch ply", file: {}, pathway: "special", teacher: "" }),
+      canSubmit({ title: "T", brief: "Intent", machine: "laser", material: "3mm Birch ply", file: {}, pathway: "special", teacher: "" }),
       false
     );
     assert.equal(
-      canSubmit({ title: "T", machine: "laser", material: "3mm Birch ply", file: {}, pathway: "special", teacher: "j.okafor@demo.school" }),
+      canSubmit({ title: "T", brief: "Intent", machine: "laser", material: "3mm Birch ply", file: {}, pathway: "special", teacher: "j.okafor@demo.school" }),
       true
     );
   },
 
   "canSubmit: 3D printer requires dimension screenshot"() {
     assert.equal(
-      canSubmit({ title: "T", machine: "printer", material: "PLA", file: {}, pathway: "dt", isPrinter: true, screenshotFile: null }),
+      canSubmit({ title: "T", brief: "Intent", machine: "printer", material: "PLA", file: {}, pathway: "dt", isPrinter: true, screenshotFile: null }),
       false
     );
     assert.equal(
-      canSubmit({ title: "T", machine: "printer", material: "PLA", file: {}, pathway: "dt", isPrinter: true, screenshotFile: {} }),
+      canSubmit({ title: "T", brief: "Intent", machine: "printer", material: "PLA", file: {}, pathway: "dt", isPrinter: true, screenshotFile: {} }),
+      true
+    );
+    assert.equal(
+      canSubmit({ title: "T", brief: "Intent", machine: "printer", material: "PLA", file: {}, pathway: "dt", isPrinter: true, screenshotFile: null, dimensionReference: "dimension.png" }),
       true
     );
   },
 
   "canSubmit: dt pathway does not require teacher email"() {
     assert.equal(
-      canSubmit({ title: "T", machine: "laser", material: "3mm Birch ply", file: {}, pathway: "dt", teacher: "" }),
+      canSubmit({ title: "T", brief: "Intent", machine: "laser", material: "3mm Birch ply", file: {}, pathway: "dt", teacher: "" }),
       true
     );
   },

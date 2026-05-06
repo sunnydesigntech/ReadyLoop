@@ -74,11 +74,22 @@ test("AI rich content coverage: student fabrication topics are prepared", async 
 
 test("AI rich content coverage: role-specific prompts do not fall back generically", async () => {
   const prompts = [
+    ["What should I reteach from these class signals?", /misconception|Teacher learning pulse|five-minute|not.*grade/i],
+    ["Is this grading students?", /No|not grading|not.*grade|teacher|technician|human/i],
+    ["How should I follow up with students who have repeated open-path issues?", /repeated issue|teaching evidence|five-minute|self-check/i],
     ["Draft a 5-minute mini-lesson for CAM foundations.", /five-minute|misconception|CAM/i],
     ["Write a supportive nudge to a student.", /nudge|issue|resubmission/i],
+    ["Draft a calm nudge for a student who needs to revise a file.", /nudge|revise|resubmit|support/i],
+    ["How should I explain LC_OPEN_PATHS to a student?", /Open paths|continuous vector loop|technician/i],
+    ["What issue code should I attach for missing dimensions?", /P3_MISSING_DIMENSIONS|dimension|technician/i],
+    ["Does AI approve or reject fabrication jobs?", /does not grade|does not approve|does not reject|technician|human/i],
     ["Draft student-friendly feedback for open paths.", /Open paths|continuous vector loop|technician/i],
     ["What should I check before approving?", /file type|scale|human technician decision|AI does not approve/i],
+    ["How is the public demo kept safe?", /sample data|role boundaries|human oversight|AI/i],
+    ["What should I check before sharing this demo?", /sample data|emails|AI boundaries|role/i],
     ["How does Google Workspace support the system?", /Sheets|Drive|Gmail|Apps Script/i],
+    ["How is this different from a chatbot?", /chatbot|embedded|workflow|bounded/i],
+    ["Why is this responsible?", /bounded|human|review|approval|production/i],
   ];
   for (const [question, pattern] of prompts) {
     const r = await ask(question);
@@ -90,16 +101,27 @@ test("AI rich content coverage: role-specific prompts do not fall back generical
 test("AI rich content coverage: Apps Script guard and prompt spec mirror rich-role coverage", () => {
   [
     "draft a 5-minute mini-lesson for cam foundations",
+    "what should i reteach from these class signals",
+    "is this grading students",
+    "draft a calm nudge for a student who needs to revise a file",
+    "how should i follow up with students who have repeated open-path issues",
     "draft student-friendly feedback for open paths",
+    "how should i explain lc_open_paths to a student",
+    "what issue code should i attach for missing dimensions",
+	    "does ai approve or reject fabrication jobs",
 	    "what should i check before approving",
+	    "how is the public demo kept safe",
+	    "what should i check before sharing this demo",
 	    "how does google workspace support the system",
+	    "how is this different from a chatbot",
+	    "why is this responsible",
 	    "teach me the dt foundations i should know before a fabrication submission",
 	    "why a laser file can look fine but still fail fabrication",
 	    "help me understand the feedback on",
 	    "create three quick-check questions for",
 	    "what issue family keeps repeating in my work",
 	  ].forEach(text => assert.ok(aiServerSrc.toLowerCase().includes(text), `missing server guard ${text}`));
-  assert.match(coachPrompt, /version: "5\.8"/);
+  assert.match(coachPrompt, /version: "6\.0"/);
   assert.match(coachPrompt, /teacher asks about reteaching/);
   assert.match(coachPrompt, /technician asks about issue codes/);
   assert.match(coachPrompt, /admin or judge asks about safeguards/);
@@ -156,7 +178,7 @@ test("AI rich content coverage: auto-generated UI prompts have prepared answers"
       /line colour|fabrication instruction|cut|engrave|follow-up/i,
     ],
 	    [
-	      "How should MakeReady explain admin safeguards, demo privacy, role-based access, and human oversight?",
+	      "How should ReadyLoop explain admin safeguards, demo privacy, role-based access, and human oversight?",
 	      /demo-safe|sample data|human oversight|does not grade|approve|reject/i,
 	    ],
 	    [

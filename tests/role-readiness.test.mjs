@@ -15,11 +15,29 @@ test("role readiness: non-student Ask panel does not inherit a student job conte
   assert.match(appSrc, /const currentAskJob = role === "student"/);
   assert.match(appSrc, /askConversationKey/);
   assert.match(roleSrc, /conversationKey/);
+  assert.match(appSrc, /role=\{role\}/);
   assert.match(roleSrc, /setThread\(\[\{ from: "ai", text: introMessage \}\]\)/);
   assert.match(appSrc, /class misconception signals without treating them as grades/);
   assert.match(appSrc, /final review decision human-controlled/);
   assert.match(appSrc, /bounded AI support and human oversight/);
-  assert.match(appSrc, /uses DT fabrication submissions as a GenAI-supported learning and revision loop/);
+  assert.match(appSrc, /ReadyLoop turns IB Design Technology fabrication submission into a GenAI-supported learning and revision loop/);
+});
+
+test("role readiness: Ask Coach empty state uses role-aware prompts and placeholders", () => {
+  assert.match(roleSrc, /ASK_PANEL_SUGGESTIONS_BY_ROLE/);
+  assert.match(roleSrc, /Teach me the DT foundations I should know before a fabrication submission/);
+  assert.match(roleSrc, /What should I reteach/);
+  assert.match(roleSrc, /Draft a send-back note/);
+  assert.match(roleSrc, /What is the next safe action/);
+  assert.match(roleSrc, /How does this fit AIREA Stream 1/);
+  assert.match(roleSrc, /Ask Coach about class signals or a reteach plan/);
+  assert.match(roleSrc, /Ask Coach about issue wording or review checks/);
+  assert.match(roleSrc, /Ask Coach about safeguards, demo data, or operations/);
+  assert.match(roleSrc, /Ask Coach about ReadyLoop or responsible AI/);
+  assert.match(roleSrc, /Ask Coach about this submission, DT concept, or revision step/);
+  assert.match(roleSrc, /Ask Coach about DT concepts, file prep, or fabrication readiness/);
+  assert.doesNotMatch(roleSrc, /placeholder="Ask Coach about your job/);
+  assert.doesNotMatch(roleSrc, /Ask Coach about this job or issue/);
 });
 
 test("role readiness: switching roles resets the viewport to avoid mid-page blank-feeling states", () => {
@@ -44,12 +62,12 @@ test("role readiness: technician queue still wires human-controlled decisions", 
   assert.match(roleSrc, /This is the technician decision point/);
 });
 
-test("role readiness: final role POV panels explain MakeReady responsibilities", () => {
-  assert.match(roleSrc, /Teacher POV · MakeReady/);
+test("role readiness: final role POV panels explain ReadyLoop responsibilities", () => {
+  assert.match(roleSrc, /Teacher POV · ReadyLoop/);
   assert.match(roleSrc, /Turn workshop feedback into IB DT teaching evidence/);
   assert.match(roleSrc, /Technician POV/);
   assert.match(roleSrc, /Human-controlled fabrication review/);
-  assert.match(adminSrc, /Admin POV · MakeReady safeguards/);
+  assert.match(adminSrc, /Admin POV · ReadyLoop safeguards/);
   assert.match(adminSrc, /Google Workspace layer over a real DT workflow/);
 });
 

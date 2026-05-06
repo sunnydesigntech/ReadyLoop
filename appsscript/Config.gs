@@ -42,10 +42,32 @@ var JOB_COLS = [
   'issue_pins_json', // optional JSON array of { code, x, y } preview markers
   // v75 additions — optional student revision reflection captured in the learning clinic
   'student_reflection_json', // optional JSON object with student reflection prompts + updated_at
+  // v86 additions — bounded reference/content analysis summary for supported file evidence
+  'file_analysis_json', // optional JSON object describing metadata/reference or supported content analysis
 ];
 
 var AUDIT_COLS = ['ts', 'actor_email', 'job_id', 'action', 'before_json', 'after_json', 'meta_json'];
 var USER_COLS  = ['email', 'display_name', 'role', 'year', 'class', 'active'];
+var READYLOOP_DEMO_SUBMISSION_COLS = [
+  'id',
+  'timestamp',
+  'data_mode',
+  'student_display',
+  'year',
+  'class',
+  'project_title',
+  'machine',
+  'material',
+  'file_reference',
+  'file_url',
+  'design_intention',
+  'pre_submit_issue_codes',
+  'ai_summary',
+  'status',
+  'reviewer_notes',
+  'email_preview_status',
+  'file_analysis_json'
+];
 
 // Anthropic
 var ANTHROPIC_API = 'https://api.anthropic.com/v1/messages';
@@ -71,15 +93,22 @@ function canTransition_(from, to) {
 }
 
 function openSpreadsheet_() {
-  var id = getConfig_('SHEET_ID_JOBS', '');
-  if (!id) throw new Error('SHEET_ID_JOBS script property is not set.');
+  var id = getConfig_('READYLOOP_SHEET_ID', getConfig_('SHEET_ID_JOBS', ''));
+  if (!id) throw new Error('READYLOOP_SHEET_ID or SHEET_ID_JOBS script property is not set.');
   return SpreadsheetApp.openById(id);
+}
+
+function ReadyLoop_sheetName_(name) {
+  if (name === SHEET_NAMES.JOBS) return getConfig_('READYLOOP_SUBMISSIONS_SHEET_NAME', name);
+  if (name === SHEET_NAMES.AUDIT) return getConfig_('READYLOOP_AUDIT_SHEET_NAME', name);
+  return name;
 }
 
 function getSheet_(name) {
   var ss = openSpreadsheet_();
-  var sh = ss.getSheetByName(name);
-  if (!sh) throw new Error('Sheet not found: ' + name);
+  var sheetName = ReadyLoop_sheetName_(name);
+  var sh = ss.getSheetByName(sheetName);
+  if (!sh) throw new Error('Sheet not found: ' + sheetName);
   return sh;
 }
 
@@ -99,8 +128,8 @@ function getSheet_(name) {
 function ensureSheets_() {
   var ss = openSpreadsheet_();
   var need = [
-    { name: SHEET_NAMES.JOBS,  cols: JOB_COLS },
-    { name: SHEET_NAMES.AUDIT, cols: AUDIT_COLS },
+    { name: ReadyLoop_sheetName_(SHEET_NAMES.JOBS),  cols: JOB_COLS },
+    { name: ReadyLoop_sheetName_(SHEET_NAMES.AUDIT), cols: AUDIT_COLS },
     { name: SHEET_NAMES.USERS, cols: USER_COLS },
   ];
   need.forEach(function (n) {
@@ -145,4 +174,18 @@ function ensureSheetHeaders_(sh, expectedCols) {
 
   // Freeze row 1 if it wasn't already.
   if (sh.getFrozenRows() < 1) sh.setFrozenRows(1);
+}
+
+function ReadyLoop_requireSheetHeaders_(sh, expectedCols, label) {
+  if (!sh) throw new Error('Sheet is missing: ' + label);
+  var lastCol = sh.getLastColumn();
+  var existingHeaders = lastCol > 0
+    ? sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String)
+    : [];
+  var missing = expectedCols.filter(function (col) {
+    return existingHeaders.indexOf(col) < 0;
+  });
+  if (missing.length) {
+    throw new Error('ReadyLoop ' + label + ' sheet missing headers: ' + missing.join(', ') + '. Run setup() before staff pilot.');
+  }
 }

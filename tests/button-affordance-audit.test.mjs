@@ -26,7 +26,7 @@ test("button affordance audit: copy/export/send controls are not silent placehol
     "Export demo CSV",
     "Export audit summary",
     "Export safeguards summary",
-    "Copy technician note",
+    "Copy student-friendly note",
   ].forEach(text => assert.ok(`${roleSrc}\n${adminSrc}`.includes(text), `missing ${text}`));
 });
 

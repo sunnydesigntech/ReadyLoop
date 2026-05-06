@@ -9,9 +9,10 @@ const appSrc = readFileSync(path.join(__dirname, "../lib/App.jsx"), "utf8");
 const tests = {};
 function test(name, fn) { tests[name] = fn; }
 
-test("overview completion: visitor page carries the full MakeReady competition story", () => {
+test("overview completion: visitor page carries the full ReadyLoop competition story", () => {
   [
-    "MakeReady: Learn Before You Submit",
+    "ReadyLoop: AI-Supported IB Design Technology Learning Before Fabrication",
+    "準備好，先好交 · Learn · Check · Submit · Revise · Reflect",
     "AIREA 2026 · STREAM 1 · USE OF GENAI TOOLS",
     "IB Design Technology",
     "more than 500 laser cutting and 3D printing submissions",

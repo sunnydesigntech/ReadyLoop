@@ -11,7 +11,7 @@ function test(name, fn) { tests[name] = fn; }
 
 test("admin role UI completion: safeguards hero and tabs are present", () => {
   [
-    "Admin POV · MakeReady safeguards",
+    "Admin POV · ReadyLoop safeguards",
     "Google Workspace layer over a real DT workflow",
     "Check system health",
     "View audit log",

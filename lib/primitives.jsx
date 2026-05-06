@@ -1,7 +1,7 @@
 // Shared primitives for the VSA DT prototype
 
 // ----- Button -----
-const Button = ({ variant = "default", size = "md", icon, iconRight, children, onClick, disabled, style = {}, type = "button", className }) => {
+const Button = ({ variant = "default", size = "md", icon, iconRight, children, onClick, disabled, style = {}, type = "button", className, ariaLabel, title }) => {
   const sz = {
     sm: { padding: "4px 10px", fontSize: 12, height: 26, radius: 4 },
     md: { padding: "6px 14px", fontSize: 13, height: 32, radius: 5 },
@@ -29,6 +29,8 @@ const Button = ({ variant = "default", size = "md", icon, iconRight, children, o
   }[variant];
   return (
     <button type={type} onClick={onClick} disabled={disabled} className={className}
+      aria-label={ariaLabel}
+      title={title || ariaLabel}
       style={{
         display: "inline-flex", alignItems: "center", gap: 8,
         padding: sz.padding, height: sz.height, borderRadius: sz.radius,
@@ -256,6 +258,117 @@ const PlaceholderImage = ({ label = "preview", style = {}, height = 140 }) => (
   </div>
 );
 
+const ZoomableImage = ({
+  src,
+  alt,
+  caption,
+  className = "",
+  imageClassName = "",
+  style = {},
+  imageStyle = {},
+  buttonLabel = "View larger",
+  modalTitle,
+  showCaption = false,
+}) => {
+  const [open, setOpen] = React.useState(false);
+  const triggerRef = React.useRef(null);
+  const closeRef = React.useRef(null);
+  const imageId = React.useId();
+  const accessibleText = caption || alt || "ReadyLoop visual";
+  const titleText = modalTitle || accessibleText;
+  const openImage = () => setOpen(true);
+  const closeImage = () => setOpen(false);
+  const isActivationKey = (event) => event.key === "Enter" || event.key === " " || event.key === "Space" || event.key === "Spacebar";
+  const onTriggerKeyDown = (event) => {
+    if (!isActivationKey(event)) return;
+    event.preventDefault();
+    openImage();
+  };
+  const onCloseKeyDown = (event) => {
+    if (!isActivationKey(event)) return;
+    event.preventDefault();
+    closeImage();
+  };
+
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKeyDown);
+    window.setTimeout(() => closeRef.current?.focus(), 0);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      window.setTimeout(() => triggerRef.current?.focus(), 0);
+    };
+  }, [open]);
+
+  if (!src) return null;
+
+  const lightbox = open ? (
+    <div
+      className="rl-image-lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={`${imageId}-title`}
+      aria-describedby={`${imageId}-caption`}
+      onMouseDown={closeImage}
+      onClick={closeImage}
+    >
+      <div className="rl-image-lightbox__panel" onMouseDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
+        <div className="rl-image-lightbox__header">
+          <div id={`${imageId}-title`} className="rl-image-lightbox__title">{titleText}</div>
+          <button
+            ref={closeRef}
+            type="button"
+            className="rl-image-lightbox__close"
+            onMouseDown={(event) => { event.stopPropagation(); closeImage(); }}
+            onClick={(event) => { event.stopPropagation(); closeImage(); }}
+            onKeyDown={onCloseKeyDown}
+            aria-label="Close enlarged image"
+          >
+            <Icon name="x" size={17} />
+          </button>
+        </div>
+        <div className="rl-image-lightbox__media">
+          <img src={src} alt={alt || accessibleText} className="rl-image-lightbox__image" />
+        </div>
+        <div id={`${imageId}-caption`} className="rl-image-lightbox__caption">
+          {caption || alt || "ReadyLoop instructional visual"}
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  return (
+    <figure className={`rl-zoomable-image ${className}`.trim()} style={style}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="rl-zoomable-image__trigger"
+        aria-label={`${buttonLabel}: ${accessibleText}`}
+        onClick={openImage}
+        onKeyDown={onTriggerKeyDown}
+      >
+        <img className={imageClassName} src={src} alt={alt || accessibleText} style={imageStyle} />
+        <span className="rl-zoomable-image__badge" aria-hidden="true">
+          <Icon name="search" size={13} />
+          {buttonLabel}
+        </span>
+      </button>
+      {showCaption && caption ? (
+        <figcaption className="rl-zoomable-image__caption">{caption}</figcaption>
+      ) : null}
+      {lightbox && typeof ReactDOM !== "undefined" && ReactDOM.createPortal
+        ? ReactDOM.createPortal(lightbox, document.body)
+        : lightbox}
+    </figure>
+  );
+};
+
 const openReferenceWindow = ({ title, summary, details = [] }) => {
   if (typeof window === "undefined") return;
   const escapeHtml = (value) => String(value == null ? "" : value)
@@ -298,5 +411,5 @@ const openReferenceWindow = ({ title, summary, details = [] }) => {
 
 Object.assign(window, {
   Button, Card, StateChip, AIExplainer, Divider,
-  FieldLabel, TextInput, Kbd, Segmented, PlaceholderImage, openReferenceWindow,
+  FieldLabel, TextInput, Kbd, Segmented, PlaceholderImage, ZoomableImage, openReferenceWindow,
 });

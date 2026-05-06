@@ -16,8 +16,8 @@ const coachPrompt = readFileSync(path.join(__dirname, "../prompts/ask-sidekick.m
 const tests = {};
 function test(name, fn) { tests[name] = fn; }
 
-test("student studio: CardQuest demo loop remains wired into the shell", () => {
-  assert.match(studioSrc, /CardQuestDemoModal/);
+test("student studio: ReadyLoopCoach demo loop remains wired into the shell", () => {
+  assert.match(studioSrc, /ReadyLoopCoachDemoModal/);
   assert.match(studioSrc, /Try Demo/);
   assert.match(studioSrc, /Try coached retry/);
   assert.match(studioSrc, /Check answer/);
@@ -62,18 +62,22 @@ test("student studio: AI coach prompt system covers the full Phase 21 content se
   assert.match(studioSrc, /id: "reflection-matters"/);
 });
 
-test("student studio: stopgap production art is wired into page heroes and support visuals", () => {
+test("student studio: targeted ReadyLoop art is wired into page heroes and support visuals", () => {
   assert.match(studioSrc, /const STUDENT_PAGE_SCENE_ASSETS = \{/);
-  assert.match(studioSrc, /modernMakerWorkspaceWithCreativeTools/);
-  assert.match(studioSrc, /creativeWorkspaceWithFabricationWorkflow/);
-  assert.match(studioSrc, /creativeWorkspaceWith3dDesignTools/);
-  assert.match(studioSrc, /modernMakerWorkspaceWithLaserCuttingSetup/);
-  assert.match(studioSrc, /minimalistDesignStudioWorkspaceWithLaserCutt/);
-  assert.match(studioSrc, /pastelWorkspaceWithCreativeDesignAccents/);
-  assert.match(studioSrc, /stepByStepDesignAndCraftingWorkflow/);
-  assert.match(studioSrc, /craftingSuccessInPastelHues/);
-  assert.match(studioSrc, /cozyCraftingWorkspaceWithTechAndDecor/);
-  assert.match(studioSrc, /modernMakerWorkspaceWithGeometricFocus/);
+  assert.match(studioSrc, /heroHomeLearningStudio/);
+  assert.match(studioSrc, /heroJourneyProgress/);
+  assert.match(studioSrc, /heroStudyStudio/);
+  assert.match(studioSrc, /heroPreSubmitCheck/);
+  assert.match(studioSrc, /heroSubmissionsTracker/);
+  assert.match(studioSrc, /heroRevisionClinic/);
+  assert.match(studioSrc, /heroConceptsBrowser/);
+  assert.match(studioSrc, /heroProgressGrowth/);
+  assert.match(studioSrc, /heroReflectStudio/);
+  assert.match(studioSrc, /heroHelpSupport/);
+  assert.match(studioSrc, /thumbFixReturned/);
+  assert.match(studioSrc, /pathwayLaserCutBasics/);
+  assert.match(studioSrc, /pathway3dPrintBasics/);
+  assert.match(studioSrc, /pathwayTechnicalDrawing/);
   assert.match(studioSrc, /Revisit these concepts/);
 });
 
@@ -94,13 +98,14 @@ test("student studio: phase 22 targeted concept and issue visuals are wired into
 });
 
 test("submission flow: stopgap hero art is selected by workflow context", () => {
-  assert.match(submissionSrc, /modernMakerWorkspaceWithCreativeTools/);
-  assert.match(submissionSrc, /creativeWorkspaceWith3dDesignTools/);
-  assert.match(submissionSrc, /modernMakerWorkspaceWithLaserCuttingSetup/);
+  assert.match(submissionSrc, /heroGuidedSubmit/);
+  assert.match(submissionSrc, /submissionAssetSrc_/);
+  assert.match(submissionSrc, /pathway3dPrintBasics/);
+  assert.match(submissionSrc, /pathwayLaserCutBasics/);
 });
 
 test("student studio: sidekick prompt and fallback stay aligned to phase 21", () => {
-  assert.match(aiSrc, /ask_sidekick:\s+"5\.8"/);
+  assert.match(aiSrc, /ask_sidekick:\s+"6\.0"/);
   assert.match(aiSrc, /double lines\|duplicate lines/);
   assert.match(aiSrc, /why pre-submit\|why does pre-submit matter/);
   assert.match(aiSrc, /why reflection\|why does reflection matter/);
@@ -110,7 +115,7 @@ test("student studio: sidekick prompt and fallback stay aligned to phase 21", ()
   assert.match(aiSrc, /REFLECTION_GUIDE_LIBRARY/);
   assert.match(aiSrc, /COMPETITION_GUIDE_LIBRARY/);
   assert.match(aiSrc, /QUESTION_BANK_LIBRARY/);
-  assert.match(coachPrompt, /version: "5\.8"/);
+  assert.match(coachPrompt, /version: "6\.0"/);
   assert.match(coachPrompt, /When it fits, shape the answer in this order:/);
 });
 

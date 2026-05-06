@@ -32,25 +32,26 @@ async function ask(question) {
   return AI.askSidekick({ question, yearLevel: "Y9", locale: "en", scopedContext: {} });
 }
 
-test("final readiness: Overview presents MakeReady as the competition entry title", () => {
-  assert.match(appSrc, /MakeReady: Learn Before You Submit/);
-  assert.match(appSrc, /MakeReady \/ DT Learning Studio builds on a real school fabrication dashboard/);
+test("final readiness: Overview presents ReadyLoop as the competition entry title", () => {
+  assert.match(appSrc, /ReadyLoop: AI-Supported IB Design Technology Learning Before Fabrication/);
+  assert.match(appSrc, /ReadyLoop \/ DT Learning Studio builds on a real school fabrication dashboard/);
   assert.match(appSrc, /more than 500 laser cutting and 3D printing submissions/);
-  assert.match(appSrc, /role: 'demo'/);
+  assert.match(appSrc, /role: 'student'/);
+  assert.match(appSrc, /Overview remains available from the role switcher/);
   assert.match(appSrc, /demo\/sample data for the AIREA presentation/);
   assert.match(appSrc, /AI does not grade, approve, reject, fabricate work, or replace teachers or technicians/);
 });
 
-test("final readiness: prompt explicitly explains MakeReady without overclaiming AI", () => {
-  assert.match(promptSrc, /MakeReady, CardQuest AI, or DT Learning Studio/);
-  assert.match(promptSrc, /competition-facing name for the IB Design Technology learning layer/);
+test("final readiness: prompt explicitly explains ReadyLoop without overclaiming AI", () => {
+  assert.match(promptSrc, /ReadyLoop or DT Learning Studio/);
+  assert.match(promptSrc, /competition-facing IB Design Technology learning layer/);
   assert.match(promptSrc, /humans keep final review, grading, approval, safety, and production decisions/);
 });
 
-test("final readiness: Ask Coach answers MakeReady and Stream 1 questions", async () => {
-  const r = await ask("How does MakeReady fit AIREA Stream 1?");
+test("final readiness: Ask Coach answers ReadyLoop and Stream 1 questions", async () => {
+  const r = await ask("How does ReadyLoop fit AIREA Stream 1?");
   assert.ok(!r.refused);
-  assert.match(r.text, /MakeReady|Stream 1/i);
+  assert.match(r.text, /ReadyLoop|Stream 1/i);
   assert.match(r.text, /GenAI|learning|revision|educational workflow/i);
   assert.match(r.text, /existing DT submission platform|school system of record|human/i);
 });
@@ -65,7 +66,13 @@ test("final readiness: Ask Coach explains wrong-answer learning loop", async () 
 test("final readiness: Ask Coach covers exact fabrication readiness questions", async () => {
   const foundations = await ask("Teach me the DT foundations I should know before a fabrication submission.");
   assert.match(foundations.text, /DT foundations before you submit/i);
-  assert.match(foundations.text, /Design intent|CAD vs CAM|Machine-readable geometry|Material and tolerance|Check, revise, reflect/i);
+  assert.match(foundations.text, /CAD vs CAM/i);
+  assert.match(foundations.text, /vector vs raster/i);
+  assert.match(foundations.text, /line colour/i);
+  assert.match(foundations.text, /dimensions|measurements/i);
+  assert.match(foundations.text, /material thickness|kerf|tolerance/i);
+  assert.match(foundations.text, /STL|3MF|manifold/i);
+  assert.match(foundations.text, /support|orientation/i);
   assert.match(foundations.text, /Pre-Submit Check/i);
 
   const laserBasics = await ask("Teach me the laser cutting basics before I submit.");
@@ -104,9 +111,9 @@ test("final readiness: Ask Coach covers exact fabrication readiness questions", 
   assert.match(print.text, /scale|STL|3MF|manifold|wall|support|orientation/i);
 });
 
-test("final readiness: Apps Script known-answer guard mirrors MakeReady and readiness aliases", () => {
+test("final readiness: Apps Script known-answer guard mirrors ReadyLoop and readiness aliases", () => {
   [
-    "how does makeready fit airea stream 1",
+    "how does readyloop fit airea stream 1",
     "teach me the dt foundations i should know before a fabrication submission",
     "teach me the laser cutting basics before i submit",
     "teach me the 3d printing basics before i submit",

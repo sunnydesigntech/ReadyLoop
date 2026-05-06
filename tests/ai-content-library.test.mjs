@@ -80,7 +80,7 @@ test("ai content library: support and reflection banks cover key student questio
 
 test("ai content library: competition and judge-facing questions are covered", () => {
   [
-    "cardquest_ai:",
+    "readyloop_project:",
     "how_ai_helps:",
     "ai_grading:",
     "teacher_replacement:",
@@ -129,9 +129,10 @@ test("ai content library: learning pathway mini-lessons are covered", () => {
 });
 
 test("ai content library: prompt spec reflects phase 32 learning pathway coverage guidance", () => {
-  assert.match(coachPrompt, /version: "5\.8"/);
+  assert.match(coachPrompt, /version: "6\.0"/);
   assert.match(coachPrompt, /When you recognise a known DT concept, support question, or reflection prompt, answer as a short mini-lesson rather than a generic FAQ\./);
   assert.match(coachPrompt, /learning-pathway question such as DT foundations, laser cutting basics, 3D printing basics, CAD\/CAM workflow, technical drawing, pre-submit checking, or learning from mistakes/);
+  assert.match(coachPrompt, /submission workflow, Drive links, design intention, demo storage, or what happens after submitting/);
   assert.match(coachPrompt, /AI supports learning and revision; humans keep final review, grading, approval, safety, and production decisions\./);
 });
 

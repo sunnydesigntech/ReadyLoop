@@ -1,11 +1,12 @@
 {
-  "generatedAt": "2026-04-26T05:49:01.914Z",
+  "generatedAt": "2026-05-06T00:12:32.874Z",
   "scripts": [
     "icon_jsx",
     "data_jsx",
     "i18n_jsx",
     "state_jsx",
     "audit_jsx",
+    "fileanalysis_jsx",
     "api_jsx",
     "ai_jsx",
     "primitives_jsx",

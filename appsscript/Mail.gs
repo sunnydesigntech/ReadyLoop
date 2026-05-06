@@ -294,24 +294,51 @@ function Mail_templateBody_(audience, eventKey, job, options) {
 
 function Mail_send_(to, subject, body, meta, jobId) {
   if (!to) return;
+  var enabled = typeof ReadyLoop_emailEnabled_ === 'function'
+    ? ReadyLoop_emailEnabled_()
+    : String(getConfig_('READYLOOP_EMAIL_ENABLED', 'false')).toLowerCase() === 'true';
+  var testRecipient = getConfig_('READYLOOP_TEST_EMAIL_RECIPIENT', '');
+  var safeMeta = Object.assign({ intended_to: to, subject: subject }, meta || {});
+
+  if (!enabled) {
+    Mail_audit_({
+      action: 'mail_preview',
+      jobId: jobId || '',
+      meta: Object.assign({ mode: 'PREVIEW_ONLY', emailSent: false }, safeMeta),
+    });
+    return { sent: false, preview: true };
+  }
+
+  var recipient = testRecipient || to;
   try {
     MailApp.sendEmail({
-      to: to,
+      to: recipient,
       subject: subject,
       body: body,
       noReply: true,
     });
-    Audit_append({
+    Mail_audit_({
       action: 'mail_sent',
       jobId: jobId || '',
-      meta: Object.assign({ to: to, subject: subject }, meta || {}),
-    }, 'system');
+      meta: Object.assign({ to: recipient, testRecipient: !!testRecipient }, safeMeta),
+    });
+    return { sent: true, preview: false, to: recipient };
   } catch (err) {
-    Audit_append({
+    Mail_audit_({
       action: 'mail_failed',
       jobId: jobId || '',
-      meta: Object.assign({ to: to, subject: subject, error: String(err) }, meta || {}),
-    }, 'system');
+      meta: Object.assign({ to: recipient, error: String(err) }, safeMeta),
+    });
+    return { sent: false, preview: false, error: String(err) };
+  }
+}
+
+function Mail_audit_(record) {
+  try {
+    Audit_append(record, 'system');
+  } catch (err) {
+    // Notification preview/sending should not make the submission save fail
+    // only because audit storage is not configured in a setup sandbox.
   }
 }
 
