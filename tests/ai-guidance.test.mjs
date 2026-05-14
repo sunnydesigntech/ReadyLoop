@@ -292,6 +292,45 @@ test("askSidekick: vague prompt without context gives useful general fabrication
   assert.match(r.text, /Next action/i);
 });
 
+test("askSidekick: starter question routes to selected issue instead of generic fallback", async () => {
+  const r = await askWithContext("I don't know what to ask. Where do I start?", {
+    learningContext: {
+      currentPage: "presubmit",
+      loopStep: "check",
+      selectedIssue: { issueCode: "LC_OPEN_PATHS", title: "Open paths found", term: "Closed vector paths" },
+    },
+  });
+  assert.doesNotMatch(r.text, /Try asking from one of your concept cards|come find the technician/i);
+  assert.match(r.text, /Start with the visible issue|LC_OPEN_PATHS/i);
+  assert.match(r.text, /Node tool|endpoints|closed/i);
+  assert.match(r.text, /technician keeps the final review/i);
+});
+
+test("askSidekick: starter self-check asks one bounded fabrication question", async () => {
+  const r = await askWithContext("Can you ask me one question before I submit?", {
+    learningContext: {
+      currentPage: "presubmit",
+      selectedIssue: { issueCode: "LC_OPEN_PATHS", title: "Open paths found", term: "Closed vector paths" },
+    },
+  });
+  assert.doesNotMatch(r.text, /Try asking from one of your concept cards|come find the technician/i);
+  assert.match(r.text, /Question:/i);
+  assert.match(r.text, /LC_OPEN_PATHS|file evidence|fixed/i);
+  assert.match(r.text, /technician still makes the final fabrication review/i);
+});
+
+test("askSidekick: starter technician question remains evidence-based", async () => {
+  const r = await askWithContext("What should I ask the technician if I am stuck?", {
+    learningContext: {
+      currentPage: "revision",
+      selectedIssue: { issueCode: "LC_TEXT_NOT_OUTLINED", title: "Text not outlined", term: "Text to curves" },
+    },
+  });
+  assert.doesNotMatch(r.text, /Try asking from one of your concept cards|come find the technician/i);
+  assert.match(r.text, /technician|LC_TEXT_NOT_OUTLINED|evidence/i);
+  assert.match(r.text, /final review decision/i);
+});
+
 test("askSidekick: forwards phase 3 learning context to server backend", async () => {
   const originalGoogle = globalThis.google;
   const originalForceFallback = window.__DT_FORCE_FALLBACK;

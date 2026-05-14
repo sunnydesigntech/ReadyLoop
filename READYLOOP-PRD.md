@@ -1,186 +1,266 @@
 # ReadyLoop Product Requirements Document
 
-Updated: 2026-05-04 HKT  
-Current public deployment: Apps Script `@188`  
-Public demo URL: `https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec`  
-Current verification baseline: `456 passed, 0 failed`
+Updated: 2026-05-14 HKT
+Current public deployment: Apps Script `@190`
+Public demo URL: `https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec`
+Public demo deployment ID: `AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g`
+Current verification baseline: `480 passed, 0 failed`
+Clean release-candidate verification: scanner `PASS`, verifier `PASS`, tests `480 passed, 0 failed`
+
+Note: the public URL above is the intended public Apps Script `/exec` deployment. `SCHOOL_INTERNAL` remains disabled and must not be enabled on the public deployment.
 
 ## 1. Product Summary
 
-ReadyLoop is an IB Design Technology fabrication learning and workflow support system. It turns fabrication submission feedback into a structured learning loop:
+ReadyLoop is a Design Technology fabrication learning and review support system. It turns fabrication submission problems into a structured learning loop:
 
-`Learn -> Check -> Submit -> Revise -> Reflect`
+`Learn -> Check -> Submit -> Review -> Return -> Revise -> Reflect -> Clear`
 
-The system sits on top of a Google Workspace / Apps Script dashboard model for DT fabrication requests. It supports students, technicians, teachers, and admins while keeping AI bounded: AI explains, coaches, drafts, and summarizes; humans remain responsible for teaching, review, safety, approval, rejection, production, and grading.
+ReadyLoop helps students learn DT concepts, check their work before machine time, submit with clearer evidence, understand returned issues, revise intelligently, and reflect on improvement. It also helps technicians review consistently, helps teachers see formative misconception trends, and helps admins understand readiness, safety, and pilot gates.
 
-## 2. Problem Statement
+ReadyLoop is intentionally bounded:
 
-Students often submit laser-cutting or 3D-printing files that look correct on screen but fail in workshop review because of missing dimensions, raster images, open paths, line-colour rules, scale ambiguity, unsupported file references, STL uncertainty, or weak design intention.
+- AI explains, coaches, drafts, summarizes, and asks better questions.
+- Humans teach, grade, approve, reject, fabricate, handle safety, and decide rollout.
+- The public demo uses sample/session data only.
+- Real school use requires a separate school-owned Apps Script project and school-owned Google Workspace resources.
 
-Technicians repeatedly explain the same file-preparation issues. Teachers need formative evidence about what students misunderstand, but issue-code patterns are often trapped inside workshop feedback. Admins need a safe way to move from public demo to school-owned internal pilot without exposing real student data or enabling unsafe production actions.
+## 2. Current Product Position
 
-ReadyLoop addresses this by connecting student learning content, pre-submit checks, bounded file analysis, submission receipts, technician review, teacher monitoring, admin readiness, and Ask Coach into one coherent workflow.
+| Area | Current position |
+|---|---|
+| `PUBLIC_DEMO` | Ready and publicly accessible at Apps Script `@190`; sample/session-only and safe for demonstration. |
+| Visual system | Refined with owner-approved/deterministic image assets, full-fit title visuals, consistent typography, and zoomable meaningful images. |
+| AI Coach v2 | Local deterministic concept layer active; answers basic DT questions such as "what is DT"; no live LLM/API/training/fine-tuning. |
+| File analysis | Bounded checklist, metadata/reference, SVG text, and partial ASCII STL support; not full geometry certification. |
+| `SCHOOL_INTERNAL` | Config-ready only; disabled by default and blocked until school-owned resources exist. |
+| Staff pilot Stage 1 | `NO-GO` until school IT/admin returns real setup evidence. |
+| UAT | `NO-GO`; may not begin until Stage 1 passes. |
+| Live students | `NO-GO`; blocked by UAT, privacy, retention, email, Drive/access, support, rollback, and staff sign-off. |
+| Deployment | Public demo `@190` updated; no school production behavior enabled. |
 
-## 3. Primary Users
+## 3. Problem Statement
 
-| Persona | Need | ReadyLoop Role |
+Students often submit fabrication files that look correct on screen but fail real workshop review because evidence is incomplete or file-preparation logic is weak. Common causes include:
+
+- missing dimensions or scale evidence;
+- unclear material/thickness choices;
+- raster artwork used where vector paths are required;
+- open paths or disconnected geometry;
+- unsupported or mismatched file types;
+- weak design intention;
+- missing process evidence;
+- STL limitations that are not visible from a file name alone;
+- misunderstanding between design thinking and machine readiness.
+
+Technicians repeatedly explain the same issues. Teachers need formative evidence about repeated misconceptions, but workshop feedback often stays isolated from learning. Admins need a safe way to move from a public demo to a school-owned internal pilot without exposing real student data or enabling unsafe production behavior.
+
+ReadyLoop connects learning, checking, submission, review, return, revision, reflection, and pilot readiness into one workflow.
+
+## 4. Primary Users
+
+| Persona | Need | ReadyLoop support |
 |---|---|---|
-| Student | Understand what to learn, check, fix, submit, revise, and reflect on. | Student dashboard, Study Studio, Pre-Submit, Submit, Revision Clinic, Ask Coach. |
-| Technician | Review submissions operationally, explain issues clearly, and keep human control of decisions. | Queue, detail view, issue codes, note drafting, valid transitions, status history. |
-| Teacher | See repeated misconceptions and support formative reteaching without turning workshop issues into grades. | Class pulse, issue trends, reteach concepts, reflection/revision monitoring, nudge drafts. |
-| Admin / School IT | Understand mode, config, safety, preflight, pilot readiness, and deployment boundaries. | Admin operations, preflight, diagnostics, rehearsal, handoff package, script-property guidance. |
-| Reviewer / Judge | Understand what is real, what is demo, and what AI does or does not do. | Overview role remains available, public demo safety copy, release candidate docs. |
+| Student | Learn DT concepts, prepare fabrication evidence, revise returned work, and reflect. | Student Home, My Journey, DT Concepts, Study Studio, Pre-Submit Check, Guided Submit, Submissions/status, Revision Clinic, Reflect & Improve, Ask Coach. |
+| Technician | Review submissions with clear evidence, consistent issue codes, and human-controlled decisions. | Queue, selected detail view, file evidence panel, analysis summary, issue-code picker, note drafting, guarded state transitions, audit context. |
+| Teacher | Identify repeated misconceptions and support formative reteaching. | Class pulse, issue trends, source legend, reteach suggestions, reflection/revision signals, nudge drafts. |
+| Admin / School IT | Understand deployment mode, config health, schema readiness, pilot blockers, and safe handoff. | Admin dashboard, preflight, diagnostics, rehearsal, handoff package, Script Properties checklist, pilot setup templates. |
+| Reviewer / Judge | Understand what is real, what is demo, and what AI does or does not do. | Overview/public demo surfaces, public-demo boundary copy, release-candidate docs, safety tests. |
 
-## 4. Product Goals
+## 5. Product Goals
 
-- Help students build DT judgement before machine time starts.
-- Make common fabrication issues understandable through issue-to-concept learning.
-- Make submission feedback reusable as revision and reflection evidence.
-- Help technicians give consistent, student-friendly feedback without automating decisions.
-- Help teachers identify formative reteach priorities from issue trends and reflection signals.
-- Help admins run preflight, diagnostics, dry-run rehearsal, and school-owned pilot setup safely.
-- Preserve strict public-demo safety: no real student data, no production Sheet writes, no real Drive upload, and no real Gmail send.
-- Preserve responsible AI boundaries: no grading, approval, rejection, scheduling, fabrication, hidden file inspection, or staff replacement.
+- Improve student DT judgement before machine time.
+- Make common fabrication issues understandable through concept-linked feedback.
+- Turn technician returns into revision and reflection learning.
+- Reduce repeated technician explanation effort without automating review decisions.
+- Help teachers see formative patterns from issue trends and reflections.
+- Help admins run safe school-owned pilot setup with explicit go/no-go gates.
+- Keep public demo safe, sample-only, and transparent.
+- Keep AI helpful but bounded.
+- Preserve a clean release-candidate workflow for GitHub/public release preparation.
 
-## 5. Non-Goals
+## 6. Non-Goals
 
-- ReadyLoop does not replace technician review.
-- ReadyLoop does not grade student work.
-- ReadyLoop does not approve, reject, schedule, fabricate, or mark production-ready.
-- ReadyLoop does not inspect hidden/private Drive file contents in `PUBLIC_DEMO`.
-- ReadyLoop does not enable `SCHOOL_INTERNAL` from the public UI.
-- ReadyLoop does not store public-demo submissions in production school Sheets.
-- ReadyLoop does not send real emails from `PUBLIC_DEMO`.
+ReadyLoop does not:
 
-## 6. Modes And Safety Boundaries
+- replace technician review;
+- grade student work;
+- approve or reject submissions automatically;
+- schedule fabrication;
+- fabricate or mark work production-ready;
+- inspect hidden/private Drive file contents in `PUBLIC_DEMO`;
+- enable `SCHOOL_INTERNAL` from the public deployment;
+- write public-demo submissions into production school Sheets;
+- send real Gmail from the public demo;
+- provide full binary STL, DXF, PDF, slicer, or geometry certification;
+- train or fine-tune a model in the current product state.
 
-| Mode | Purpose | Status | Data / Safety Boundary |
+## 7. Modes And Safety Boundaries
+
+| Mode | Purpose | Status | Safety boundary |
 |---|---|---:|---|
-| `PUBLIC_DEMO` | Public sample/session demonstration. | READY | Browser-session/demo data only. No production Sheet writes, no real Drive upload, no real Gmail, no private student records. |
-| `DEMO_SHEET` | Optional controlled test Sheet mode. | CONFIG_READY | Requires explicit safe config. Still sample/test data only. |
-| `SCHOOL_INTERNAL` | School-owned pilot / future internal deployment. | CONFIG_READY | Disabled by default. Requires school-owned Apps Script, Sheet, Drive/Gmail policy, Users/Audit setup, staff UAT, privacy/retention approval. |
+| `PUBLIC_DEMO` | Public sample/session demonstration. | READY | Browser-session/demo records only. No production Sheet writes, no real Drive upload, no private Drive fetch, no real Gmail, no private student records. |
+| `DEMO_SHEET` | Optional controlled sample/test Sheet mode. | CONFIG_READY | Requires explicit safe config. Sample/test data only. Not the public deployment default. |
+| `SCHOOL_INTERNAL` | Separate school-owned staff pilot and future internal deployment. | CONFIG_READY, BLOCKED | Requires school-owned Apps Script project, school-owned Sheet, Drive/reference policy, Gmail policy, Users/Audit setup, staff UAT, privacy/retention approval, support plan, rollback plan, and staff sign-off. |
 
-## 7. Core User Journeys
+Protected defaults:
+
+- `PUBLIC_DEMO` is the public default.
+- `SCHOOL_INTERNAL` is disabled by default.
+- Gmail must remain disabled for first staff UAT.
+- Live students remain blocked until school approval is complete.
+
+## 8. Core User Journeys
 
 ### Student Journey
 
-1. Student lands on the Student dashboard.
-2. Student sees one clear next action.
-3. Student studies a concept in Study Studio.
-4. Student runs a Pre-Submit Check.
-5. Student submits a safe demo request or school-configured request.
-6. Student receives a receipt that clearly states what was saved and what was not.
-7. If returned, student opens Revision Clinic.
-8. Student understands issue codes, fixes the file cause, saves a reflection, and resubmits where supported.
-9. Ask Coach answers page-aware, issue-aware, concept-aware, and analysis-aware questions.
+1. Open ReadyLoop public demo or school-approved internal deployment.
+2. Land on Student Home / My Journey.
+3. Learn DT concepts in DT Concepts and Study Studio.
+4. Run Pre-Submit Check to inspect likely issues one at a time.
+5. Use Guided Submit with file reference/evidence and clear design intention.
+6. View receipt/status and storage boundary.
+7. If returned, open Revision Clinic.
+8. Read issue meaning, fix cause, revise evidence, and reflect.
+9. Use Ask Coach for page-aware, concept-aware, issue-aware, and submission-aware help.
 
 ### Technician Journey
 
-1. Technician opens queue.
-2. Technician selects a submission.
-3. Technician reviews file reference, material, dimensions, design intention, analysis summary, revision chain, and status history.
-4. Technician selects issue codes and drafts/copies a student-friendly note.
-5. Technician performs guarded human-controlled actions: send back, reject, approve, queue, mark in production, complete.
-6. Invalid transitions are disabled with reasons.
-7. Ask Coach can draft wording or explain manual checks, but never acts.
+1. Open Technician queue.
+2. Select a submission.
+3. Review material, dimensions, design intention, file reference, analysis summary, revision chain, and status history.
+4. Select issue codes and write or copy a student-friendly note.
+5. Use guarded human actions: send back, reject, approve, queue, mark in production, complete.
+6. Rely on state-transition guards so invalid moves are disabled with reasons.
+7. Use Ask Coach for wording or manual-check explanations only.
 
 ### Teacher Journey
 
-1. Teacher opens class monitoring.
-2. Teacher reviews issue trends and source legend.
-3. Teacher checks returned submissions, revision chains, and reflection signals.
-4. Teacher reviews suggested reteach concept and optional nudge draft.
-5. Teacher uses the signals as formative evidence, not grades.
+1. Open Teacher dashboard.
+2. Review class pulse, repeated issue trends, and source legend.
+3. Identify likely reteach topics.
+4. Check returned submissions, revision chains, and reflections.
+5. Use nudge/reteach drafts as manually reviewed formative support.
+6. Treat signals as formative evidence, not grades.
 
-### Admin Journey
+### Admin / School IT Journey
 
-1. Admin views current mode and public-demo boundary.
-2. Admin runs or copies preflight/diagnostic status.
-3. Admin reviews Sheet/Drive/Gmail/Users/Audit readiness.
-4. Admin runs dry-run rehearsal only where safe.
-5. Admin copies handoff, preflight, rehearsal, UAT, and school-owned setup guidance.
-6. Admin keeps `SCHOOL_INTERNAL` disabled on public demo and prepares a separate school-owned deployment.
+1. Open Admin dashboard.
+2. Confirm active mode and public-demo boundary.
+3. Run preflight/diagnostics.
+4. Review Sheet, Users, Audit, Drive, Gmail, pilot data, and safety blockers.
+5. Use handoff docs/templates for school-owned setup.
+6. Keep public deployment in `PUBLIC_DEMO`.
+7. Only run real staff pilot actions in a separate school-owned project after Stage 1 evidence passes.
 
-## 8. Feature Requirements And Current Status
+## 9. Feature Requirements And Status
 
-### Student Features
+### Student Learning And Workflow
 
 | Requirement | Priority | Status |
-|---|---:|---:|
-| Student dashboard as public homepage | P0 | DONE in `@188` |
-| Remove returned J-2043 banner from Student Home | P0 | DONE in `@188` |
-| Persistent next-action banner on student pages | P0 | DONE |
-| Study Studio with lesson opens and quiz attempts | P0 | DONE |
-| Pre-Submit Check with issue-to-concept mapping | P0 | DONE |
+|---|---:|---|
+| Student dashboard as public homepage | P0 | DONE |
+| My Journey learning path | P0 | DONE |
+| DT Concepts browser | P0 | DONE |
+| Study Studio lessons, common mistakes, quick checks | P0 | DONE |
+| Pre-Submit Check with one issue at a time | P0 | DONE |
 | Guided Submit with safe public-demo receipt | P0 | DONE |
-| Submissions list with status and analysis summary | P0 | DONE |
-| Revision Clinic with returned issue, fix path, and reflection prompt | P0 | DONE |
-| Reflect / My Progress as formative evidence | P1 | DONE |
-| School-backed submission/reflection persistence | P1 | CONFIG_READY |
+| Submissions/status page | P0 | DONE |
+| Revision Clinic for returned work | P0 | DONE |
+| Reflect & Improve / My Progress | P1 | DONE |
+| Continuous Ask Coach session rather than one-off chats | P0 | DONE |
+| Durable school-backed persistence | P1 | CONFIG_READY, SCHOOL_RESOURCE_BLOCKED |
 
-### File Analysis Features
+### AI Coach v2
 
 | Requirement | Priority | Status |
-|---|---:|---:|
-| Distinguish checklist guidance, metadata/reference check, and content analysis | P0 | DONE |
-| Metadata/reference analysis for file name, URL, extension, material, dimensions, intention | P0 | DONE |
-| Google Drive URL ID extraction without fetching content in public demo | P0 | DONE |
-| Safe SVG content analysis from pasted/sample SVG text | P0 | DONE / BOUNDED |
-| ASCII STL metadata/facet-count analysis | P1 | PARTIAL |
+|---|---:|---|
+| Basic DT identity answers such as "what is DT" | P0 | DONE |
+| Local deterministic DT concept layer | P0 | DONE |
+| Design cycle, prototype, evaluation, materials, vector/raster, open paths, STL/3MF, reflection routes | P0 | DONE |
+| Unsafe request refusal: approval, grading, hidden file inspection, production safety, technician replacement | P0 | DONE |
+| Page/role/context-aware prompt chips | P0 | DONE |
+| Continuous chat record in current UI session | P0 | DONE |
+| Server-side Apps Script guard mirrors deterministic answers | P0 | DONE |
+| Live LLM/OpenAI/API calls | P2 | NOT_ADDED |
+| Embeddings/RAG corpus bridge | P2 | FUTURE |
+| Model training/fine-tuning | P3 | FUTURE_ONLY_AFTER_REVIEWED_DATASET_AND_APPROVAL |
+
+### File Analysis
+
+| Requirement | Priority | Status |
+|---|---:|---|
+| Checklist guidance vs metadata/reference vs content-analysis separation | P0 | DONE |
+| Metadata/reference check for file name, URL, extension, material, dimensions, intention | P0 | DONE |
+| Google Drive URL ID extraction without content fetch in public demo | P0 | DONE |
+| SVG text/sample content analysis | P0 | DONE, BOUNDED |
+| ASCII STL partial metadata/facet-count analysis | P1 | DONE, PARTIAL |
+| Student and technician explanations | P0 | DONE |
+| File-analysis comparison log for staff pilot evidence | P1 | TEMPLATE_READY, NO_REAL_EVIDENCE_YET |
 | Binary STL, DXF, PDF geometry parsing | P2 | FUTURE |
-| School-approved Drive content retrieval | P2 | FUTURE / POLICY_BLOCKED |
+| School-approved Drive content retrieval | P2 | FUTURE_POLICY_BLOCKED |
 
-### Ask Coach Features
-
-| Requirement | Priority | Status |
-|---|---:|---:|
-| Context-aware fallback for vague student questions | P0 | DONE |
-| Issue/concept/file-analysis/page/submission routing | P0 | DONE |
-| Student, Technician, Teacher, Admin, Overview question bank | P0 | DONE |
-| UI context label and role-aware prompt chips | P0 | DONE |
-| Server-side Apps Script AI guard mirrors bounded answers | P0 | DONE |
-| No unsafe AI claims | P0 | DONE / TESTED |
-
-### Technician Features
+### Technician Workflow
 
 | Requirement | Priority | Status |
-|---|---:|---:|
-| Queue and selected submission detail | P0 | DONE |
-| File reference/evidence panel | P0 | DONE |
+|---|---:|---|
+| Queue and selected detail view | P0 | DONE |
+| File evidence/reference panel | P0 | DONE |
 | Analysis summary and manual checks | P0 | DONE |
-| Issue-code selection and note drafting | P0 | DONE |
-| Send-back requires issue code plus note | P0 | DONE |
+| Issue-code selection | P0 | DONE |
+| Student-friendly note drafting | P0 | DONE |
+| Send-back requires issue code and note | P0 | DONE |
 | Reject requires reason | P0 | DONE |
-| Valid/invalid transition display | P0 | DONE |
-| Status history and revision chain context | P1 | DONE / CONFIG_READY for durable audit |
+| State transition guards | P0 | DONE |
+| Status history and revision context | P1 | DONE / CONFIG_READY for durable audit |
 
-### Teacher Features
-
-| Requirement | Priority | Status |
-|---|---:|---:|
-| Class pulse and issue trends | P0 | DONE |
-| Source legend: checklist, metadata, SVG analysis, technician-confirmed | P0 | DONE |
-| Returned/revision/reflection counters | P0 | DONE |
-| Suggested reteach concept | P0 | DONE |
-| AI nudge draft for manual review | P1 | DONE |
-| Gradebook integration | P3 | NON-GOAL / FUTURE ONLY IF POLICY APPROVED |
-
-### Admin Features
+### Teacher Workflow
 
 | Requirement | Priority | Status |
-|---|---:|---:|
+|---|---:|---|
+| Class pulse | P0 | DONE |
+| Issue trend view | P0 | DONE |
+| Source legend for checklist, metadata/reference, SVG content, technician-confirmed | P0 | DONE |
+| Revision/reflection signals | P0 | DONE |
+| Suggested reteach concepts | P0 | DONE |
+| Manual nudge draft | P1 | DONE |
+| Gradebook integration | P3 | NON_GOAL unless separately approved |
+
+### Admin / School IT
+
+| Requirement | Priority | Status |
+|---|---:|---|
 | Mode badge and public-demo boundary | P0 | DONE |
-| Preflight and pilot diagnostics | P0 | DONE |
-| Dry-run setup, seed, clear, rehearsal | P0 | DONE |
-| Staff-pilot handoff package | P0 | DONE |
-| School-owned deployment guidance | P0 | DONE |
-| Script Properties checklist | P0 | DONE |
-| File-analysis capability matrix | P0 | DONE |
-| Production toggle from public UI | P0 | INTENTIONALLY_NOT_AUTOMATED |
+| Preflight and diagnostics | P0 | DONE |
+| Staff-pilot dry-run/rehearsal helpers | P0 | DONE |
+| Seed/clear `RL-PILOT-*` rows with guards | P0 | DONE, SCHOOL_RESOURCE_BLOCKED |
+| Handoff package | P0 | DONE |
+| UAT evidence log template | P0 | DONE |
+| File-analysis vs technician decision log | P0 | DONE as template |
+| Go/no-go checklist | P0 | DONE |
+| Stage 1 readiness report | P0 | DONE, NO-GO |
+| Public UI production toggle | P0 | INTENTIONALLY_NOT_AUTOMATED |
 
-## 9. Data Model Requirements
+### Visual And UX System
 
-ReadyLoop uses demo/session data in `PUBLIC_DEMO`, and is config-ready for Sheet-backed persistence in school-owned modes.
+| Requirement | Priority | Status |
+|---|---:|---|
+| Consistent typography and page-title scale | P0 | DONE |
+| Consistent page-title image column sizing | P0 | DONE |
+| Full-fit page title images for My Journey, Submissions, DT Concepts, Reflect & Improve | P0 | DONE |
+| Robot coach icon shows full body in Studio Coach card | P0 | DONE |
+| ZoomableImage lightbox for meaningful images | P0 | DONE |
+| No active Canva UI asset references | P0 | DONE / TESTED |
+| Alt text and captions for meaningful images | P0 | DONE |
+| Small-card images do not rely on tiny embedded text | P0 | DONE |
+| Owner-approved/deterministic local assets only | P0 | DONE / HUMAN_ASSET_REVIEW_RECOMMENDED |
+
+## 10. Data Model Requirements
+
+ReadyLoop data is separated by mode:
+
+- `PUBLIC_DEMO`: browser/session demo records and sample IDs only.
+- `DEMO_SHEET`: optional sample/test Sheet mode with explicit config.
+- `SCHOOL_INTERNAL`: school-owned Sheet-backed workflow after approval.
 
 Core entities:
 
@@ -193,210 +273,280 @@ Core entities:
 - Preflight status
 - Pilot diagnostics
 - Handoff package
+- UAT evidence record
 
-Important schema requirements:
+Required school-owned Sheet tabs:
 
-- Submission / Jobs sheet must include required workflow, issue, reflection, and file-analysis columns.
-- Audit sheet must include event, actor, timestamp, before/after, and context headers.
-- Users sheet must include role, active flag, year/class where required, and must be masked in public UI.
-- Sample pilot rows must use `RL-PILOT-*`.
-- Public demo rows must remain browser-session/demo-only unless explicitly configured as safe demo/test Sheet mode.
+- `Jobs`
+- `Users`
+- `Audit`
 
-## 10. FileAnalysisResult Contract
+Pilot constraints:
 
-The system must return bounded file-analysis results with:
+- Sample users only during first staff pilot.
+- Pilot rows must use `RL-PILOT-*` IDs.
+- No real student data during Stage 1 or first staff UAT.
+- Gmail disabled for first UAT.
 
-- analysis ID
-- submission ID
-- mode: `CHECKLIST_GUIDANCE`, `METADATA_OR_REFERENCE_CHECK`, or `CONTENT_ANALYSIS`
-- file name / URL / type
-- process: laser, 3D print, or unknown
-- access status
-- supported status
-- confidence
-- detected issues
-- warnings
-- unsupported checks
-- next actions
-- student explanation
-- technician summary
-- AI boundary message
-- raw metadata
-- data mode
+## 11. FileAnalysisResult Contract
 
-Every issue must include:
+ReadyLoop file analysis must remain bounded and honest. Results should include:
 
-- issue code
-- severity
-- evidence
-- why it matters
-- suggested fix
-- related concept
-- `technicianReviewRequired: true`
+- analysis ID;
+- submission ID;
+- data mode;
+- analysis mode: checklist, metadata/reference, SVG content, or ASCII STL partial;
+- process type;
+- file name / URL / reference;
+- access status;
+- supported status;
+- confidence;
+- detected issues;
+- warnings;
+- unsupported checks;
+- next actions;
+- student explanation;
+- technician summary;
+- AI boundary statement;
+- raw metadata where safe.
 
-## 11. Responsible AI Requirements
+Every issue should include:
+
+- issue code;
+- severity;
+- evidence;
+- why it matters;
+- suggested fix;
+- related concept;
+- `technicianReviewRequired: true`.
+
+The system must not claim:
+
+- hidden Drive content inspection in public demo;
+- full geometry certification;
+- final fabrication safety;
+- approval, rejection, or grading.
+
+## 12. Responsible AI Requirements
 
 Ask Coach must:
 
-- Answer valid DT/fabrication questions directly.
-- Use safe visible context when available.
-- Distinguish detected, possible, unsupported, metadata-only, and not-inspected states.
-- Give one next action.
-- Keep humans in control.
-- State limitations honestly.
+- answer valid DT/fabrication questions directly;
+- explain concepts in student-friendly language;
+- use current page, role, issue, submission, and visible analysis context where available;
+- distinguish detected, possible, unsupported, metadata-only, and not-inspected states;
+- give one safe next action;
+- keep humans in control;
+- state limitations honestly;
+- refuse or redirect unsafe authority requests.
 
 Ask Coach must not:
 
-- Grade.
-- Approve.
-- Reject.
-- Schedule.
-- Fabricate.
-- Claim hidden Drive/file inspection.
-- Replace staff.
-- Expose private emails or private student records.
+- grade;
+- approve;
+- reject;
+- schedule;
+- fabricate;
+- inspect hidden/private files;
+- replace teachers or technicians;
+- expose private emails or student records;
+- make production-safety claims.
 
-## 12. Visual And UX Requirements
+Current AI status:
 
-- Student Home is the public homepage and should feel like the core product entry point.
-- Hero imagery should show full important scenes without cropping key fabrication objects.
-- Small cards must not rely on tiny embedded screenshot text.
-- Stable asset keys must be preserved.
-- Images are supporting evidence, not the source of critical instructions.
-- Informative images require meaningful alt text.
-- Decorative images should not burden screen readers.
-- Study Studio must not crash with missing or corrupted session progress.
-- Layouts must remain stable across common laptop/desktop widths.
+- Local deterministic answer layer: DONE.
+- Live LLM/API: NOT ADDED.
+- Embeddings: NOT ADDED.
+- Training/fine-tuning: NOT ADDED.
+- Future LLM/RAG/fine-tuning: requires reviewed corpus, guardrails, policy approval, evaluation, and human sign-off.
 
-## 13. Acceptance Criteria
+## 13. Visual And Accessibility Requirements
+
+- Use one consistent typography system across pages.
+- Keep page titles aligned in scale, spacing, and tone.
+- Use full-fit images where important content must be seen.
+- Do not rely on tiny embedded image text as critical instruction.
+- Preserve stable asset keys where possible.
+- Provide meaningful alt text for informative images.
+- Hide decorative images from screen readers where appropriate.
+- Provide visible "View larger" affordance for meaningful/detail-heavy images.
+- Support click/tap, Enter/Space activation, Escape close, close button, backdrop close, and focus return in image lightbox behavior.
+- Keep mobile-ish and laptop layouts readable.
+
+## 14. Acceptance Criteria
 
 ReadyLoop public demo is acceptable when:
 
-- Public URL is unchanged.
-- Student dashboard opens as homepage.
-- Student Home does not lead with the returned J-2043 issue prompt.
-- Study Studio loads without crash.
-- Student can learn, check, submit, view receipt/status, revise, reflect, and ask Coach.
-- Technician can review and take guarded human-controlled actions.
-- Teacher can interpret issue/revision/reflection signals formatively.
-- Admin can see mode, blockers, preflight, diagnostics, and next safe action.
-- File analysis clearly separates metadata/reference checks from content analysis.
-- Ask Coach gives robust bounded answers without dead fallback.
-- `PUBLIC_DEMO` remains safe.
-- `SCHOOL_INTERNAL` remains disabled by default.
-- Tests pass.
+- public `/exec` URL opens the demo;
+- Student Home or Overview paths are usable;
+- core student flow is accessible: learn, check, submit, review status, revise, reflect, ask Coach;
+- Technician, Teacher, Admin, and Overview roles remain demonstrable;
+- AI Coach answers basic DT questions correctly;
+- unsafe AI requests remain refused;
+- file analysis is bounded and clearly labelled;
+- meaningful images are readable and zoomable where useful;
+- no active Canva UI references remain;
+- `PUBLIC_DEMO` remains sample/session-only;
+- `SCHOOL_INTERNAL` remains disabled;
+- tests pass.
 
-## 14. Success Metrics
+## 15. Success Metrics
 
 Public-demo success:
 
-- Zero unsafe public writes.
-- Zero real Gmail sends.
-- Zero real Drive uploads.
-- Zero private student data exposure.
-- Zero unsafe AI claims.
-- All regression tests passing.
+- zero unsafe public writes;
+- zero real Gmail sends;
+- zero real Drive uploads;
+- zero private student data exposure;
+- zero unsafe AI authority claims;
+- all regression tests passing;
+- public demo remains understandable to a reviewer without private setup.
 
-Pilot success:
+Staff-pilot success:
 
-- Preflight passes in school-owned environment.
-- Dry-run rehearsal reaches safe verdict.
-- Sample users cover admin, teacher, technician, and student roles.
-- `RL-PILOT-*` sample rows can be seeded, reviewed, revised, audited, and cleared safely.
-- Staff can explain what is working and what remains blocked before real student rollout.
+- school-owned Apps Script and Sheet exist;
+- `Jobs`, `Users`, and `Audit` tabs and headers verified;
+- Script Properties safely configured with secrets outside repo docs;
+- Gmail disabled;
+- preflight passes;
+- dry-run rehearsal passes;
+- sample users and `RL-PILOT-*` rows only;
+- UAT evidence captured;
+- technician/teacher/student-role feedback captured;
+- audit trail verified;
+- pilot rows safely cleared or intentionally retained.
 
 Learning success:
 
-- Students can name the issue, why it matters, what to check, and one next action.
-- Technician notes become more consistent and student-friendly.
-- Teachers can identify repeated misconceptions and reteach concepts.
-- Reflections connect returned work to a future improvement.
+- students can explain the issue, why it matters, what evidence to check, and one next action;
+- technician notes become more consistent and student-friendly;
+- teachers can identify repeated misconceptions;
+- reflections connect returned work to future improvement.
 
-## 15. Future Plan
+## 16. Release And Version Notes
+
+Current public version:
+
+- `@190`: public demo visual image fit fix, full page-title artwork, synced Apps Script fragments.
+
+Recent confirmed milestones:
+
+- `@188`: public demo baseline, Student dashboard as public homepage.
+- `@189`: test deployment for continuous Ask Coach chat.
+- `@190`: public deployment updated after visual image-fit QA.
+
+Current test baseline:
+
+- source tests: `480 passed, 0 failed`;
+- clean release-candidate tests: `480 passed, 0 failed`;
+- clean release-candidate scanner: `PASS`;
+- clean release-candidate verifier: `PASS`.
+
+## 17. Future Plan
 
 ### Phase 1: Public Demo Stabilization
 
-Status: Complete.
+Status: complete, with ongoing concrete UX fixes only.
 
-- Keep Student dashboard as homepage.
-- Keep public demo safe and sample/session-only.
-- Continue fixing concrete UI/UX issues found by live use.
+- Keep public demo safe.
+- Keep `PUBLIC_DEMO` sample/session-only.
+- Fix only reproducible visual, accessibility, or demo-flow bugs.
 
-### Phase 2: School-Owned Staff Pilot
+### Phase 2: Human Review And Deployment Prep
 
-Status: Config-ready, blocked until school resources exist.
+Status: current public demo deployed at `@190`; future changes require explicit review.
 
-Required:
+- Human review visual/AI behavior.
+- Refresh clean release candidate.
+- Run sync, tests, scanner, verifier.
+- Prepare deployment checklist.
+- Deploy only with explicit instruction.
 
-- School-owned Apps Script project.
-- School-owned Sheet with Jobs, Audit, Users tabs and required headers.
-- Approved Drive evidence folder or reference-only policy.
-- Gmail disabled during first UAT.
-- Sample users only.
-- Preflight.
-- Dry-run rehearsal.
-- Seed `RL-PILOT-*` rows only when safe.
-- Staff UAT.
-- Audit verification.
-- Dry-run clear, then clear only listed `RL-PILOT-*` rows.
+### Phase 3: School-Owned Staff Pilot
 
-### Phase 3: Pilot Evaluation
+Status: `NO-GO` until external evidence exists.
 
 Required:
 
-- Capture technician workflow feedback.
-- Capture teacher formative-use feedback.
-- Capture student revision/reflection usability feedback.
-- Compare file-analysis warnings with technician-confirmed outcomes.
-- Decide whether additional parsers are worth adding.
+- separate school-owned Apps Script project;
+- school-owned Sheet;
+- `Jobs`, `Users`, `Audit` tabs;
+- required headers;
+- Script Properties configured in school-owned project only;
+- `READYLOOP_MODE=SCHOOL_INTERNAL` only in school-owned project;
+- `READYLOOP_EMAIL_ENABLED=false`;
+- Drive/reference policy selected;
+- sample admin, teacher, technician, and student users;
+- preflight verdict;
+- dry-run rehearsal verdict;
+- planned `RL-PILOT-*` IDs;
+- no real student data confirmation;
+- evidence storage location and setup owner.
 
-### Phase 4: Controlled Internal Rollout
+### Phase 4: Staff UAT
 
-Blocked by policy.
+Blocked until Stage 1 becomes `GO`.
 
-Required:
+- Use sample users only.
+- Use `RL-PILOT-*` rows only.
+- Populate UAT evidence log with real proof only.
+- Populate file-analysis comparison log only after technician review of real pilot submissions.
 
-- Privacy review.
-- Retention policy.
-- Email notification policy.
-- Access-control review.
-- Staff sign-off.
-- Support plan.
-- Rollback plan.
+### Phase 5: Live Student Readiness
 
-### Phase 5: Advanced File Analysis
-
-Future options:
-
-- School-approved Drive content retrieval in `SCHOOL_INTERNAL`.
-- Binary STL parser.
-- DXF/PDF parser.
-- External geometry/slicer service.
-- Technician-confirmed feedback loop for improving heuristics.
-
-### Phase 6: Clean GitHub Release
-
-Status: Candidate ready for human review only.
+Blocked by policy and evidence.
 
 Required:
 
-- Use `/tmp/readyloop-release-candidate`.
-- Fresh clone or clean branch.
-- Do not push dirty `main`.
-- Exclude real `.clasp.json`, credentials, IDs, tokens, real emails, real data.
-- Run scanner, verifier, tests, and sync.
-- Human review before PR.
+- privacy review;
+- retention policy;
+- email notification policy;
+- Drive/access policy;
+- support plan;
+- rollback plan;
+- staff sign-off;
+- remaining risks accepted by school leadership.
 
-## 16. Open Risks
+### Phase 6: AI Coach v3 / RAG / LLM
 
-- Current dirty local `main` remains ahead/behind origin and must not be published directly.
-- Asset licensing should be reviewed before public repository release.
-- Node engine warnings exist locally because `@google/clasp` prefers Node 20+ while local Node is older.
-- Some npm audit warnings remain for human review.
-- School-owned deployment requires policy and operational decisions outside the app.
-- File-analysis remains bounded and must not be marketed as full geometry certification.
+Future only.
 
-## 17. Final Product Position
+- Build reviewed DT corpus bridge.
+- Add structured answer contract.
+- Add retrieval composer.
+- Add staff-only QA.
+- Consider optional LLM only after policy approval.
+- Consider fine-tuning only after reviewed dataset, red-team examples, teacher/technician acceptance, and safety approval.
 
-ReadyLoop is a working public-demo product and a config-ready school-owned pilot candidate. It is not yet a turnkey production system for live students. The correct next gate is a controlled school-owned staff pilot using sample users and `RL-PILOT-*` rows.
+### Phase 7: Advanced File Analysis
 
+Future only.
+
+- binary STL parser;
+- DXF/PDF parser;
+- geometry/slicer service;
+- school-approved Drive content retrieval;
+- technician-confirmed improvement loop.
+
+## 18. Open Risks
+
+- School-owned setup evidence has not been returned; Stage 1 remains `NO-GO`.
+- Live student rollout is blocked.
+- Asset licensing/style should receive human review before broader publication.
+- File analysis remains bounded and must not be marketed as full machine-readiness certification.
+- Root working tree contains many changes and known release-check blockers; do not publish dirty local `main` directly.
+- Public deployment uses Apps Script hosting and Google account/browser behavior may differ by viewer environment.
+- `@google/clasp` local engine warnings may appear on older Node versions.
+- npm audit warnings may require separate human triage.
+
+## 19. Final Product Position
+
+ReadyLoop is a working public-demo product and a config-ready school-owned pilot candidate.
+
+It is not live-student production software yet.
+
+Correct next gates:
+
+1. For public demo polish: human review and explicit deployment decisions.
+2. For school pilot: school IT/admin must return Stage 1 setup evidence.
+3. For AI expansion: reviewed corpus/evals/guardrails must come before LLM, training, replay, or promotion.

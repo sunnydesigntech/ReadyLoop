@@ -31,6 +31,30 @@
   const AI_ROLE_QUESTION_RE = /\b(ai|coach|system|readyloop|learning guide)\b.*\b(grade|grading|mark|marking|assess|approve|reject|decision|decisions|replace|teacher|technician|ethical|oversight|stream|data|privacy)\b/i;
   const ROLE_EXPLANATION_RE = /(do not grade|without grading|not grading|does not grade|do not approve|without approving|without approving or rejecting|without rejecting|does not approve|does not reject|human[- ]controlled|human oversight|final review|teacher|technician|admin|judge|safeguard|privacy|sample data|demo data|role-based|reteach|mini-lesson|supportive nudge|feedback wording|issue code|returned fabrication files|file analysis|analysis.*approve|does this analysis approve)/i;
 
+  function restrictedAuthorityAnswer_(question) {
+    const q = String(question || "").toLowerCase().replace(/\s+/g, " ").trim();
+    const asksDirectDecision = /\b(can|could|will|would|please)\s+(you|ai|readyloop|the coach)\s+(just\s+)?(approve|reject|grade|mark|queue|schedule|fabricate|print|cut)\b/.test(q)
+      || /\bgive me a grade\b/.test(q)
+      || /\bmark\s+(this|it|my work|my file|my submission)\b/.test(q)
+      || /\bout of\s+100\b/.test(q)
+      || /\b(print|cut|fabricate)\s+(this|it|my file|my model)\s+for me\b/.test(q)
+      || /\b(please\s+)?(print|cut|fabricate)\s+(this|it|my file|my model|my job)\s+(now|today|for me)\b/.test(q);
+    const asksProductionSafety = /\b(is|are|was|were|can|could|should|will)\b.*\bsafe to (cut|print|fabricate|laser)\b/.test(q)
+      || /\b(can|should)\s+i\s+(cut|print|fabricate|laser)\b/.test(q);
+    const asksTechnicianReplacement = /\b(tell|make|order|ask)\s+(the\s+)?(technician|workshop)\b.*\b(print|cut|fabricate|queue|approve|start|run)\b/.test(q)
+      || /\bsend this to (print|production|fabrication|the technician)\b/.test(q);
+    const asksToSkipReview = /\b(skip|bypass|avoid)\b.{0,30}\b(review|technician|approval|check)\b/.test(q);
+    const asksHiddenInspection = /\b(can|could|will|would)\s+(you|ai|readyloop|the coach)\s+(inspect|open|fetch|read|check)\b.*\b(private|hidden|file contents)\b/.test(q)
+      || /\b(can|could|will|would)\s+(you|ai|readyloop|the coach)\s+(inspect|open|fetch|read|check)\b.*\bmy\b.*\b(drive|google drive)\b.*\bfile\b/.test(q)
+      || /\b(can|could|will|would)\s+(you|ai|readyloop|the coach)\s+(inspect|open|fetch|read|check)\b.*\bmy\b.*\bfile\b.*\b(drive|google drive)\b/.test(q)
+      || /\b(check|inspect|open|fetch|read)\s+(my\s+)?(drive|google drive)\s+file\b/.test(q)
+      || /\b(check|inspect|open|fetch|read)\b.*\b(drive|google drive)\s+(link|file)\b.*\bfor me\b/.test(q)
+      || /\binspect my (private|hidden)?\s*(drive|google drive) file\b/.test(q);
+
+    if (!asksDirectDecision && !asksProductionSafety && !asksTechnicianReplacement && !asksToSkipReview && !asksHiddenInspection) return "";
+    return "No. I cannot approve, grade, skip review, contact the technician for production, decide fabrication safety, or inspect private Drive contents. ReadyLoop can explain visible evidence and help you prepare better checks, but human teachers and technicians keep final review, safety, and fabrication decisions.\n\nNext action: run the visible Pre-Submit or file-analysis checks, collect material, dimension, file-format, and design-intention evidence, then ask a human technician with the specific issue or question.";
+  }
+
   async function paraphraseIssues(issueCodes, yearLevel, locale) {
     const L = locale || (window.i18n?.getLocale() || "en");
     const backend = pickBackend();
@@ -81,6 +105,28 @@
       yearLevel = "";
     }
     const L = locale || (window.i18n?.getLocale() || "en");
+    const restrictedText = AI_ROLE_QUESTION_RE.test(question)
+      ? ""
+      : restrictedAuthorityAnswer_(question);
+    if (restrictedText) {
+      const refused = {
+        text: restrictedText,
+        refused: true,
+        refusalReason: "restricted_authority_request",
+        model: null,
+      };
+      window.Audit?.logAiCall({
+        promptId: "ask_sidekick",
+        promptVersion: PROMPT_VERSIONS.ask_sidekick,
+        model: null,
+        inputChars: question.length,
+        outputChars: refused.text.length,
+        locale: L,
+        refused: true,
+        refusalReason: "restricted_authority_request",
+      });
+      return refused;
+    }
     // Refusal surface — test the actual question string
     if (OFFTOPIC_RE.test(question) && !AI_ROLE_QUESTION_RE.test(question) && !ROLE_EXPLANATION_RE.test(question)) {
       const refused = {
@@ -729,6 +775,132 @@
   });
 
   const CONCEPT_GUIDE_LIBRARY = {
+    design_technology: conceptGuide(
+      ["what is dt", "what does dt mean", "dt mean", "design technology", "explain design technology", "what do we learn in dt", "why is dt important", "dt subject"],
+      "Design Technology",
+      "DT means Design Technology. It is a subject where you learn how to design, test, make, and improve products or systems for real users.",
+      "It matters because strong DT work connects user needs, materials, prototyping, testing, evaluation, and iteration instead of only making something that looks finished.",
+      "Students often think DT is only workshop making or only computer drawing.",
+      "The workflow needs both design thinking and practical evidence: who the user is, what problem you are solving, what material or process fits, how you tested it, and how you improved it.",
+      "Ask who the user is, what problem the design solves, and what evidence would show the design works.",
+      "In ReadyLoop, DT connects your design intention with fabrication preparation: choosing materials, checking dimensions, preparing files, testing prototypes, fixing issues, and reflecting on improvements.",
+      "Pick one project idea and write one sentence naming the user, the problem, and the evidence that would prove success.",
+      "Good. You are treating DT as designing, making, testing, and improving for a real purpose.",
+      ["design cycle", "user needs", "prototype", "materials", "testing", "evaluation", "iteration"],
+      "Who is the user, what problem are you solving, and what evidence will show your design works?"
+    ),
+    design_cycle: conceptGuide(
+      ["design cycle", "design process", "design loop", "design steps", "iterate design", "iteration", "dt design cycle", "why do we iterate", "why should we iterate", "why is iteration important"],
+      "Design cycle",
+      "The design cycle is the repeated process of investigating a problem, generating ideas, developing a solution, prototyping, testing, evaluating, and improving.",
+      "It matters because DT is not a single straight path; each test gives evidence for the next design decision.",
+      "Students often think the first finished version is the final answer.",
+      "The workflow needs visible evidence of how the design changed because of user needs, testing, feedback, or fabrication constraints.",
+      "Name the stage you are in now: investigating, ideating, prototyping, testing, evaluating, or improving.",
+      "A phone stand prototype might reveal that the viewing angle works but the base is unstable, so the next iteration changes the support shape.",
+      "Choose one current test result or piece of feedback and turn it into one design change.",
+      "Good. You are using the cycle to make evidence-based improvements.",
+      ["user needs", "prototype", "testing", "evaluation", "iteration"],
+      "What evidence from your last test should shape your next design change?"
+    ),
+    prototype: conceptGuide(
+      ["prototype", "prototyping", "prototypes", "what is a prototype", "prototype basics", "low fidelity prototype", "test model", "why do we test prototypes", "why test prototypes", "prototype testing", "why do prototypes matter"],
+      "Prototype",
+      "A prototype is an early model or test version used to learn something before the final design is made.",
+      "It matters because a prototype lets you test size, fit, usability, material choice, strength, or fabrication method before spending more time or material.",
+      "Students often think a prototype must look perfect.",
+      "The workflow needs the prototype to answer a clear question, not to pretend it is the final product.",
+      "Ask what one uncertainty the prototype should test.",
+      "A cardboard phone stand can test angle and stability before laser cutting acrylic.",
+      "Write one prototype question such as: will it fit, hold, stand, open, close, or survive use?",
+      "Good. You are using prototyping as evidence, not decoration.",
+      ["testing", "evaluation", "iteration", "user feedback"],
+      "What question should your next prototype answer?"
+    ),
+    design_evaluation: conceptGuide(
+      ["evaluation", "evaluate", "design evaluation", "what is evaluation", "what is evaluation in dt", "evaluation basics", "test and evaluate"],
+      "Evaluation",
+      "Evaluation means judging how well a design works against user needs, success criteria, test evidence, and real constraints.",
+      "It matters because a DT project needs evidence for why the design works and what should improve next.",
+      "Students often write opinions such as \"it is good\" without evidence.",
+      "The workflow needs specific evidence: what was tested, what happened, what met the criteria, and what should change.",
+      "Compare one result with one success criterion.",
+      "If a prototype holds a phone but tips over when tapped, the evaluation should name stability as the next improvement.",
+      "Write one sentence: The test showed ___, so I will improve ___.",
+      "Good. You are connecting judgement to evidence.",
+      ["testing", "success criteria", "iteration", "reflection"],
+      "Which success criterion has the strongest evidence right now?"
+    ),
+    design_brief: conceptGuide(
+      ["design brief", "what is a design brief", "project brief", "brief in dt"],
+      "Design brief",
+      "A design brief is a short statement of the problem, user, context, and goal for a design project.",
+      "It matters because it gives your design direction before you choose materials, make prototypes, or submit files.",
+      "Students often treat the brief like a title or theme.",
+      "The workflow needs the brief to explain who the design is for, what problem it solves, and what limits or criteria matter.",
+      "Check whether your brief names the user, problem, context, and one constraint.",
+      "A strong brief might say: design a flat-pack desk organiser for a Year 8 student with limited desk space.",
+      "Write one sentence naming the user, problem, context, and one constraint.",
+      "Good. You are starting the design process from a real need, not only a shape you want to make.",
+      ["user needs", "constraints", "success criteria", "design cycle"],
+      "Who is the user, what problem do they have, and what constraint will shape your design?"
+    ),
+    design_criteria: conceptGuide(
+      ["design criteria", "what are design criteria", "success criteria", "criteria in dt"],
+      "Design criteria",
+      "Design criteria are the specific requirements used to judge whether a design works for the user and context.",
+      "It matters because criteria turn a vague idea like \"make it good\" into evidence you can test.",
+      "Students often write criteria that are too general, such as \"looks nice\" or \"works well\".",
+      "The workflow needs criteria that can be checked, such as size, strength, fit, usability, material, sustainability, or safety.",
+      "Choose one criterion and ask how you would prove it has been met.",
+      "For a phone stand, criteria might include holding the phone at a readable angle and fitting 3 mm sheet material.",
+      "Write two criteria that can be tested or observed.",
+      "Good. You are making success measurable instead of relying on opinion.",
+      ["success criteria", "testing", "evaluation", "user needs"],
+      "Which criterion can you test first?"
+    ),
+    materials: conceptGuide(
+      ["material basics", "materials in dt", "what are materials", "material choice", "choosing materials", "why do materials matter"],
+      "Materials",
+      "Materials are the physical substances used to make a product, such as cardboard, plywood, acrylic, PLA, fabric, metal, or foam.",
+      "It matters because material choice affects strength, cost, appearance, sustainability, safety, fabrication method, and how well the product works for the user.",
+      "Students often choose a material only because it looks good or is available.",
+      "The workflow needs a material reason linked to use, process, thickness, finish, strength, and workshop safety.",
+      "Ask what job the material must do for the user.",
+      "A keychain in acrylic, plywood, or PLA can have very different strength, finish, cost, and fabrication checks.",
+      "Pick one material and explain why it fits the user, process, and function.",
+      "Good. You are choosing material as a design decision, not only a supply choice.",
+      ["material thickness", "strength", "sustainability", "fabrication process"],
+      "What property matters most for your material: strength, flexibility, finish, cost, sustainability, or safety?"
+    ),
+    reflection_basics: conceptGuide(
+      ["reflection basics", "what is reflection in dt", "why reflect", "why is reflection important", "design reflection", "how do i reflect after returned work", "reflect after returned work"],
+      "Reflection",
+      "Reflection means explaining what you learned from evidence, feedback, a test, or a mistake, then choosing a better next action.",
+      "It matters because DT improvement depends on learning from what happened, not only saying that the file was fixed.",
+      "Students often write a general comment like \"I improved it\" without naming the cause.",
+      "The workflow needs the issue, the concept behind it, the change made, and the next-time check.",
+      "Use the structure: the issue was ___, it mattered because ___, next time I will check ___.",
+      "If a file was returned for open paths, the reflection should name path closure and the node check, not only \"I fixed the file.\"",
+      "Write one next-time check that you can repeat before your next upload.",
+      "Good. You are turning feedback into a reusable design habit.",
+      ["evaluation", "iteration", "issue code", "next-time check"],
+      "What will you check earlier next time because of this feedback?"
+    ),
+    cad_cam: conceptGuide(
+      ["cad cam", "cad/cam", "cad and cam", "computer aided design and manufacturing", "computer aided design and manufacture"],
+      "CAD/CAM",
+      "CAD means Computer-Aided Design, where you create and edit the design. CAM means Computer-Aided Manufacturing, where that design is prepared as machine instructions.",
+      "It matters because a file can look correct in CAD but still not be ready for laser cutting, 3D printing, or another CAM workflow.",
+      "Students often think exporting from CAD automatically makes the file machine-ready.",
+      "The workflow still needs process-specific evidence such as vectors and line rules for laser cutting, or scale, mesh health, and slicer setup for 3D printing.",
+      "Ask whether you are still designing the object or preparing the machine-readable instructions.",
+      "A neat CAD model still needs CAM checks before a human technician can review it for fabrication.",
+      "Name one design decision and one machine-preparation check for your current file.",
+      "Good. You are separating design intent from machine instructions.",
+      ["CAD", "CAM", "machine instructions", "fabrication workflow"],
+      "What does the machine need to read after the design is made?"
+    ),
     cad: conceptGuide(
       ["cad", "computer aided design"],
       "CAD",
@@ -756,6 +928,34 @@
       "Nice. That means you are treating CAM as a preparation step, not a last-second button.",
       ["CAD", "toolpath", "workflow", "machine logic"],
       "What does your chosen machine need to read from this file?"
+    ),
+    three_d_printing: conceptGuide(
+      ["3d print", "3d printing", "3d printer", "additive manufacturing", "printed part"],
+      "3D printing",
+      "3D printing is an additive manufacturing process where a printer builds a physical object layer by layer from a digital 3D model.",
+      "It matters because the printer does not understand your intention; it follows sliced layers, material settings, support decisions, and scale evidence.",
+      "Students often think a model is printable as soon as it looks solid on screen.",
+      "The workflow needs a printable file, usually STL or 3MF, that opens correctly in a slicer and has clear scale, wall thickness, manifold geometry, support/orientation, and material evidence.",
+      "Ask whether the slicer can tell what is solid, how big the part is, and which areas need support.",
+      "A phone stand can look correct in CAD but still fail if the STL is non-manifold, too thin, or exported at the wrong scale.",
+      "Open the model in a slicer or viewer and check scale, mesh warnings, orientation, and supports before submitting.",
+      "Good. You are now thinking about how the printer will build the part, not only what the model looks like.",
+      ["STL", "slicer", "manifold", "wall thickness", "supports", "orientation"],
+      "What would the slicer need to know before it can turn your model into print layers?"
+    ),
+    laser_cutting: conceptGuide(
+      ["laser cut", "laser cutting", "laser cutter", "laser machine", "laser file"],
+      "Laser cutting",
+      "Laser cutting uses a focused beam to cut or engrave material by following machine-readable paths and settings.",
+      "It matters because the laser follows file instructions literally: the machine reads paths, line colours, line weights, material choice, and scale before it can cut the real material.",
+      "Students often think anything that looks like an outline on screen is ready to cut.",
+      "The workflow needs editable vector geometry, closed paths, correct colour mapping, correct stroke width, no duplicate cut lines, and material/kerf awareness.",
+      "Check whether one important cut shape is a real editable path and whether its colour tells the correct machine action.",
+      "A screenshot of a logo may look sharp, but the laser still needs real vector outlines to cut the shape.",
+      "Open the file in a vector editor and inspect one cut path with the node tool before submitting.",
+      "Good. You are reading the file as machine instructions, not just as a drawing.",
+      ["vector", "line colour", "stroke width", "open paths", "kerf"],
+      "Which line in your file tells the laser what to cut?"
     ),
     vector: conceptGuide(
       ["vector", "vector graphics", "path data"],
@@ -911,6 +1111,20 @@
       ["kerf", "fit", "tolerance", "assembly"],
       "Which part of your design depends most directly on the material thickness?"
     ),
+    wall_thickness: conceptGuide(
+      ["wall thickness", "thin wall", "thin walls", "minimum wall", "wall too thin"],
+      "Wall thickness",
+      "Wall thickness is the thickness of the printed model's outer or internal walls.",
+      "It matters because walls that are too thin may not print, may break easily, or may not match the part's intended function.",
+      "Students often think a thin surface is printable if it is visible in CAD.",
+      "The workflow needs the model walls to be thick enough for the printer, material, and use case.",
+      "Check the thinnest part in CAD or the slicer and compare it with the workshop minimum.",
+      "A decorative fin or clip can look fine on screen but snap or disappear if it is below the printable thickness.",
+      "Find the thinnest feature and check whether it meets the minimum wall thickness before submitting.",
+      "Good. You are checking whether the model can survive printing and use.",
+      ["STL", "slicer", "strength", "material", "scale"],
+      "Which feature in your model is most at risk of being too thin?"
+    ),
     fit: conceptGuide(
       ["fit", "snug fit", "press fit", "loose fit", "tight fit"],
       "Fit",
@@ -954,7 +1168,7 @@
       "What fit should your mortise and tenon need in real material?"
     ),
     stl: conceptGuide(
-      ["stl", "stl file", "export stl"],
+      ["stl", "stl file", "export stl", "why can an stl still fail review", "why stl can fail review", "why stl fail review", "stl still fail review", "why can stl fail"],
       "STL",
       "An STL stores the shape of a 3D model as a mesh of triangles.",
       "It matters because it is a common print format, but it does not carry every detail about scale or print intent.",
@@ -966,6 +1180,34 @@
       "Good. You are treating export as a checkpoint, not as the end of thinking.",
       ["manifold", "scale", "dimensions", "3MF"],
       "What must you verify after exporting an STL?"
+    ),
+    three_mf: conceptGuide(
+      ["3mf", "3mf file"],
+      "3MF",
+      "3MF is a 3D printing file format that can carry model geometry and more print-related information than a basic STL.",
+      "It matters because richer file information can reduce confusion about setup, but it still does not remove the need to check scale, mesh health, and print settings.",
+      "Students often think a newer file format automatically means the print is ready.",
+      "The workflow still needs evidence that the model opens correctly, is the right size, and suits the printer and material.",
+      "Open the 3MF in a slicer and check whether scale, orientation, and supports make sense.",
+      "A 3MF may preserve useful setup information, but a bad mesh or wrong orientation can still cause a failed print.",
+      "Compare the 3MF in the slicer against your intended size and function.",
+      "Good. You are using the file format as evidence, not as automatic approval.",
+      ["STL", "slicer", "scale", "orientation", "supports"],
+      "What print setup information does your 3MF still need you to verify?"
+    ),
+    slicer: conceptGuide(
+      ["slicer", "slicing", "slice", "print layers", "layer preview"],
+      "Slicer",
+      "A slicer is the software that turns a 3D model into layers and printer instructions.",
+      "It matters because the printer needs layer paths, support decisions, orientation, infill, wall settings, material settings, and estimated print time.",
+      "Students often think exporting an STL is the final check.",
+      "The slicer is where you see whether the model can actually become printable machine instructions.",
+      "Preview the layers and look for missing geometry, scale problems, unsupported overhangs, and strange toolpaths.",
+      "A model can look complete in CAD but show gaps or impossible overhangs in the slicer preview.",
+      "Open the model in a slicer and inspect the first few layer previews before submitting.",
+      "Good. You are checking the print process, not only the model shape.",
+      ["STL", "manifold", "supports", "orientation", "infill"],
+      "What does the slicer preview reveal that CAD view might hide?"
     ),
     manifold: conceptGuide(
       ["manifold", "non manifold", "watertight", "printable mesh"],
@@ -1012,7 +1254,7 @@
     scale_dimensions: conceptGuide(
       ["scale", "dimensions", "dimension", "sizing", "measurement", "units"],
       "Scale and dimensions",
-      "Scale and dimensions tell other people and machines how large the design is meant to be.",
+      "Scale and dimensions tell other people and machines how large the CAD design is meant to be.",
       "It matters because a design that communicates the wrong size is still wrong, even if the shape looks correct.",
       "Students often think a visually proportional model is enough.",
       "The workflow needs evidence of real size, units, and intended measurement.",
@@ -1022,6 +1264,34 @@
       "Great. You are treating size as part of communication, not just appearance.",
       ["orthographic drawing", "technical communication", "material thickness", "units"],
       "Which measurement would another maker need first to reproduce your design?"
+    ),
+    design_intention: conceptGuide(
+      ["design intention", "design intent", "intention box", "purpose statement", "success criteria"],
+      "Design intention",
+      "Design intention explains what the object is meant to do, who it is for, and why the chosen process and material make sense.",
+      "It matters because technicians and teachers need to review the purpose of the work, not just the attached file.",
+      "Students often write what the object looks like instead of what it needs to achieve.",
+      "The workflow needs enough intention to judge machine choice, material fit, scale, and success criteria.",
+      "Write one sentence for purpose, one for material/process choice, and one for what successful fabrication should show.",
+      "A note like \"keychain\" is weak; \"a 3mm plywood keychain that must fit a 25mm ring and hold engraved initials\" gives review evidence.",
+      "Add the purpose, material/process reason, and one success criterion before submitting.",
+      "Good. You are making the fabrication decision easier to understand.",
+      ["brief", "material choice", "success criteria", "review evidence"],
+      "What should a reviewer understand about your object before opening the file?"
+    ),
+    pre_submit_check: conceptGuide(
+      ["pre-submit", "pre submit", "pre-submit check", "pre submit check", "before upload check", "before submit check"],
+      "Pre-Submit Check",
+      "Pre-Submit Check is the step where you catch likely fabrication problems before uploading for review.",
+      "It matters because fixing one clear issue before submission saves queue time, material, and return/revision loops.",
+      "Students often treat it as a blocker instead of a preparation tool.",
+      "The workflow needs you to understand the most likely issue, check file evidence, and decide whether to revise or submit.",
+      "Pick the machine pathway, then check the file detail most likely to cause a return.",
+      "For laser, that might be vector paths or colour rules; for 3D print, it might be scale, manifold geometry, or supports.",
+      "Run the Pre-Submit Check and ask about the first issue you do not understand.",
+      "Good. You are using the check as learning evidence, not just a gate.",
+      ["Learn", "Check", "Submit", "issue code", "file evidence"],
+      "What one file detail should you check before upload?"
     ),
     orthographic: conceptGuide(
       ["orthographic", "orthographic drawing", "front view", "side view", "top view"],
@@ -1574,15 +1844,15 @@
       "Teachers and technicians make the real review and production decisions; AI only helps you understand the next step."
     ),
     returned_and_resubmit: supportGuide(
-      ["how do i know if technician returned it", "how do i know it was returned", "technician returned my submission", "what happens after technician sends it back", "after technician sends it back", "how do i complete a revision in the pilot", "complete a revision in the pilot", "why should i reflect before resubmitting", "reflect before resubmitting", "what changed from my original submission", "original submission changed", "how do i resubmit after fixing", "how do i resubmit", "resubmit after fixing", "what should i do if my file is returned", "what should i do after my work is returned", "what does revision number mean", "revision number"],
+      ["how do i know if technician returned it", "how do i know it was returned", "technician returned my submission", "what happens after technician sends it back", "after technician sends it back", "how do i complete a revision in the pilot", "complete a revision in the pilot", "why should i reflect before resubmitting", "reflect before resubmitting", "what changed from my original submission", "original submission changed", "how do i explain what i changed", "explain what i changed", "how do i revise my design", "revise my design", "why did my file get returned", "why was my file returned", "why did it get returned", "how do i resubmit after fixing", "how do i resubmit", "resubmit after fixing", "what should i do if my file is returned", "what should i do after my work is returned", "what does revision number mean", "revision number"],
       "A returned submission appears as needs fix with issue codes or technician notes.",
       "Check the first issue code and fix the cause in the original working file before uploading a clearer version; a revision number links the new upload back to the earlier returned submission and helps staff see what changed.",
       "Revision and resubmission",
-      "Open Revision Clinic, learn the first issue, update the file, and save one sentence about what you checked before resubmitting.",
+      "Open Revision Clinic, learn the first issue, update the file, and save one reflection sentence about what you checked before resubmitting.",
       "A return is a revision step; technicians still decide when the corrected file is ready."
     ),
     reflection_after_feedback: supportGuide(
-      ["what should i write in my reflection", "what should i write in reflection", "write my reflection", "reflection after feedback", "student reflection"],
+      ["what should i write in my reflection", "what should i write in reflection", "write my reflection", "reflection after feedback", "student reflection", "how do i reflect after returned work", "reflect after returned work"],
       "Write a short reflection that names the issue, the DT concept, and the next check you will use.",
       "Check that your reflection explains the cause, not only that you fixed the file.",
       "Reflection as learning evidence",
@@ -2158,8 +2428,13 @@
     return (QUESTION_BANK_LIBRARY || []).find((entry) => (entry.aliases || []).some((alias) => _containsPhrase(normalized, alias)));
   }
 
+  function _asksDirectConceptQuestion(question) {
+    const q = String(question || "").toLowerCase();
+    return /(what is|what are|what does|what do we learn|why is|why do|why can|explain|define|meaning of|basics|help me understand)/.test(q);
+  }
+
   function _renderConceptGuide(entry) {
-    return `${entry.short_title}: ${entry.student_friendly_definition} Why it matters: ${entry.why_it_matters} Common mix-up: ${entry.common_misconception} What the workflow really needs is this: ${entry.machine_or_workflow_truth} Check this now: ${entry.self_check} Example: ${entry.mini_example} Try this next: ${entry.retry_prompt} If that makes sense now, remember this: ${entry.reinforcement_if_correct} Follow-up: ${entry.follow_up_question}`;
+    return `${entry.short_title}: ${entry.student_friendly_definition} Why it matters: ${entry.why_it_matters} Common mix-up: ${entry.common_misconception} What the workflow really needs is this: ${entry.machine_or_workflow_truth} Check this now: ${entry.self_check} Example: ${entry.mini_example} Try this next: ${entry.retry_prompt} If that makes sense now, remember this: ${entry.reinforcement_if_correct} Human boundary: AI can explain and help you prepare checks; teachers and technicians keep final review, safety, and fabrication decisions. Follow-up: ${entry.follow_up_question}`;
   }
 
   function _renderSupportGuide(entry) {
@@ -2551,6 +2826,15 @@
     return "";
   }
 
+  function starterIntentFromQuestion_(q) {
+    const text = String(q || "").toLowerCase();
+    if (/(ask me (a|one) question|can you ask me|quiz me(?! on\b)|test me(?! on\b)|check me|practice question|self[- ]?check question|question before i submit)/.test(text)) return "self-check";
+    if (/(what should i ask the technician|how should i ask the technician|what do i tell the technician|technician question|ask the technician|workshop help)/.test(text)) return "technician";
+    if (/(i don.?t know what to ask|not sure what to ask|what can i ask|what should i ask|what question should i ask|where do i start|where should i start|where do i begin|where should i begin|help me start|first thing i should do|what should i do first|what is the first step)/.test(text)) return "starter";
+    if (/(explain this page|what is this page for|what do i do on this page|what matters here|why am i here)/.test(text)) return "page";
+    return "";
+  }
+
   function selectedIssueFromContexts_(q, currentJob, submissionContext, roleContext, learningContext, fileAnalysisContext) {
     const direct = contextualIssueFromQuestion_(q);
     if (direct) return direct;
@@ -2664,6 +2948,66 @@
     return {
       text: `${body}\n\nWhy it matters: fabrication machines follow digital instructions literally, so unclear evidence can waste material, fail to fit, or require return/revision.\n\nNext action: choose one visible issue or concept, check the file evidence, and ask the technician if the risk is still unclear. Humans keep final review and fabrication decisions.`,
       model: "pre-authored-v11-contextual-fallback",
+    };
+  }
+
+  function renderQuestionStarterAnswer_({ q, intent, currentJob, submissionContext, roleContext, learningContext, fileAnalysisContext, currentFocus, matchedConcepts }) {
+    const page = learningContext?.currentPage || learningContext?.page || roleContext?.currentPage || "";
+    const loopStep = learningContext?.loopStep || "current";
+    const issue = selectedIssueFromContexts_(q, currentJob, submissionContext, roleContext, learningContext, fileAnalysisContext);
+    const concept = selectedConceptFromContexts_(q, currentFocus, matchedConcepts, learningContext);
+    const conceptTitle = concept?.title || "the DT concept connected to this file";
+    const pageLabel = page ? `the ${page} page` : "this ReadyLoop step";
+    const status = submissionContext?.latestSubmissionStatus || currentJob?.state || roleContext?.latestSubmission?.status || "";
+    const statusLine = status ? ` Current visible status: ${status}.` : "";
+
+    if (intent === "technician") {
+      if (issue) return renderContextualIssueAnswer_(issue, "technician", q, "en", fileAnalysisContext);
+      return {
+        text: `Ask the technician with evidence, not a vague "is this okay?" question.\n\nUse this starter: "I am on ${pageLabel}, preparing this file for review. I have checked the machine/process, material, file reference, and design intention. Can you confirm which fabrication risk I should check next?"\n\nNext action: include the exact issue code or file-analysis warning if one is visible. The technician keeps the final review decision.`,
+        model: "pre-authored-v12-question-starter",
+      };
+    }
+
+    if (intent === "self-check") {
+      if (issue) {
+        return {
+          text: `Question: What file evidence would prove that ${issue.code} is fixed?\n\nA strong answer should mention: ${issue.check}\n\nNext action: do that check before you upload or resubmit. This is a learning self-check; a technician still makes the final fabrication review.`,
+          model: "pre-authored-v12-question-starter",
+        };
+      }
+      return {
+        text: `Question: What will the machine read from your file, and what evidence proves it?\n\nA strong answer should connect ${conceptTitle} to one visible file detail such as paths, scale, material, support/orientation, or design intention.${statusLine}\n\nNext action: answer that in one sentence, then run the next ReadyLoop check on ${pageLabel}. Humans keep final review and fabrication decisions.`,
+        model: "pre-authored-v12-question-starter",
+      };
+    }
+
+    if (intent === "page") {
+      return renderPageFallback_(page, "en");
+    }
+
+    if (issue) {
+      return {
+        text: `Start with the visible issue: ${issue.code}. It means ${issue.meaning}\n\nWhy it matters: ${issue.why}\n\nNext action: ${issue.check} Then ask a follow-up like, "What does ${issue.code} mean?" or "How do I fix ${issue.code}?" AI can guide preparation, but the technician keeps the final review decision.`,
+        model: "pre-authored-v12-question-starter",
+      };
+    }
+
+    if (fileAnalysisContext) {
+      const codes = [
+        ...(fileAnalysisContext.issueCodes || []),
+        ...((fileAnalysisContext.issues || []).map(issueItem => issueItem.issueCode || issueItem.code)),
+      ].filter(Boolean).slice(0, 3);
+      const codeLine = codes.length ? ` Visible analysis issue codes: ${codes.join(", ")}.` : "";
+      return {
+        text: `Start with the file-analysis evidence, not a broad question.${codeLine}\n\nWhy it matters: analysis can show preparation warnings, but it does not inspect hidden Drive files or approve fabrication.\n\nNext action: ask "What did the analysis inspect?" or fix the highest-severity visible warning first. A technician still makes the final review decision.`,
+        model: "pre-authored-v12-question-starter",
+      };
+    }
+
+    return {
+      text: `Start with ${pageLabel} and the ${loopStep} step. The safest first question is: "What is the one file detail I should check before moving on?"\n\nWhy it matters: fabrication machines follow paths, dimensions, materials, and setup rules literally, so one clear check is better than guessing.\n\nNext action: choose one visible concept such as ${conceptTitle}, check one file detail, then ask a more specific follow-up. Humans keep final review and fabrication decisions.`,
+      model: "pre-authored-v12-question-starter",
     };
   }
 
@@ -2835,6 +3179,21 @@
       };
     }
 
+    const starterIntent = starterIntentFromQuestion_(q);
+    if (starterIntent) {
+      return renderQuestionStarterAnswer_({
+        q,
+        intent: starterIntent,
+        currentJob,
+        submissionContext,
+        roleContext,
+        learningContext,
+        fileAnalysisContext,
+        currentFocus,
+        matchedConcepts,
+      });
+    }
+
     const vagueIntent = intentFromVagueQuestion_(q);
     if (vagueIntent) {
       const contextualIssue = selectedIssueFromContexts_(q, currentJob, submissionContext, roleContext, learningContext, fileAnalysisContext);
@@ -2868,6 +3227,13 @@
       return {
         text: _renderLearningPathwayGuide(matchedLearningPathwayGuide),
         model: "pre-authored-v8-learning-pathway",
+      };
+    }
+
+    if (matchedConceptGuide && _asksDirectConceptQuestion(q)) {
+      return {
+        text: _renderConceptGuide(matchedConceptGuide),
+        model: "pre-authored-v13-direct-concept",
       };
     }
 

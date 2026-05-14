@@ -75,6 +75,22 @@ test("student page heroes use page-specific ReadyLoop art instead of generic sto
   ].forEach((needle) => assert.ok(studioSrc.includes(needle), `StudentStudio missing ${needle}`));
 });
 
+test("student page title heroes use the updated owner-provided visual crops", () => {
+  [
+    "journey-page-title-visual.jpg",
+    "submissions-page-title-visual.jpg",
+    "concepts-page-title-visual.jpg",
+    "reflect-page-title-visual.jpg",
+  ].forEach((file) => {
+    assert.ok(existsSync(path.join(root, "assets", "images", "readyloop-dashboard", file)), `missing ${file}`);
+  });
+  assert.match(studioSrc, /heroJourneyProgress:\s*"journeyPageTitleVisual"/);
+  assert.match(studioSrc, /heroSubmissionsTracker:\s*"submissionsPageTitleVisual"/);
+  assert.match(studioSrc, /heroConceptsBrowser:\s*"conceptsPageTitleVisual"/);
+  assert.match(studioSrc, /heroReflectStudio:\s*"reflectPageTitleVisual"/);
+  assert.match(studioSrc, /submissions:\s*\{\s*assetKey:\s*"heroSubmissionsTracker"/);
+});
+
 test("student support cards use task-specific pathway, issue, thumbnail, and concept visuals", () => {
   [
     "pathwayLaserCutBasics",
@@ -138,7 +154,7 @@ test("visual-system refinement audit records asset accessibility and responsive 
 });
 
 test("new generated dashboard images are inventoried and optimized under stable keys", () => {
-  assert.equal(dashboardManifest.entries.length, 52);
+  assert.equal(dashboardManifest.entries.length, 53);
   assert.ok(Array.isArray(dashboardManifest.unusedImages), "manifest should record unused/replaced images");
   assert.ok(dashboardManifest.unusedImages.some((entry) => entry.source === "2.png"), "2.png replacement mismatch should be documented");
   const keys = new Set(dashboardManifest.entries.map((entry) => entry.key));
@@ -174,6 +190,7 @@ test("new generated dashboard images are inventoried and optimized under stable 
     "heroProgressLearningMap",
     "heroHelpSupport",
     "coachBadgeReadyLoop",
+    "coachRobotWaveIcon",
     "coachContextVisual",
     "heroTeacherMonitoring",
     "teacherIssueTrendsVisual",
@@ -300,6 +317,19 @@ test("Student Home and Study Studio images preserve full artwork and avoid stale
   assert.match(studioSrc, /className="rl-image--card-close"/);
   assert.match(tokensSrc, /\.rl-image--hero-contain\s*\{/);
   assert.match(tokensSrc, /\.rl-image--lesson-thumb img/);
+});
+
+test("student coach card uses a text-free robot icon instead of the labeled AI Coach badge", () => {
+  const iconPath = path.join(root, "assets", "images", "readyloop-dashboard", "coach-robot-wave-icon.jpg");
+  assert.ok(existsSync(iconPath), "missing text-free coach robot icon");
+  assert.match(studioSrc, /width:\s*compact \? 124 : 136/);
+  assert.match(studioSrc, /height:\s*compact \? 124 : 136/);
+  assert.match(tokensSrc, /\.dt-studio-coach-robot\s*\{[^}]*min-height:\s*132px;/s);
+  assert.match(studioSrc, /coachRobotWave:\s*"coachRobotWaveIcon"/);
+  assert.match(studioSrc, /coachRobotPointing:\s*"coachRobotWaveIcon"/);
+  assert.match(submissionSrc, /coachRobotWave:\s*"coachRobotWaveIcon"/);
+  assert.doesNotMatch(studioSrc, /coachRobotWave:\s*"coachBadgeReadyLoop"/);
+  assert.doesNotMatch(submissionSrc, /coachRobotWave:\s*"coachBadgeReadyLoop"/);
 });
 
 test("submission image resolver cannot override the Student Home resolver", () => {

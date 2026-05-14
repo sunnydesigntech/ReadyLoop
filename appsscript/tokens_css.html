@@ -5,7 +5,7 @@
 :root {
   /* ============ Type ============ */
   --font-sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-serif: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-serif: var(--font-sans);
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* ============ Neutral — warm cool, slightly blueprint ============ */
@@ -18,6 +18,7 @@
   --ink-400: #8e8e85;
   --ink-500: #6b6b62;
   --ink-600: #4a4a42;
+  --ink-650: #3d3d36;
   --ink-700: #2e2e28;
   --ink-800: #1a1a16;
   --ink-900: #0d0d0b;
@@ -55,10 +56,14 @@
   --radius: 6px;
   --radius-lg: 10px;
   --radius-xl: 14px;
+  --radius-control: 8px;
+  --radius-surface: 10px;
+  --radius-image: 12px;
 
   --shadow-1: 0 1px 0 rgba(13,13,11,0.04), 0 1px 2px rgba(13,13,11,0.05);
   --shadow-2: 0 1px 0 rgba(13,13,11,0.04), 0 4px 12px rgba(13,13,11,0.06);
   --shadow-pop: 0 18px 42px rgba(96,78,255,0.10), 0 4px 14px rgba(13,13,11,0.08);
+  --shadow-card: var(--shadow-1);
 
   --border: 1px solid var(--ink-150);
   --border-strong: 1px solid var(--ink-200);
@@ -76,8 +81,15 @@ html, body {
   font-feature-settings: "ss01", "cv11";
 }
 
-button { font-family: inherit; cursor: pointer; }
-input, textarea, select { font-family: inherit; }
+button {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  cursor: pointer;
+}
+input, textarea, select {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}
 
 /* State chip helpers */
 .chip {
@@ -140,6 +152,26 @@ input, textarea, select { font-family: inherit; }
 .serif { font-family: var(--font-serif); }
 .small-caps { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-500); }
 
+.dt-button {
+  min-width: 0;
+  border-radius: var(--radius-control) !important;
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.dt-button svg {
+  flex: 0 0 auto;
+}
+
+.dt-button:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--accent) 24%, var(--ink-200)) !important;
+}
+
+.dt-button:disabled {
+  filter: saturate(0.92);
+}
+
 /* ============ Accessibility ============ */
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -196,7 +228,7 @@ input, textarea, select { font-family: inherit; }
 .dt-appbar-title {
   font-size: 13.5px;
   font-weight: 700;
-  letter-spacing: -0.1px;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 
@@ -367,7 +399,7 @@ input, textarea, select { font-family: inherit; }
 .dt-role-mission-title {
   font-size: clamp(17px, 1.4vw, 22px);
   line-height: 1.1;
-  letter-spacing: -0.03em;
+  letter-spacing: 0;
   color: var(--ink-900);
   font-weight: 750;
   margin-bottom: 8px;
@@ -523,9 +555,10 @@ input, textarea, select { font-family: inherit; }
   margin: 8px 0 12px;
   max-width: 760px;
   color: var(--ink-900);
+  font-family: var(--font-sans);
   font-size: clamp(30px, 3.1vw, 48px);
-  line-height: 0.98;
-  letter-spacing: -0.06em;
+  line-height: 1.04;
+  letter-spacing: 0;
 }
 
 .dt-role-hero p,
@@ -590,6 +623,14 @@ input, textarea, select { font-family: inherit; }
 
 .rl-image-frame {
   isolation: isolate;
+  border-radius: var(--radius-image) !important;
+  background: linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1));
+  overflow: hidden;
+}
+
+.rl-image-frame > img,
+.rl-image-frame .rl-zoomable-image__trigger img {
+  display: block;
 }
 
 .rl-image--hero-contain {
@@ -647,10 +688,12 @@ input, textarea, select { font-family: inherit; }
   cursor: zoom-in;
   text-align: inherit;
   overflow: hidden;
+  border-radius: inherit;
 }
 
 .rl-zoomable-image__trigger img {
   max-width: 100%;
+  display: block;
 }
 
 .rl-zoomable-image__badge {
@@ -1027,7 +1070,7 @@ input, textarea, select { font-family: inherit; }
   margin: 0 0 8px;
   color: var(--ink-900);
   font-size: 18px;
-  letter-spacing: -0.03em;
+  letter-spacing: 0;
 }
 
 .dt-role-chip-grid,
@@ -1412,11 +1455,11 @@ input, textarea, select { font-family: inherit; }
 .dt-overview-headline {
   margin: 12px 0 14px;
   max-width: 790px;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: clamp(36px, 4.25vw, 61px);
-  line-height: 0.98;
-  letter-spacing: -0.055em;
-  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: 0;
+  font-weight: 750;
   color: var(--ink-900);
 }
 
@@ -1506,8 +1549,9 @@ input, textarea, select { font-family: inherit; }
 }
 
 .dt-overview-stat-value {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 28px;
+  font-weight: 750;
   line-height: 1;
   color: var(--ink-800);
 }
@@ -1848,7 +1892,7 @@ input, textarea, select { font-family: inherit; }
 }
 @media (max-width: 640px) {
   .dt-overview-headline {
-    letter-spacing: -0.045em;
+    line-height: 1.06;
   }
   .dt-overview-hero-visual {
     height: 210px;
@@ -2077,7 +2121,7 @@ input, textarea, select { font-family: inherit; }
 }
 
 .dt-studio-coach-robot {
-  min-height: 118px;
+  min-height: 132px;
   overflow: visible;
   display: flex;
   align-items: center;
@@ -2095,7 +2139,7 @@ input, textarea, select { font-family: inherit; }
   }
 
   .dt-studio-coach-robot {
-    min-height: 104px;
+    min-height: 118px;
   }
 }
 
@@ -2210,8 +2254,61 @@ input, textarea, select { font-family: inherit; }
 
 .dt-studio-hero-grid {
   display: grid;
-  grid-template-columns: minmax(300px, 1.05fr) minmax(300px, 0.95fr);
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.88fr);
   align-items: stretch;
+  min-height: clamp(206px, 20vw, 246px);
+}
+
+.dt-page-hero-card {
+  overflow: hidden;
+  margin-bottom: 18px;
+  border-radius: var(--radius-surface) !important;
+  box-shadow: var(--shadow-pop);
+}
+
+.dt-page-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.88fr);
+  align-items: stretch;
+  min-height: clamp(220px, 20vw, 315px);
+}
+
+.dt-page-hero-copy {
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  padding: clamp(22px, 2vw, 28px);
+}
+
+.dt-page-hero-kicker {
+  margin-bottom: 10px;
+  color: var(--accent-ink);
+}
+
+.dt-page-hero-title {
+  max-width: 640px;
+  margin: 0 0 8px;
+  color: var(--ink-900);
+  font-family: var(--font-sans);
+  font-size: clamp(30px, 3.1vw, 48px);
+  font-weight: 750;
+  line-height: 1.04;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+.dt-page-hero-body {
+  max-width: 540px;
+  color: var(--ink-600);
+  font-size: 14px;
+  line-height: 1.54;
+}
+
+.dt-page-hero-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
 }
 
 .dt-studio-action-grid,
@@ -2562,6 +2659,7 @@ input, textarea, select { font-family: inherit; }
   }
 
   .dt-studio-hero-grid,
+  .dt-page-hero-grid,
   .dt-studio-two-up,
   .dt-studio-three-up,
   .dt-studio-four-up,

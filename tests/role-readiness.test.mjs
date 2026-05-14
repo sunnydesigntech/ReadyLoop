@@ -16,7 +16,9 @@ test("role readiness: non-student Ask panel does not inherit a student job conte
   assert.match(appSrc, /askConversationKey/);
   assert.match(roleSrc, /conversationKey/);
   assert.match(appSrc, /role=\{role\}/);
-  assert.match(roleSrc, /setThread\(\[\{ from: "ai", text: introMessage \}\]\)/);
+  assert.match(roleSrc, /readyloop_ask_coach_thread_v2/);
+  assert.match(roleSrc, /askPanelThreadStorageKey_\(normalizedRole\)/);
+  assert.match(roleSrc, /conversationHistory/);
   assert.match(appSrc, /class misconception signals without treating them as grades/);
   assert.match(appSrc, /final review decision human-controlled/);
   assert.match(appSrc, /bounded AI support and human oversight/);

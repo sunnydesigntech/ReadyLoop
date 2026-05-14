@@ -33,6 +33,15 @@ test("phase 27: role switching closes Ask Coach and clears stale seed prompt", (
   assert.match(appSrc, /setScreen\(\{ name: "home", jobId: null \}\)/);
 });
 
+test("phase 27: Ask Coach keeps a continuous role-scoped session thread", () => {
+  assert.match(roleSrc, /ASK_PANEL_THREAD_STORAGE_PREFIX/);
+  assert.match(roleSrc, /sessionStorage/);
+  assert.match(roleSrc, /askPanelThreadStorageKey_\(normalizedRole\)/);
+  assert.match(roleSrc, /conversationHistory/);
+  assert.match(roleSrc, /Start new Ask Coach chat/);
+  assert.doesNotMatch(roleSrc, /setThread\(\[\{ from: "ai", text: introMessage \}\]\);\s*send\(seedQuestion\)/);
+});
+
 test("phase 27: top-bar Ask Coach opens without auto-sending a page default prompt", () => {
   assert.match(appSrc, /onOpenAsk=\{\(\) => openAsk\(""\)\}/);
   assert.doesNotMatch(appSrc, /onOpenAsk=\{\(\) => openAsk\(defaultAskSeed\)\}/);

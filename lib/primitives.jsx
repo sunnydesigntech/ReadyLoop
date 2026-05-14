@@ -3,9 +3,9 @@
 // ----- Button -----
 const Button = ({ variant = "default", size = "md", icon, iconRight, children, onClick, disabled, style = {}, type = "button", className, ariaLabel, title }) => {
   const sz = {
-    sm: { padding: "4px 10px", fontSize: 12, height: 26, radius: 4 },
-    md: { padding: "6px 14px", fontSize: 13, height: 32, radius: 5 },
-    lg: { padding: "10px 18px", fontSize: 14, height: 40, radius: 6 },
+    sm: { padding: "4px 10px", fontSize: 12, height: 28 },
+    md: { padding: "6px 14px", fontSize: 13, height: 34 },
+    lg: { padding: "10px 18px", fontSize: 14, height: 42 },
   }[size];
   const variants = {
     primary: {
@@ -27,18 +27,29 @@ const Button = ({ variant = "default", size = "md", icon, iconRight, children, o
       background: "var(--accent)", color: "#fff", border: "1px solid var(--accent)",
     },
   }[variant];
+  const buttonClassName = [
+    "dt-button",
+    `dt-button--${variant}`,
+    `dt-button--${size}`,
+    className,
+  ].filter(Boolean).join(" ");
+
   return (
-    <button type={type} onClick={onClick} disabled={disabled} className={className}
+    <button type={type} onClick={onClick} disabled={disabled}
+      className={buttonClassName}
       aria-label={ariaLabel}
       title={title || ariaLabel}
       style={{
         display: "inline-flex", alignItems: "center", gap: 8,
-        padding: sz.padding, height: sz.height, borderRadius: sz.radius,
+        padding: sz.padding, height: sz.height,
         fontSize: sz.fontSize, fontWeight: 500, lineHeight: 1,
+        fontFamily: "var(--font-sans)",
+        letterSpacing: 0,
         transition: "background 120ms, border 120ms, transform 80ms",
         opacity: disabled ? 0.5 : 1,
         cursor: disabled ? "not-allowed" : "pointer",
         ...variants, ...style,
+        borderRadius: "var(--radius-control)",
       }}
       onMouseDown={e => { if (!disabled) e.currentTarget.style.transform = "translateY(0.5px)"; }}
       onMouseUp={e => { e.currentTarget.style.transform = ""; }}
@@ -383,7 +394,7 @@ const openReferenceWindow = ({ title, summary, details = [] }) => {
     .map(([label, value]) => `
       <div style="padding:12px 0;border-top:1px solid #e4e4df;">
         <div style="font:11px 'JetBrains Mono', monospace;text-transform:uppercase;letter-spacing:0.08em;color:#6b6b62;margin-bottom:6px;">${escapeHtml(label)}</div>
-        <div style="font:14px 'Inter Tight', sans-serif;color:#1a1a16;line-height:1.55;word-break:break-word;">${escapeHtml(value)}</div>
+        <div style="font:14px 'Inter Tight','Helvetica Neue',Arial,sans-serif;color:#1a1a16;line-height:1.55;word-break:break-word;">${escapeHtml(value)}</div>
       </div>
     `)
     .join("");
@@ -398,7 +409,7 @@ const openReferenceWindow = ({ title, summary, details = [] }) => {
       <body style="margin:0;background:#f7f7f5;color:#1a1a16;font-family:'Inter Tight','Helvetica Neue',Arial,sans-serif;">
         <main style="max-width:760px;margin:0 auto;padding:32px 24px 48px;">
           <div style="font:11px 'JetBrains Mono', monospace;text-transform:uppercase;letter-spacing:0.1em;color:#6b6b62;margin-bottom:10px;">Demo reference</div>
-          <h1 style="margin:0 0 12px;font:500 32px 'Fraunces', Georgia, serif;letter-spacing:-0.04em;">${escapeHtml(title)}</h1>
+          <h1 style="margin:0 0 12px;font:700 32px 'Inter Tight','Helvetica Neue',Arial,sans-serif;letter-spacing:0;">${escapeHtml(title)}</h1>
           <p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:#4a4a42;">${escapeHtml(summary || "This demo view mirrors the live system metadata without exposing the real staff links.")}</p>
           <section style="padding:0 18px;background:#fff;border:1px solid #e4e4df;border-radius:12px;box-shadow:0 1px 2px rgba(13,13,11,0.05);">
             ${rows || `<div style="padding:18px 0;font-size:14px;color:#4a4a42;">No additional metadata available.</div>`}

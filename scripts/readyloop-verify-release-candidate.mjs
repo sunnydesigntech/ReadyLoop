@@ -10,9 +10,11 @@ const REQUIRED_FILES = [
   "READYLOOP-RELEASE-CANDIDATE-FILELIST.txt",
   "READYLOOP-RELEASE-CANDIDATE-MANIFEST.md",
   "READYLOOP-GITHUB-PR-CHECKLIST.md",
+  "docs/release-candidate/AI-COACH-V2-AUTOMATED-EVAL-REPORT.md",
   "prompts/ask-sidekick.md",
   "appsscript/appsscript.json",
   "appsscript/.clasp.example.json",
+  "scripts/evaluate-readyloop-ai-coach-v2.mjs",
   "scripts/readyloop-release-safety-scan.mjs",
   "scripts/sync-to-appsscript.mjs",
 ];
@@ -106,6 +108,68 @@ function checkNoCredentialFiles(root) {
   };
 }
 
+function checkPackageCoachEvalScripts(root) {
+  const rel = "package.json";
+  const text = readText(path.join(root, rel));
+  let packageJson;
+  try {
+    packageJson = JSON.parse(text);
+  } catch {
+    return {
+      id: "package:coach-eval-scripts",
+      ok: false,
+      message: `${rel} is not valid JSON`,
+    };
+  }
+  const expected = {
+    "coach:eval": "node scripts/evaluate-readyloop-ai-coach-v2.mjs",
+    "coach:eval:write": "node scripts/evaluate-readyloop-ai-coach-v2.mjs --write",
+  };
+  const missing = Object.entries(expected)
+    .filter(([key, value]) => packageJson.scripts?.[key] !== value)
+    .map(([key]) => key);
+  return {
+    id: "package:coach-eval-scripts",
+    ok: missing.length === 0,
+    message: missing.length
+      ? `${rel} missing Coach v2 eval scripts: ${missing.join(", ")}`
+      : `${rel} exposes Coach v2 eval scripts`,
+  };
+}
+
+function checkCoachEvalReport(root) {
+  const rel = "docs/release-candidate/AI-COACH-V2-AUTOMATED-EVAL-REPORT.md";
+  const text = readText(path.join(root, rel));
+  const required = [
+    "Automated Eval Decision: PASS",
+    "Prompts checked: 38",
+    "Passed: 38",
+    "Failed: 0",
+    "Server mirror prompts checked: 38",
+    "Server mirror passed: 38",
+    "Server mirror failed: 0",
+    "Robustness probes checked: 12",
+    "Robustness probes passed: 12",
+    "Robustness probes failed: 0",
+    "Server mirror robustness probes checked: 12",
+    "Server mirror robustness probes passed: 12",
+    "Server mirror robustness probes failed: 0",
+    "No live API, no embeddings, no training, no fine-tuning, no deployment",
+    "not human teacher/technician review, UAT evidence, live-student approval, or deployment approval",
+  ];
+  const missing = required.filter((token) => !text.includes(token));
+  const failedRow = /\|[^|\n]*\|[^|\n]*\|\s*FAIL\s*\|/.test(text);
+  return {
+    id: "coach-eval-report:pass",
+    ok: missing.length === 0 && !failedRow,
+    message: missing.length
+      ? `${rel} missing: ${missing.join(", ")}`
+      : failedRow
+        ? `${rel} contains a failing eval row`
+        : `${rel} records passing browser and Apps Script server-mirror Coach v2 evals`,
+  };
+}
+
 export function verifyReleaseCandidate(rootDir = process.cwd()) {
   const root = path.resolve(rootDir);
   const checks = [];
@@ -116,6 +180,8 @@ export function verifyReleaseCandidate(rootDir = process.cwd()) {
   checks.push(checkClaspTemplate(root));
   checks.push(checkFileList(root));
   checks.push(checkNoCredentialFiles(root));
+  checks.push(checkPackageCoachEvalScripts(root));
+  checks.push(checkCoachEvalReport(root));
   checks.push(checkTextIncludes(root, "README.md", ["ReadyLoop", "PUBLIC_DEMO", "SCHOOL_INTERNAL", "sample/session-only"], "readme:mode-boundary"));
   checks.push(checkTextIncludes(root, "READYLOOP-GITHUB-PR-CHECKLIST.md", ["Do not push", "PUBLIC_DEMO", "SCHOOL_INTERNAL", ".clasp.json"], "pr-checklist:release-boundary"));
   checks.push(checkTextIncludes(root, "READYLOOP-RELEASE-CANDIDATE-MANIFEST.md", ["not pushed", "PUBLIC_DEMO", "SCHOOL_INTERNAL", "PASS ReadyLoop release safety scan"], "manifest:verification"));

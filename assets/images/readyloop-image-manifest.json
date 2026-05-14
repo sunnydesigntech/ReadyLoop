@@ -258,6 +258,14 @@
       "status": "SUITABLE_TEXT_FREE_VARIANT"
     },
     {
+      "source": "31.png",
+      "optimized": "coach-robot-wave-icon.jpg",
+      "key": "coachRobotWaveIcon",
+      "pageRole": "Ask Coach",
+      "purpose": "text-free coach robot icon for compact coach cards",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
       "source": "32.png",
       "optimized": "coach-context-visual.jpg",
       "key": "coachContextVisual",

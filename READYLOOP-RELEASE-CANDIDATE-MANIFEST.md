@@ -135,22 +135,7 @@ Results:
 
 ## Publication Status
 
-- Published from the clean release branch only.
-- Dirty local `main` was not pushed.
-- Dirty local `main` was not staged.
-- GitHub source release target: `v0.1.0`.
-- GitHub publication must continue to exclude real `.clasp.json`, credentials, private Google IDs, private student data, and production behavior.
-
-## v0.1.0 GitHub Source Release - 2026-05-06
-
-- Package metadata now records version `0.1.0`.
-- `CHANGELOG.md` lists the public-demo source release changes.
-- Current clean-candidate tests: `458 passed, 0 failed`.
-- Clean release-candidate safety scan: `PASS`.
-- Clean release-candidate verifier: `PASS`.
-- Visual QA status: `READY_FOR_HUMAN_REVIEW`.
-- Active Canva UI references: none found.
-- `ZoomableImage` lightbox: mouse/tap, Enter, Space, Escape, close button, backdrop close, captions, alt text, focus-return path, and portal stacking behavior are covered.
-- `PUBLIC_DEMO` remains safe and sample/session-only.
-- `SCHOOL_INTERNAL` remains disabled/config-ready only.
-- Stage 1 staff pilot remains `NO-GO` until school IT/admin returns completed setup evidence.
+- Not pushed to GitHub yet.
+- Not committed from the dirty tree.
+- Not staged in the dirty tree.
+- Candidate is ready for human review, not automatic publication.

@@ -44,10 +44,11 @@ test("phase 30: student shell uses responsive widths and tighter sticky sidebar 
 });
 
 test("phase 30: Home hero uses clamp sizing to protect first-screen fit", () => {
-  assert.match(studioSrc, /className="dt-studio-home-hero-card"/);
-  assert.match(studioSrc, /fontSize:\s*"clamp\(28px,\s*2\.25vw,\s*34px\)"/);
-  assert.match(studioSrc, /minHeight:\s*compact \? 142 : "clamp\(194px,\s*18vw,\s*232px\)"/);
-  assert.match(cssSrc, /\.dt-studio-hero-grid\s*\{[\s\S]*grid-template-columns:\s*minmax\(300px,\s*1\.05fr\)\s*minmax\(300px,\s*0\.95fr\)/);
+  assert.match(studioSrc, /className="dt-studio-home-hero-card dt-page-hero-card"/);
+  assert.match(studioSrc, /className="dt-page-hero-title"/);
+  assert.match(studioSrc, /const heroMinHeight = "clamp\(210px,\s*20vw,\s*315px\)";/);
+  assert.match(cssSrc, /\.dt-page-hero-title\s*\{[\s\S]*font-size:\s*clamp\(30px,\s*3\.1vw,\s*48px\)/);
+  assert.match(cssSrc, /\.dt-page-hero-grid\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*minmax\(300px,\s*0\.88fr\)/);
 });
 
 export default tests;
