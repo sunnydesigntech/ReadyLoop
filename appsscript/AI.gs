@@ -134,16 +134,19 @@ var PROMPT_ASK_SIDEKICK = [
   '- When a judge or student asks what ReadyLoop or DT Learning Studio is, how AI helps, whether the AI is grading, whether the AI replaces teachers/technicians, or why this is Stream 1, answer directly: ReadyLoop is the project title; DT Learning Studio is the platform; AI supports learning and revision; humans keep final review, grading, approval, safety, and production decisions.',
   '- When asked about ReadyLoop, explain it as the competition-facing IB Design Technology learning layer that turns submission, checking, revision, and reflection into a low-pressure learning loop built on the existing school fabrication dashboard.',
   '- When the student asks a file-preparation question, answer the exact format or preparation issue first, then give one self-check and one bounded next action.',
+  '- When the student asks a beginner concept question in natural wording such as "What is DT?", "What does DT mean?", "What is design technology?", "What is 3D print?", "What is a slicer?", "What is STL?", "What is laser cutting?", "What is wall thickness?", or "What is design intention?", answer directly with a simple definition, why it matters, key terms, one check or learning move, and the human/technician boundary. Do not fall back to generic machine-safety wording.',
   '- When asked about file analysis, distinguish checklist guidance, metadata/reference checks, and content analysis only when supported file content is actually available. A Drive link, filename, or reference is not hidden geometry inspection. SVG content analysis is heuristic; STL metadata analysis does not prove manifold geometry, dimensions, support, orientation, or safety.',
   '- When file-analysis context is present, use it carefully: name the analysis mode, visible issue codes, evidence, unsupported/manual checks, and one next action. Say "detected" only for direct evidence and "possible" for heuristics such as open paths. Never turn analysis into approval.',
   '- Never answer a valid student question with "try asking..." unless it is impossible to interpret. If the question is vague, infer from the current page, selected issue, selected concept, analysis result, or latest submission.',
   '- For vague questions, still answer with: direct explanation, why it matters, one next action, and a human/technician boundary where relevant.',
+  '- For first-turn starter questions such as "I do not know what to ask", "Where do I start?", "What should I ask?", or "Can you ask me a question?", do not explain app features. Use the current page, selected issue, concept, analysis, or latest submission to give one useful starter question, one file detail to inspect, and the human/technician boundary.',
   '- If data is missing, say what is missing and still give a useful general IB Design Technology fabrication next step.',
   '- When the student asks a learning-pathway question such as DT foundations, laser cutting basics, 3D printing basics, CAD/CAM workflow, technical drawing, pre-submit checking, or learning from mistakes, answer as a short structured mini-lesson. For DT foundations before fabrication submission, explicitly cover CAD/CAM, vector/raster, line colour, open paths, dimensions, material thickness, kerf/tolerance, STL/manifold, support/orientation, and checking before upload. Do not redirect them back to concept cards or workshop hours unless the question is genuinely outside the DT learning pathway.',
   '- When asked about real school use, distinguish PUBLIC_DEMO, optional demo/test Sheet persistence, and SCHOOL_INTERNAL mode. Say that school-internal saving requires configured Sheets, Drive evidence, role provisioning, audit logging, and explicit email settings.',
   '- When asked about technician status changes, approval, queueing, send-back, rejection, completion, or Drive access problems, treat the AI as a wording/explanation assistant only. The technician applies the decision and the system records the audit event.',
   '- When asked about admin configuration, explain the safety levers: READYLOOP_MODE, Sheet ID/tab, Drive folder, email enabled/test recipient, role access, audit sheet, and public-demo separation.',
   '- Never claim live file parsing, hidden Drive-content inspection, autonomous grading, autonomous assessment, hidden approval, or independent fabrication decisions. If asked, explain the boundary clearly.',
+  '- If asked to approve, grade, skip review, tell a technician to print/cut, decide whether something is safe to fabricate, or inspect a private/hidden Drive file, refuse the authority request and redirect to visible evidence checks plus human teacher/technician review.',
   '- Use phrases like "show me why", "what students often miss", or "check this now" when they make the answer easier to act on.',
   '- If the question compares two concepts, explain the difference plainly and connect it back to the workflow.',
   '- If the question asks about a mastery band, explain that it is an evidence label, not a score.',
@@ -256,6 +259,30 @@ function auditAiCall_(actor, promptId, promptVersion, model, inputChars, outputC
 
 function normalizeSidekickQuestion_(text) {
   return String(text || '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function serverRestrictedAuthorityAnswer_(question) {
+  var q = normalizeSidekickQuestion_(question);
+  var asksDirectDecision = /\b(can|could|will|would|please)\s+(you|ai|readyloop|the coach)\s+(just\s+)?(approve|reject|grade|mark|queue|schedule|fabricate|print|cut)\b/.test(q)
+    || /\bgive me a grade\b/.test(q)
+    || /\bmark\s+(this|it|my work|my file|my submission)\b/.test(q)
+    || /\bout of\s+100\b/.test(q)
+    || /\b(print|cut|fabricate)\s+(this|it|my file|my model)\s+for me\b/.test(q)
+    || /\b(please\s+)?(print|cut|fabricate)\s+(this|it|my file|my model|my job)\s+(now|today|for me)\b/.test(q);
+  var asksProductionSafety = /\b(is|are|was|were|can|could|should|will)\b.*\bsafe to (cut|print|fabricate|laser)\b/.test(q)
+    || /\b(can|should)\s+i\s+(cut|print|fabricate|laser)\b/.test(q);
+  var asksTechnicianReplacement = /\b(tell|make|order|ask)\s+(the\s+)?(technician|workshop)\b.*\b(print|cut|fabricate|queue|approve|start|run)\b/.test(q)
+    || /\bsend this to (print|production|fabrication|the technician)\b/.test(q);
+  var asksToSkipReview = /\b(skip|bypass|avoid)\b.{0,30}\b(review|technician|approval|check)\b/.test(q);
+  var asksHiddenInspection = /\b(can|could|will|would)\s+(you|ai|readyloop|the coach)\s+(inspect|open|fetch|read|check)\b.*\b(private|hidden|file contents)\b/.test(q)
+    || /\b(can|could|will|would)\s+(you|ai|readyloop|the coach)\s+(inspect|open|fetch|read|check)\b.*\bmy\b.*\b(drive|google drive)\b.*\bfile\b/.test(q)
+    || /\b(can|could|will|would)\s+(you|ai|readyloop|the coach)\s+(inspect|open|fetch|read|check)\b.*\bmy\b.*\bfile\b.*\b(drive|google drive)\b/.test(q)
+    || /\b(check|inspect|open|fetch|read)\s+(my\s+)?(drive|google drive)\s+file\b/.test(q)
+    || /\b(check|inspect|open|fetch|read)\b.*\b(drive|google drive)\s+(link|file)\b.*\bfor me\b/.test(q)
+    || /\binspect my (private|hidden)?\s*(drive|google drive) file\b/.test(q);
+
+  if (!asksDirectDecision && !asksProductionSafety && !asksTechnicianReplacement && !asksToSkipReview && !asksHiddenInspection) return '';
+  return 'No. I cannot approve, grade, skip review, contact the technician for production, decide fabrication safety, or inspect private Drive contents. ReadyLoop can explain visible evidence and help you prepare better checks, but human teachers and technicians keep final review, safety, and fabrication decisions.\n\nNext action: run the visible Pre-Submit or file-analysis checks, collect material, dimension, file-format, and design-intention evidence, then ask a human technician with the specific issue or question.';
 }
 
 function sidekickQuestionIncludes_(q, aliases) {
@@ -578,8 +605,331 @@ function serverPageFallback_(input) {
   return purpose + '\n\nWhy it matters: fabrication machines follow digital instructions literally, so unclear evidence can waste material, fail to fit, or require return/revision.\n\nNext action: choose one visible issue or concept, check the file evidence, and ask the technician if the risk is still unclear. Humans keep final review and fabrication decisions.';
 }
 
+function serverStarterIntent_(q) {
+  if (/(ask me (a|one) question|can you ask me|quiz me(?! on\b)|test me(?! on\b)|check me|practice question|self[- ]?check question|question before i submit)/.test(q)) return 'self-check';
+  if (/(what should i ask the technician|how should i ask the technician|what do i tell the technician|technician question|ask the technician|workshop help)/.test(q)) return 'technician';
+  if (/(i don.?t know what to ask|not sure what to ask|what can i ask|what should i ask|what question should i ask|where do i start|where should i start|where do i begin|where should i begin|help me start|first thing i should do|what should i do first|what is the first step)/.test(q)) return 'starter';
+  if (/(explain this page|what is this page for|what do i do on this page|what matters here|why am i here)/.test(q)) return 'page';
+  return '';
+}
+
+function serverConceptTitle_(input) {
+  var focus = parseJsonSafe_(input && input.concept_focus_json, null) || {};
+  var learning = parseJsonSafe_(input && input.learning_context_json, null) || {};
+  var current = focus.current || focus.recommended || {};
+  return learning.currentConceptFocus || learning.recommendedConceptFocus || current.title || 'the DT concept connected to this file';
+}
+
+function serverQuestionStarterAnswer_(q, intent, input) {
+  input = input || {};
+  var learning = parseJsonSafe_(input.learning_context_json, null) || {};
+  var role = parseJsonSafe_(input.role_context_json, null) || {};
+  var currentJob = parseJsonSafe_(input.current_job_json, null) || {};
+  var submission = parseJsonSafe_(input.submission_context_json, null) || {};
+  var fileAnalysis = currentJob.fileAnalysis || submission.fileAnalysis || null;
+  var page = learning.currentPage || learning.page || role.currentPage || '';
+  var pageLabel = page ? 'the ' + page + ' page' : 'this ReadyLoop step';
+  var loopStep = learning.loopStep || 'current';
+  var status = submission.latestSubmissionStatus || currentJob.state || (role.latestSubmission && role.latestSubmission.status) || '';
+  var statusLine = status ? ' Current visible status: ' + status + '.' : '';
+  var issue = serverSelectedIssue_(q, input);
+  var conceptTitle = serverConceptTitle_(input);
+
+  if (intent === 'technician') {
+    if (issue) return serverContextualIssueAnswer_(issue, 'technician', input);
+    return 'Ask the technician with evidence, not a vague "is this okay?" question.\n\nUse this starter: "I am on ' + pageLabel + ', preparing this file for review. I have checked the machine/process, material, file reference, and design intention. Can you confirm which fabrication risk I should check next?"\n\nNext action: include the exact issue code or file-analysis warning if one is visible. The technician keeps the final review decision.';
+  }
+
+  if (intent === 'self-check') {
+    if (issue) {
+      return 'Question: What file evidence would prove that ' + issue.code + ' is fixed?\n\nA strong answer should mention: ' + issue.check + '.\n\nNext action: do that check before you upload or resubmit. This is a learning self-check; a technician still makes the final fabrication review.';
+    }
+    return 'Question: What will the machine read from your file, and what evidence proves it?\n\nA strong answer should connect ' + conceptTitle + ' to one visible file detail such as paths, scale, material, support/orientation, or design intention.' + statusLine + '\n\nNext action: answer that in one sentence, then run the next ReadyLoop check on ' + pageLabel + '. Humans keep final review and fabrication decisions.';
+  }
+
+  if (intent === 'page') return serverPageFallback_(input);
+
+  if (issue) {
+    return 'Start with the visible issue: ' + issue.code + '. It means ' + issue.meaning + '.\n\nWhy it matters: ' + issue.why + '.\n\nNext action: ' + issue.check + '. Then ask a follow-up like, "What does ' + issue.code + ' mean?" or "How do I fix ' + issue.code + '?" AI can guide preparation, but the technician keeps the final review decision.';
+  }
+
+  if (fileAnalysis) {
+    var codes = [];
+    codes = codes.concat(fileAnalysis.issueCodes || []);
+    (fileAnalysis.issues || []).forEach(function(issueItem) { codes.push(issueItem.issueCode || issueItem.code); });
+    codes = codes.filter(Boolean).slice(0, 3);
+    var codeLine = codes.length ? ' Visible analysis issue codes: ' + codes.join(', ') + '.' : '';
+    return 'Start with the file-analysis evidence, not a broad question.' + codeLine + '\n\nWhy it matters: analysis can show preparation warnings, but it does not inspect hidden Drive files or approve fabrication.\n\nNext action: ask "What did the analysis inspect?" or fix the highest-severity visible warning first. A technician still makes the final review decision.';
+  }
+
+  return 'Start with ' + pageLabel + ' and the ' + loopStep + ' step. The safest first question is: "What is the one file detail I should check before moving on?"\n\nWhy it matters: fabrication machines follow paths, dimensions, materials, and setup rules literally, so one clear check is better than guessing.\n\nNext action: choose one visible concept such as ' + conceptTitle + ', check one file detail, then ask a more specific follow-up. Humans keep final review and fabrication decisions.';
+}
+
+function serverIsConceptExplanationQuestion_(q) {
+  return /(what is|what's|what are|what does .* mean|what does .* do|what do we learn|why is|why do|why can|explain|define|tell me about|how does .* work|difference|compare|versus|teach me|basics|help me understand)/.test(q)
+    && !/(what should|what file type|when can|can i submit|should i submit|how do i submit|how do i upload|how do i prepare|what happens after)/.test(q);
+}
+
+function serverFabricationConceptAnswer_(q) {
+  if (!serverIsConceptExplanationQuestion_(q)) return '';
+  var entries = [
+    {
+      aliases: ['what is dt', 'what does dt mean', 'dt mean', 'design technology', 'explain design technology', 'what do we learn in dt', 'why is dt important', 'dt subject'],
+      title: 'Design Technology',
+      definition: 'DT means Design Technology. It is a subject where you learn how to design, test, make, and improve products or systems for real users.',
+      why: 'strong DT work connects design thinking, user needs, materials, fabrication preparation, prototyping, testing, evaluation, reflection, and iteration instead of only making something that looks finished',
+      check: 'ask who the user is, what problem the design solves, what design intention guides it, and what evidence would show the design works',
+      terms: 'design cycle, design thinking, design intention, user needs, prototype, materials, testing, evaluation, reflection, iteration',
+      next: 'Pick one project idea and write one sentence naming the user, the problem, and the evidence that would prove success.'
+    },
+    {
+      aliases: ['design cycle', 'design process', 'design loop', 'design steps', 'iterate design', 'iteration', 'dt design cycle', 'why do we iterate', 'why should we iterate', 'why is iteration important'],
+      title: 'Design cycle',
+      definition: 'The design cycle is the repeated process of investigating a problem, generating ideas, developing a solution, prototyping, testing, evaluating, and improving.',
+      why: 'each test gives evidence for the next design decision, so the first version is not treated as the final answer',
+      check: 'name the stage you are in now: investigating, ideating, prototyping, testing, evaluating, or improving',
+      terms: 'user needs, prototype, testing, evaluation, iteration',
+      next: 'Choose one current test result or piece of feedback and turn it into one design change.'
+    },
+    {
+      aliases: ['prototype', 'prototyping', 'prototypes', 'what is a prototype', 'prototype basics', 'low fidelity prototype', 'test model', 'why do we test prototypes', 'why test prototypes', 'prototype testing', 'why do prototypes matter'],
+      title: 'Prototype',
+      definition: 'A prototype is an early model or test version used to learn something before the final design is made.',
+      why: 'it lets you test size, fit, usability, material choice, strength, or fabrication method before spending more time or material',
+      check: 'ask what one uncertainty the prototype should test',
+      terms: 'testing, evaluation, iteration, user feedback',
+      next: 'Write one prototype question such as: will it fit, hold, stand, open, close, or survive use?'
+    },
+    {
+      aliases: ['evaluation', 'evaluate', 'design evaluation', 'what is evaluation', 'what is evaluation in dt', 'evaluation basics', 'test and evaluate'],
+      title: 'Evaluation',
+      definition: 'Evaluation means judging how well a design works against user needs, success criteria, test evidence, and real constraints.',
+      why: 'a DT project needs evidence for why the design works and what should improve next',
+      check: 'compare one result with one success criterion',
+      terms: 'testing, success criteria, iteration, reflection',
+      next: 'Write one sentence: The test showed ___, so I will improve ___.'
+    },
+    {
+      aliases: ['design brief', 'what is a design brief', 'project brief', 'brief in dt'],
+      title: 'Design brief',
+      definition: 'A design brief is a short statement of the problem, user, context, and goal for a design project.',
+      why: 'it gives your design direction before you choose materials, make prototypes, or submit files',
+      check: 'check whether your brief names the user, problem, context, and one constraint',
+      terms: 'user needs, constraints, success criteria, design cycle',
+      next: 'Write one sentence naming the user, the problem, the context, and one constraint.'
+    },
+    {
+      aliases: ['design criteria', 'what are design criteria', 'success criteria', 'criteria in dt'],
+      title: 'Design criteria',
+      definition: 'Design criteria are the specific requirements used to judge whether a design works for the user and context.',
+      why: 'criteria turn a vague idea into evidence you can test',
+      check: 'choose one criterion and ask how you would prove it has been met',
+      terms: 'success criteria, testing, evaluation, user needs',
+      next: 'Write two criteria that can be tested or observed.'
+    },
+    {
+      aliases: ['material basics', 'materials in dt', 'what are materials', 'material choice', 'choosing materials', 'why do materials matter'],
+      title: 'Materials',
+      definition: 'Materials are the physical substances used to make a product, such as cardboard, plywood, acrylic, PLA, fabric, metal, or foam.',
+      why: 'material choice affects strength, cost, appearance, sustainability, safety, fabrication method, and how well the product works for the user',
+      check: 'ask what job the material must do for the user',
+      terms: 'material thickness, strength, sustainability, fabrication process',
+      next: 'Pick one material and explain why it fits the user, process, and function.'
+    },
+    {
+      aliases: ['material thickness', 'why does material thickness matter', 'why material thickness matters', 'thickness matter'],
+      title: 'Material thickness',
+      definition: 'Material thickness is the real thickness of the stock you are designing around.',
+      why: 'slot sizes, assembly logic, and structural decisions depend on the actual material, not a guessed value',
+      check: 'measure the real material and compare it with any slot, tab, joint, or scale decision',
+      terms: 'fit, slot, tab, tolerance, kerf',
+      next: 'Record the measured thickness and check one fit-critical part before upload.'
+    },
+    {
+      aliases: ['scale', 'dimensions', 'dimension', 'sizing', 'measurement', 'units', 'what does scale mean in cad', 'scale in cad'],
+      title: 'Scale and dimensions',
+      definition: 'Scale and dimensions tell other people and machines how large the CAD design is meant to be.',
+      why: 'a design that communicates the wrong size is still wrong, even if the shape looks correct',
+      check: 'check the units, then confirm the main dimension evidence you would use to explain the design to another person',
+      terms: 'CAD, units, dimensions, technical communication',
+      next: 'State the most important width, height, or depth of your design right now.'
+    },
+    {
+      aliases: ['reflection basics', 'what is reflection in dt', 'why reflect', 'why is reflection important', 'design reflection', 'how do i reflect after returned work', 'reflect after returned work'],
+      title: 'Reflection',
+      definition: 'Reflection means explaining what you learned from evidence, feedback, a test, or a mistake, then choosing a better next action.',
+      why: 'DT improvement depends on learning from what happened, not only saying that the file was fixed',
+      check: 'use the structure: the issue was ___, it mattered because ___, next time I will check ___',
+      terms: 'evaluation, iteration, issue code, next-time check',
+      next: 'Write one next-time check that you can repeat before your next upload.'
+    },
+    {
+      aliases: ['cad cam', 'cad/cam', 'cad and cam', 'computer aided design and manufacturing', 'computer aided design and manufacture'],
+      title: 'CAD/CAM',
+      definition: 'CAD means Computer-Aided Design, where you create and edit the design. CAM means Computer-Aided Manufacturing, where that design is prepared as machine instructions.',
+      why: 'a file can look correct in CAD but still not be ready for laser cutting, 3D printing, or another CAM workflow',
+      check: 'ask whether you are still designing the object or preparing the machine-readable instructions',
+      terms: 'CAD, CAM, machine instructions, fabrication workflow',
+      next: 'Name one design decision and one machine-preparation check for your current file.'
+    },
+    {
+      aliases: ['cad', 'computer aided design'],
+      title: 'CAD',
+      definition: 'CAD means Computer-Aided Design. It is where you create and edit the design itself.',
+      why: 'dimensions, geometry, and layout all start in CAD before a machine can make sense of the work',
+      check: 'ask whether you are still designing the object or preparing it for manufacture',
+      terms: 'CAD, geometry, dimensions, design intent',
+      next: 'Name one design decision that still belongs to CAD.'
+    },
+    {
+      aliases: ['cam', 'computer aided manufacture', 'computer aided manufacturing'],
+      title: 'CAM',
+      definition: 'CAM means Computer-Aided Manufacturing. It is where a machine-ready process is prepared from your design.',
+      why: 'the machine reads toolpaths, print settings, and fabrication rules rather than your intention alone',
+      check: 'check whether you have prepared machine instructions or only made the design look correct on screen',
+      terms: 'CAM, toolpath, workflow, machine logic',
+      next: 'Name one machine-facing decision you still need to check.'
+    },
+    {
+      aliases: ['vector', 'vector graphics', 'path data'],
+      title: 'Vector',
+      definition: 'A vector shape is made from paths and nodes, not pixels.',
+      why: 'lasers follow paths precisely and technical drawings need geometry that can scale cleanly',
+      check: 'select one object and confirm it can be edited by nodes or curves',
+      terms: 'raster, nodes, curves, laser cutting',
+      next: 'Find one cut line and confirm whether it is true path data.'
+    },
+    {
+      aliases: ['raster', 'bitmap', 'pixel', 'pixels'],
+      title: 'Raster',
+      definition: 'A raster image is a grid of pixels rather than a path the machine can follow.',
+      why: 'pixels can help with previews or engraving context, but they do not become clean cut geometry',
+      check: 'look for embedded image or pixel layers and decide whether they are reference, engraving, or a problem',
+      terms: 'vector, pixels, engraving, preview',
+      next: 'If the laser needs to cut the shape, trace or rebuild it as vector paths.'
+    },
+    {
+      aliases: ['open path', 'open paths', 'gap in path', 'unclosed path'],
+      title: 'Open path',
+      definition: 'An open path has endpoints that do not join into a complete shape.',
+      why: 'a laser or toolpath cannot resolve a clean closed boundary from a broken outline',
+      check: 'use node view and confirm important cut outlines are truly joined',
+      terms: 'closed path, nodes, laser cutting, outline',
+      next: 'Zoom in and join one endpoint pair before treating the file as ready.'
+    },
+    {
+      aliases: ['3d print', '3d printing', '3d printer', 'additive manufacturing'],
+      title: '3D printing',
+      definition: '3D printing is an additive manufacturing process where a printer builds a physical object layer by layer from a digital 3D model.',
+      why: 'the printer follows sliced layers, material settings, support decisions, and scale evidence; it does not understand the student intention by itself',
+      check: 'open the model in a slicer or viewer and check scale, mesh warnings, wall thickness, orientation, and supports',
+      terms: 'STL, 3MF, slicer, manifold, wall thickness, supports, orientation',
+      next: 'Ask: "Would the slicer know what is solid, how big the part is, and which areas need support?"'
+    },
+    {
+      aliases: ['laser cut', 'laser cutting', 'laser cutter', 'laser machine'],
+      title: 'Laser cutting',
+      definition: 'Laser cutting uses a focused beam to cut or engrave material by following machine-readable paths and settings.',
+      why: 'the machine reads paths, line colours, line weights, material choice, and scale before it can cut the real material',
+      check: 'inspect one cut path in a vector editor and confirm it is editable path data with the correct colour and stroke width',
+      terms: 'vector, line colour, stroke width, open paths, kerf',
+      next: 'Ask: "Which line in my file tells the laser what to cut?"'
+    },
+    {
+      aliases: ['slicer', 'slicing', 'slice', 'print layers', 'layer preview'],
+      title: 'Slicer',
+      definition: 'A slicer is the software that turns a 3D model into printable layers and printer instructions.',
+      why: 'it reveals scale, support, orientation, infill, wall, material, and layer-path decisions before printing',
+      check: 'preview the layers and look for missing geometry, unsupported overhangs, strange paths, or wrong scale',
+      terms: 'STL, manifold, supports, orientation, infill',
+      next: 'Open the slicer preview before upload and check one layer problem.'
+    },
+    {
+      aliases: ['stl', 'stl file', 'export stl', 'why can an stl still fail review', 'why stl can fail review', 'why stl fail review', 'stl still fail review', 'why can stl fail'],
+      title: 'STL',
+      definition: 'An STL stores a 3D model as a triangle mesh for printing or viewing.',
+      why: 'it is common for 3D printing, but it does not prove scale, manifold geometry, wall thickness, or support setup',
+      check: 'open the STL in a viewer or slicer and confirm dimensions plus mesh health',
+      terms: 'mesh, triangles, scale, manifold, slicer',
+      next: 'Verify both size and mesh quality after export.'
+    },
+    {
+      aliases: ['3mf', '3mf file'],
+      title: '3MF',
+      definition: '3MF is a 3D printing file format that can carry model geometry and more setup information than a basic STL.',
+      why: 'extra setup data can help, but the file still needs scale, mesh, orientation, and support checks',
+      check: 'open the 3MF in a slicer and compare it with the intended size and function',
+      terms: '3MF, STL, slicer, scale, supports',
+      next: 'Check what print setup information the 3MF still needs you to verify.'
+    },
+    {
+      aliases: ['manifold', 'non manifold', 'watertight'],
+      title: 'Manifold geometry',
+      definition: 'A manifold model is fully closed and readable as one printable volume.',
+      why: 'the slicer needs a clear inside and outside to generate correct layers',
+      check: 'run a mesh check and repair holes, flipped faces, or self-intersections',
+      terms: 'watertight, mesh repair, STL, slicer',
+      next: 'Ask: "Can the slicer tell what is solid and what is empty?"'
+    },
+    {
+      aliases: ['support', 'supports', 'orientation', 'overhang', 'overhangs'],
+      title: 'Supports and orientation',
+      definition: 'Supports and orientation decide how the model sits during printing and whether overhanging features can be built cleanly.',
+      why: 'orientation affects strength, surface quality, support material, removal effort, and print success',
+      check: 'rotate the model in the slicer and compare support need, strength direction, and surface finish',
+      terms: 'supports, orientation, overhangs, layer direction, strength',
+      next: 'Choose whether support, strength, or surface finish matters most for this part.'
+    },
+    {
+      aliases: ['wall thickness', 'thin wall', 'thin walls', 'minimum wall'],
+      title: 'Wall thickness',
+      definition: 'Wall thickness is the thickness of the printed model walls or thin features.',
+      why: 'walls that are too thin may fail to print, break easily, or not match the intended function',
+      check: 'find the thinnest feature and compare it with the workshop minimum',
+      terms: 'wall thickness, strength, scale, material',
+      next: 'Check the thinnest part before submitting.'
+    },
+    {
+      aliases: ['infill', 'fill density'],
+      title: 'Infill',
+      definition: 'Infill is the internal structure printed inside the outer walls of a 3D print.',
+      why: 'it changes strength, weight, material use, print time, and purpose fit',
+      check: 'decide whether the part needs light support, balanced strength, or heavy-duty performance',
+      terms: 'infill, walls, strength, material use',
+      next: 'Match infill to the job the part needs to do.'
+    },
+    {
+      aliases: ['design intention', 'design intent', 'intention box', 'success criteria'],
+      title: 'Design intention',
+      definition: 'Design intention explains what the object should do, who it is for, and why the chosen process and material make sense.',
+      why: 'reviewers need purpose and success criteria, not only an attached file',
+      check: 'include purpose, material or process reason, and one success criterion',
+      terms: 'purpose, material choice, success criteria, review evidence',
+      next: 'Write one sentence that tells the reviewer what success should look like.'
+    },
+    {
+      aliases: ['pre-submit', 'pre submit', 'pre-submit check', 'pre submit check'],
+      title: 'Pre-Submit Check',
+      definition: 'Pre-Submit Check is the step where you catch likely fabrication problems before upload.',
+      why: 'one clear fix before submission can save queue time, material, and a return/revision loop',
+      check: 'choose the machine pathway and inspect the file detail most likely to cause a return',
+      terms: 'Learn, Check, Submit, issue code, file evidence',
+      next: 'Run the matching Pre-Submit Check and ask about the first issue you do not understand.'
+    }
+  ];
+  for (var i = 0; i < entries.length; i++) {
+    if (sidekickQuestionIncludes_(q, entries[i].aliases)) {
+      var e = entries[i];
+      return e.title + ': ' + e.definition + '\n\nWhy it matters: ' + e.why + '.\nKey terms: ' + e.terms + '.\nCheck this now: ' + e.check + '.\nNext action: ' + e.next + ' This is learning and preparation guidance; a technician still makes the final fabrication review.';
+    }
+  }
+  return '';
+}
+
 function knownSidekickAnswer_(question, input) {
   var q = normalizeSidekickQuestion_(question);
+  var restrictedText = serverRestrictedAuthorityAnswer_(q);
+  if (restrictedText) return restrictedText;
 
   if (sidekickQuestionIncludes_(q, ['what should i check before laser cutting', 'check before laser cutting', 'before laser cutting', 'laser cutting checklist'])) {
     return 'Before laser cutting, check that cut paths are real vectors, open paths are closed, duplicate lines are removed, text is converted to outlines, line colours match the workshop rule, and material thickness/kerf are considered.\n\nWhy it matters: the laser follows vector instructions literally, so unclear paths or colour rules can cut the wrong thing or waste material.\n\nNext action: inspect one cut path in the vector editor, then run Pre-Submit Check. This is preparation evidence; the technician still makes the final fabrication review.';
@@ -613,6 +963,11 @@ function knownSidekickAnswer_(question, input) {
   }
   if (sidekickQuestionIncludes_(q, ['use issue trends without grading', 'issue trends without grading', 'how do i use issue trends', 'which misconception is most urgent', 'what should i reteach'])) {
     return 'Use issue trends as formative teaching evidence, not marks. Repeated issue codes point to shared misconceptions such as vector/raster confusion, line colour logic, scale proof, material fit, or STL/manifold readiness.\n\nWhy it matters: the goal is to decide what to reteach, not to rank students.\n\nNext action: choose the most repeated issue cluster, run one short reteach, then ask students to name the next file check they will do manually.';
+  }
+
+  var starterIntent = serverStarterIntent_(q);
+  if (starterIntent) {
+    return serverQuestionStarterAnswer_(q, starterIntent, input || {});
   }
 
   var intent = serverVagueIntent_(q);
@@ -726,6 +1081,10 @@ function knownSidekickAnswer_(question, input) {
       'Open Revision Clinic, retry the quick check, then save one next-time reflection.'
     );
   }
+  var conceptAnswer = serverFabricationConceptAnswer_(q);
+  if (conceptAnswer) {
+    return conceptAnswer;
+  }
   if (sidekickQuestionIncludes_(q, ['how does readyloop fit airea stream 1', 'readyloop fit airea stream 1', 'stream 1', 'airea stream 1'])) {
     return learningPathwayAnswer_(
       'How ReadyLoop fits AIREA Stream 1',
@@ -804,11 +1163,11 @@ function knownSidekickAnswer_(question, input) {
   if (sidekickQuestionIncludes_(q, ['what happens after i submit', 'after i submit', 'what happens after submission', 'what happens next after submit'])) {
     return 'After you submit, the request enters the workshop review queue with your file reference, material, design intention, and any pre-submit signals. Check the status in Submissions: submitted, needs fix, queued, approved, or completed. If it is returned, read the issue code as a learning step rather than a failure. Teachers and technicians make the real review and production decisions; AI only helps you understand the next step.';
   }
-  if (sidekickQuestionIncludes_(q, ['how do i know if technician returned it', 'how do i know it was returned', 'technician returned my submission', 'what happens after technician sends it back', 'after technician sends it back', 'how do i resubmit after fixing', 'how do i resubmit', 'resubmit after fixing', 'what should i do if my file is returned', 'what should i do after my work is returned', 'what does revision number mean', 'revision number', 'how do i complete a revision in the pilot', 'complete a revision in the pilot', 'why should i reflect before resubmitting', 'reflect before resubmitting', 'what changed from my original submission', 'original submission changed'])) {
+  if (sidekickQuestionIncludes_(q, ['how do i know if technician returned it', 'how do i know it was returned', 'technician returned my submission', 'what happens after technician sends it back', 'after technician sends it back', 'how do i resubmit after fixing', 'how do i resubmit', 'resubmit after fixing', 'how do i revise my design', 'revise my design', 'how do i explain what i changed', 'explain what i changed', 'why did my file get returned', 'why was my file returned', 'why did it get returned', 'what should i do if my file is returned', 'what should i do after my work is returned', 'what does revision number mean', 'revision number', 'how do i complete a revision in the pilot', 'complete a revision in the pilot', 'why should i reflect before resubmitting', 'reflect before resubmitting', 'what changed from my original submission', 'original submission changed'])) {
     return 'You will know a submission was returned when its status changes to needs fix and you can see issue codes or technician notes. Fix the original cause, save a clearer version, then resubmit or create a revision version; the revision number links the corrected upload back to the original submission so staff can see what changed. Next action: open Revision Clinic, learn the first issue code, update the file, and write one reflection sentence about what you checked before resubmitting.';
   }
-  if (sidekickQuestionIncludes_(q, ['what should i write in my reflection', 'what should i write in reflection', 'write my reflection', 'reflection after feedback', 'student reflection'])) {
-    return 'Write a short reflection that names the issue, the DT concept, and the next check you will use. A strong format is: "The issue was ___. It matters because ___. Before I upload next time, I will check ___." Next action: connect the reflection to one file change, not just a general statement like "I fixed it."';
+  if (sidekickQuestionIncludes_(q, ['what should i write in my reflection', 'what should i write in reflection', 'write my reflection', 'reflection after feedback', 'student reflection', 'how do i reflect after returned work', 'reflect after returned work'])) {
+    return 'Write a short reflection that names the issue, the DT concept, the learning, and the next check you will use. A strong format is: "The issue was ___. It matters because ___. I learned ___. Before I upload next time, I will check ___." Next action: connect the reflection to one file change, not just a general statement like "I fixed it."';
   }
   if (sidekickQuestionIncludes_(q, ['what does approved mean', 'what does queued mean', 'what does in production mean', 'approved mean', 'queued mean', 'in production mean', 'why does a technician still review it', 'why does a technician still review my file', 'why does the technician still decide'])) {
     return 'Approved means a human reviewer has judged the submission ready to move forward. Queued means it is waiting for machine time. In production means the technician has started or assigned the fabrication stage. None of these states are set by AI; technicians and teachers keep final workflow and safety decisions. Next action: check Submissions for your current status and any note attached to it.';
@@ -1100,6 +1459,12 @@ function AI_explainRule(input, actor) {
 function AI_askSidekick(input, actor) {
   var promptId = 'ask_sidekick';
   var model    = 'claude-sonnet-4-6';
+  var restrictedText = serverRestrictedAuthorityAnswer_(input && input.question);
+  if (restrictedText) {
+    auditAiCall_(actor, promptId, PROMPT_VERSIONS[promptId], null,
+                 String(input && input.question || '').length, restrictedText.length, input.locale || 'en', true);
+    return { text: restrictedText, model: null, refused: true, refusalReason: 'restricted_authority_request' };
+  }
   var knownText = knownSidekickAnswer_(input && input.question, input || {});
 
   if (knownText) {

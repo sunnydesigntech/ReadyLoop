@@ -4,7 +4,7 @@
 function submissionAssetSrc_(key) {
   const assets = window.STUDENT_IMAGE_ASSETS || {};
   const aliases = {
-    coachRobotWave: "coachBadgeReadyLoop",
+    coachRobotWave: "coachRobotWaveIcon",
     coachRobotThink: "coachContextVisual",
     conceptCadToCam: "lessonCadCamFoundations",
     conceptVectorVsRaster: "lessonVectorRaster",
@@ -427,11 +427,13 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel, revis
           </div>
           <div style={{ minHeight: 206, position: "relative", background: "linear-gradient(135deg, rgba(234,240,255,1), rgba(255,241,232,0.98))", overflow: "hidden" }}>
             {heroAssetSrc ? (
-              <img
-                className="rl-image--hero-contain"
+              <ZoomableImage
                 src={heroAssetSrc}
                 alt={isPrinter ? "3D printing workspace preview" : "Laser cutting workspace preview"}
-                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: 8, boxSizing: "border-box", display: "block" }}
+                caption={`${isPrinter ? "3D printing workspace preview" : "Laser cutting workspace preview"}. The guided upload instructions remain visible as HTML text beside the image.`}
+                className="rl-zoomable-image--absolute rl-zoomable-image--fill"
+                imageClassName="rl-image--hero-contain"
+                imageStyle={{ width: "100%", height: "100%", objectFit: "contain", padding: 8, boxSizing: "border-box", display: "block" }}
               />
             ) : null}
             <div style={{ position: "absolute", inset: 20, borderRadius: 22, background: "rgba(255,255,255,0.32)", border: "1px solid rgba(130,96,250,0.16)", backdropFilter: "blur(2px)" }} />

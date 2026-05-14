@@ -9,7 +9,7 @@ const AdminOverview = ({ jobs, onOpenAsk }) => {
     <div style={{ maxWidth: 1200, margin: "0 auto", padding: compact ? "24px 20px 72px" : "32px 32px 80px" }}>
       <div style={{ marginBottom: 20 }}>
         <div className="small-caps" style={{ marginBottom: 6 }}>Admin</div>
-        <h1 style={{ margin: 0, fontSize: compact ? 26 : 30, fontFamily: "var(--font-serif)", fontWeight: 500, letterSpacing: -0.6 }}>
+        <h1 style={{ margin: 0, fontSize: compact ? 26 : 30, fontFamily: "var(--font-sans)", fontWeight: 750, letterSpacing: 0, lineHeight: 1.04 }}>
           System operations
         </h1>
       </div>
@@ -648,7 +648,7 @@ const AdminPreflightPanel = ({ preflight, onOpenAsk }) => {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, flexWrap: "wrap", marginBottom: 14 }}>
         <div>
           <div className="small-caps" style={{ marginBottom: 6 }}>School internal readiness</div>
-          <h2 style={{ margin: 0, fontSize: 22, letterSpacing: -0.4 }}>Controlled staff-pilot preflight</h2>
+          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 750, letterSpacing: 0, lineHeight: 1.12 }}>Controlled staff-pilot preflight</h2>
           <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--ink-600)", lineHeight: 1.55, maxWidth: 760 }}>
             This read-only check separates PUBLIC_DEMO safety from SCHOOL_INTERNAL readiness. Public users cannot toggle production mode here.
           </p>
@@ -1126,7 +1126,7 @@ const AdminAISafeguards = ({ onOpenAsk }) => {
     <div style={{ display: "grid", gap: 16 }}>
       <Card padding={18}>
         <div className="small-caps" style={{ marginBottom: 10 }}>AI safeguards</div>
-        <h2 style={{ margin: "0 0 8px", fontSize: 24, letterSpacing: -0.4 }}>Bounded AI, human-led workflow</h2>
+        <h2 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 750, letterSpacing: 0, lineHeight: 1.1 }}>Bounded AI, human-led workflow</h2>
         <p style={{ margin: "0 0 14px", fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6 }}>
           ReadyLoop is a GenAI-supported learning layer, not an automated assessor or workshop controller.
           The AI explains, coaches, suggests, and prompts reflection. Humans keep decisions that affect safety,
@@ -1176,7 +1176,7 @@ const AdminStatCard = ({ label, value, accent, sub }) => (
     <div style={{ fontSize: 11, fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--ink-500)", marginBottom: 6 }}>
       {label}
     </div>
-    <div style={{ fontSize: 40, fontFamily: "var(--font-serif)", fontWeight: 500, letterSpacing: -1, color: accent, lineHeight: 1 }}>
+    <div style={{ fontSize: 40, fontFamily: "var(--font-sans)", fontWeight: 750, letterSpacing: 0, color: accent, lineHeight: 1 }}>
       {value}
     </div>
     <div style={{ fontSize: 12.5, color: "var(--ink-500)", marginTop: 8 }}>{sub}</div>
@@ -1220,7 +1220,7 @@ const AdminMiniKpi = ({ label, value }) => (
     <div style={{ fontSize: 10.5, color: "var(--ink-500)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>
       {label}
     </div>
-    <div style={{ fontSize: 20, fontFamily: "var(--font-serif)", color: "var(--ink-800)", lineHeight: 1 }}>{value}</div>
+    <div style={{ fontSize: 20, fontFamily: "var(--font-sans)", fontWeight: 750, color: "var(--ink-800)", lineHeight: 1 }}>{value}</div>
   </div>
 );
 

@@ -692,7 +692,7 @@ const STUDENT_PAGE_SCENE_ASSETS = {
   journey: { assetKey: "heroJourneyProgress", alt: "DT learning journey with milestones and fabrication evidence", objectPosition: "center center" },
   studio: { assetKey: "heroStudyStudio", alt: "Study studio showing CAD, laser, 3D print, and technical drawing references", objectPosition: "center center" },
   presubmit: { assetKey: "heroPreSubmitCheck", alt: "Pre-submit checking scene with analysis cards and fabrication tools", objectPosition: "center center" },
-  submissions: { assetKey: "submissionsStatusTimeline", alt: "Submission tracker timeline with laser, 3D print, and workflow evidence", objectPosition: "center center" },
+  submissions: { assetKey: "heroSubmissionsTracker", alt: "Submission tracker timeline with laser, 3D print, and workflow evidence", objectPosition: "center center" },
   revision: { assetKey: "heroRevisionClinic", alt: "Revision clinic showing a highlighted fabrication issue", objectPosition: "center center" },
   concepts: { assetKey: "heroConceptsBrowser", alt: "DT concepts browser with CAD, drawings, laser, and print references", objectPosition: "center center" },
   progress: { assetKey: "heroProgressLearningMap", alt: "DT progress learning map with checks and growth signal", objectPosition: "center center" },
@@ -703,9 +703,9 @@ const STUDENT_PAGE_SCENE_ASSETS = {
 function studentAssetSrc_(key) {
   if (typeof window === "undefined") return "";
   const aliases = {
-    coachRobotWave: "coachBadgeReadyLoop",
+    coachRobotWave: "coachRobotWaveIcon",
     coachRobotThink: "coachContextVisual",
-    coachRobotPointing: "coachBadgeReadyLoop",
+    coachRobotPointing: "coachRobotWaveIcon",
     conceptCadToCam: "lessonCadCamFoundations",
     conceptVectorVsRaster: "lessonVectorRaster",
     conceptOpenVsClosedPath: "issueOpenPathPreview",
@@ -728,14 +728,14 @@ function studentAssetSrc_(key) {
     conceptJointsAssembly: "lessonCadCamFoundations",
     thumbProgressEvidence: "heroProgressLearningMap",
     thumbHelpQuickAnswer: "coachContextVisual",
-    heroJourneyProgress: "stepByStepDesignAndCraftingWorkflow",
+    heroJourneyProgress: "journeyPageTitleVisual",
     heroStudyStudio: "creativeWorkspaceWith3dDesignTools",
     heroPreSubmitCheck: "modernMakerWorkspaceWithLaserCuttingSetup",
-    heroSubmissionsTracker: "submissionsStatusTimeline",
+    heroSubmissionsTracker: "submissionsPageTitleVisual",
     heroRevisionClinic: "minimalistDesignStudioWorkspaceWithLaserCutt",
-    heroConceptsBrowser: "modernMakerWorkspaceWithGeometricFocus",
+    heroConceptsBrowser: "conceptsPageTitleVisual",
     heroProgressGrowth: "heroProgressLearningMap",
-    heroReflectStudio: "cozyCraftingWorkspaceWithTechAndDecor",
+    heroReflectStudio: "reflectPageTitleVisual",
     heroHelpSupport: "pastelWorkspaceWithCreativeDesignAccents",
   };
   const assets = window.STUDENT_IMAGE_ASSETS || {};
@@ -2056,17 +2056,17 @@ const HomePage = ({ name, learningProfile, activeJobs, needsFixJobs, recentActiv
   return (
     <div className="dt-studio-page-grid dt-studio-home-grid">
       <div className="dt-studio-page-main">
-        <Card padding={0} className="dt-studio-home-hero-card" style={{ overflow: "hidden", marginBottom: 18, borderRadius: 28, boxShadow: "var(--shadow-pop)" }}>
-          <div className="dt-studio-hero-grid">
-            <div style={{ padding: "clamp(18px, 1.4vw, 22px) clamp(18px, 1.6vw, 24px) 16px", display: "grid", alignContent: "space-between" }}>
+        <Card padding={0} className="dt-studio-home-hero-card dt-page-hero-card">
+          <div className="dt-page-hero-grid">
+            <div className="dt-page-hero-copy">
               <div>
-                <div className="small-caps" style={{ color: "var(--accent-ink)", marginBottom: 10 }}>DT learning studio</div>
-                <h1 style={{ fontSize: "clamp(28px, 2.25vw, 34px)", margin: "0 0 8px", letterSpacing: -1.35, lineHeight: 0.98, maxWidth: 410 }}>
+                <div className="small-caps dt-page-hero-kicker">DT learning studio</div>
+                <h1 className="dt-page-hero-title" style={{ maxWidth: 520 }}>
                   Hey {name}! <span aria-hidden="true">👋</span><br />
                   Build DT judgement before<br />
                   machine time starts.
                 </h1>
-                <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.52, maxWidth: 390 }}>
+                <div className="dt-page-hero-body">
                   Learn one idea, run one calm check, then move into fabrication with clearer CAD, CAM, and workshop thinking.
                 </div>
               </div>
@@ -2075,7 +2075,7 @@ const HomePage = ({ name, learningProfile, activeJobs, needsFixJobs, recentActiv
                 <MetricChip tone="warn" label={revisionCount ? `${revisionCount} revision loop${revisionCount === 1 ? "" : "s"} open` : "No urgent fixes"} />
                 <MetricChip tone="soft" label={`${confidence}% confidence`} />
               </div>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
+              <div className="dt-page-hero-actions">
                 <Button size="sm" variant="accent" onClick={() => onNavigate("studio")} icon="book">
                   Continue learning
                 </Button>
@@ -2087,7 +2087,7 @@ const HomePage = ({ name, learningProfile, activeJobs, needsFixJobs, recentActiv
                 </Button>
               </div>
             </div>
-            <HeroFabricationScene compact {...STUDENT_PAGE_SCENE_ASSETS.home} />
+            <HeroFabricationScene {...STUDENT_PAGE_SCENE_ASSETS.home} />
           </div>
         </Card>
 
@@ -3841,12 +3841,12 @@ const HelpSupportPage = ({ faqOpenId, setFaqOpenId, onOpenAsk, onNavigate, onOpe
 );
 
 const PageHero = ({ title, body, scene, compact }) => (
-  <Card padding={0} style={{ overflow: "hidden", marginBottom: 18, borderRadius: 24, boxShadow: "var(--shadow-pop)" }}>
-    <div className="dt-studio-hero-grid" style={{ minHeight: compact ? 156 : 198 }}>
-      <div style={{ padding: compact ? "20px 22px" : "24px 26px 20px" }}>
-        <div className="small-caps" style={{ marginBottom: 10, color: "var(--accent-ink)" }}>Learning studio</div>
-        <h1 style={{ fontSize: compact ? 31 : 38, margin: "0 0 8px", letterSpacing: -1.25, lineHeight: 1.02 }}>{title}</h1>
-        <div style={{ fontSize: 14, color: "var(--ink-600)", lineHeight: 1.54, maxWidth: 500 }}>{body}</div>
+  <Card padding={0} className="dt-page-hero-card">
+    <div className="dt-page-hero-grid">
+      <div className="dt-page-hero-copy">
+        <div className="small-caps dt-page-hero-kicker">Learning studio</div>
+        <h1 className="dt-page-hero-title">{title}</h1>
+        <div className="dt-page-hero-body">{body}</div>
       </div>
       {scene || <HeroFabricationScene compact={compact} />}
     </div>
@@ -3948,7 +3948,7 @@ const ActionTile = ({ action }) => {
         ) : null}
       </div>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 16.2, fontWeight: 700, marginBottom: 4, letterSpacing: -0.15, lineHeight: 1.2, overflowWrap: "anywhere" }}>{action.title}</div>
+        <div style={{ fontSize: 16.2, fontWeight: 700, marginBottom: 4, letterSpacing: 0, lineHeight: 1.2, overflowWrap: "anywhere" }}>{action.title}</div>
         <div style={{ fontSize: 11.9, color: "var(--ink-600)", lineHeight: 1.45, overflowWrap: "anywhere" }}>{action.body}</div>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11.8, color: "var(--accent-ink)", fontWeight: 600 }}>
@@ -4313,7 +4313,7 @@ const ReadyLoopCoachDemoModal = ({ state, onClose, onSelectScenario, onAnswer, o
         <div style={{ padding: "18px 20px 12px", borderBottom: "1px solid rgba(130,96,250,0.14)", display: "flex", justifyContent: "space-between", gap: 12, alignItems: "start" }}>
           <div>
             <div className="small-caps" style={{ color: "var(--accent-ink)", marginBottom: 6 }}>ReadyLoop Coach demo</div>
-            <div id="readyloop-demo-title" style={{ fontSize: 30, fontWeight: 700, letterSpacing: -0.9, lineHeight: 1.03, marginBottom: 8 }}>Turn one mistake into a calmer next step.</div>
+            <div id="readyloop-demo-title" style={{ fontSize: 30, fontWeight: 750, letterSpacing: 0, lineHeight: 1.04, marginBottom: 8 }}>Turn one mistake into a calmer next step.</div>
             <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.58, maxWidth: 620 }}>
               Pick a realistic DT misconception, answer once, see the coach explain the hidden logic, then retry before you move back into the workflow.
             </div>
@@ -5431,9 +5431,10 @@ const StudioProcessStrip = () => (
 const HeroFabricationScene = ({ compact, assetKey = "heroLaserCutting", alt = "DT fabrication workspace hero", objectPosition = "center center" }) => {
   const src = studentAssetSrc_(assetKey);
   const isStudentHomeHero = assetKey === "heroHomeLearningStudio";
+  const heroMinHeight = "clamp(210px, 20vw, 315px)";
 
   return (
-    <div className="rl-image-frame rl-image--hero-contain" style={{ minHeight: compact ? 142 : "clamp(194px, 18vw, 232px)", height: "100%", background: isStudentHomeHero ? "#fff" : "linear-gradient(135deg, rgba(234,240,255,1), rgba(255,241,232,0.98))", position: "relative", overflow: "hidden" }}>
+    <div className="rl-image-frame rl-image--hero-contain" style={{ minHeight: heroMinHeight, height: "100%", background: isStudentHomeHero ? "#fff" : "linear-gradient(135deg, rgba(234,240,255,1), rgba(255,241,232,0.98))", position: "relative", overflow: "hidden" }}>
       {src ? (
         <ZoomableImage
           src={src}
@@ -5447,7 +5448,7 @@ const HeroFabricationScene = ({ compact, assetKey = "heroLaserCutting", alt = "D
             objectFit: "contain",
             objectPosition,
             display: "block",
-            padding: isStudentHomeHero ? 0 : compact ? 8 : 12,
+            padding: isStudentHomeHero ? 0 : 10,
             boxSizing: "border-box",
           }}
         />
@@ -5482,8 +5483,8 @@ const RobotMini = ({ compact, mood = "wave" }) => {
           src={src}
           alt={mood === "think" ? "Thinking studio coach robot" : mood === "pointing" ? "Pointing studio coach robot" : "Waving studio coach robot"}
           style={{
-            width: compact ? 112 : 136,
-            height: compact ? 112 : 136,
+            width: compact ? 124 : 136,
+            height: compact ? 124 : 136,
             objectFit: "contain",
             display: "block",
             filter: "drop-shadow(0 12px 24px rgba(20,24,30,0.12))",

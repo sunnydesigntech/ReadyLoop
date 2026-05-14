@@ -2,6 +2,79 @@
 
 All notable ReadyLoop source releases are documented here.
 
+## v0.2.0 - 2026-05-14
+
+Public-demo refresh for ReadyLoop Apps Script `@190`.
+
+### Public Demo Deployment
+
+- Updates the public demo baseline to Apps Script `@190`.
+- Keeps `PUBLIC_DEMO` as the public default and sample/session-only boundary.
+- Keeps `SCHOOL_INTERNAL` disabled and config-ready only.
+- Keeps UAT and live student use blocked until school-owned evidence and policy gates pass.
+
+### AI Coach v2
+
+- Adds a local deterministic DT concept layer before generic fallback behavior.
+- Fixes basic questions such as "what is DT", "what does DT mean", and "what is design technology" so they answer directly with a Design Technology explanation.
+- Adds deterministic support for design cycle, prototype, evaluation, materials, vector/raster, open paths, STL/3MF, reflection, revision, and returned-work questions.
+- Preserves unsafe-request refusal for approval, grading, hidden file inspection, production-safety, and technician-replacement prompts.
+- Adds automated Coach v2 eval coverage and a human review packet.
+- Does not add live LLM/OpenAI/API calls, embeddings, training, or fine-tuning.
+
+### Ask Coach Session UX
+
+- Keeps Ask Coach as a continuous role-scoped session instead of opening a new chat for each prompt.
+- Avoids auto-sending page-default prompts when the top-bar coach is opened.
+- Keeps page, role, selected issue, submission, and safe learning context bounded.
+
+### Visual And Accessibility Refinement
+
+- Adds the reusable `ZoomableImage` lightbox for meaningful instructional images.
+- Adds keyboard, close-button, backdrop, Escape, caption/alt-text, and focus-return coverage.
+- Removes active Canva UI references and adds static guard coverage.
+- Refreshes page-title visuals for My Journey, Submissions, DT Concepts, and Reflect & Improve so artwork fits without cropping important content.
+- Updates the Studio Coach robot image so the full icon is visible.
+- Aligns page title typography, image columns, cards, and button tone across the student-facing surfaces.
+
+### File Analysis And Workflow Safety
+
+- Keeps file analysis bounded to checklist guidance, metadata/reference checks, safe SVG text/sample heuristics, and partial ASCII STL metadata warnings.
+- Keeps Drive content fetch disabled in `PUBLIC_DEMO`.
+- Keeps technician review required for fabrication decisions.
+- Keeps real Gmail, real Drive upload, and production Sheet writes disabled in the public demo.
+
+### Staff Pilot Evidence Package
+
+- Adds Stage 1 staff-pilot readiness, blocker-closure handoff, go/no-go, UAT evidence, and file-analysis comparison materials.
+- Adds sanitized pilot templates for `Jobs`, `Users`, `Audit`, Script Properties, and `RL-PILOT-*` seed rows.
+- Keeps Stage 1 staff pilot start as `NO-GO` until school IT/admin returns real school-owned setup evidence.
+- Does not populate fake UAT evidence or technician decision evidence.
+
+### Product Documentation
+
+- Updates the full PRD and full system report with current deployment, safety, verification, AI Coach, visual, pilot, and release status.
+- Documents release/version changes and the clean release-candidate workflow.
+- Keeps publishable docs free of real Apps Script project IDs, private Sheet IDs, Drive IDs, Gmail recipients, credentials, tokens, OAuth files, and `.clasp.json`.
+
+### Verification
+
+- Source tests: `480 passed, 0 failed`.
+- Clean release-candidate tests: `480 passed, 0 failed`.
+- Clean release-candidate safety scan: `PASS`.
+- Clean release-candidate verifier: `PASS`.
+- Generated Apps Script fragments synced with `npm run sync`.
+
+### Not Included
+
+- No `SCHOOL_INTERNAL` activation.
+- No live LLM/API integration.
+- No model training or fine-tuning.
+- No real Gmail sending.
+- No real Drive upload or private Drive fetch in public demo.
+- No production Sheet writes from public demo.
+- No live student rollout.
+
 ## v0.1.0 - 2026-05-06
 
 Initial clean GitHub source release for the ReadyLoop public-demo and school-pilot preparation codebase.

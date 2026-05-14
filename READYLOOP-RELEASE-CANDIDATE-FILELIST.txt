@@ -158,6 +158,8 @@ assets/images/readyloop-dashboard/analysis-levels-visual.jpg
 assets/images/readyloop-dashboard/coach-badge-ready-loop.jpg
 assets/images/readyloop-dashboard/coach-badge-ready-loop.svg
 assets/images/readyloop-dashboard/coach-context-visual.jpg
+assets/images/readyloop-dashboard/coach-robot-wave-icon.jpg
+assets/images/readyloop-dashboard/concepts-page-title-visual.jpg
 assets/images/readyloop-dashboard/drive-reference-only-visual.jpg
 assets/images/readyloop-dashboard/drive-reference-only-visual.svg
 assets/images/readyloop-dashboard/empty-state-ask-coach-context.jpg
@@ -196,6 +198,7 @@ assets/images/readyloop-dashboard/issue-scale-unclear-preview.jpg
 assets/images/readyloop-dashboard/issue-scale-unclear-preview.svg
 assets/images/readyloop-dashboard/issue-text-not-outlined-preview.jpg
 assets/images/readyloop-dashboard/issue-text-not-outlined-preview.svg
+assets/images/readyloop-dashboard/journey-page-title-visual.jpg
 assets/images/readyloop-dashboard/lesson-3d-print-basics.jpg
 assets/images/readyloop-dashboard/lesson-3d-print-basics.svg
 assets/images/readyloop-dashboard/lesson-cad-cam-foundations.jpg
@@ -214,6 +217,7 @@ assets/images/readyloop-dashboard/public-demo-safety-visual.jpg
 assets/images/readyloop-dashboard/public-demo-safety-visual.svg
 assets/images/readyloop-dashboard/receipt-demo-safe-visual.jpg
 assets/images/readyloop-dashboard/receipt-demo-safe-visual.svg
+assets/images/readyloop-dashboard/reflect-page-title-visual.jpg
 assets/images/readyloop-dashboard/release-candidate-visual.jpg
 assets/images/readyloop-dashboard/release-candidate-visual.svg
 assets/images/readyloop-dashboard/sample-stl-analysis-visual.jpg
@@ -221,6 +225,7 @@ assets/images/readyloop-dashboard/sample-stl-analysis-visual.svg
 assets/images/readyloop-dashboard/sample-svg-analysis-visual.jpg
 assets/images/readyloop-dashboard/sample-svg-analysis-visual.svg
 assets/images/readyloop-dashboard/school-internal-config-visual.jpg
+assets/images/readyloop-dashboard/submissions-page-title-visual.jpg
 assets/images/readyloop-dashboard/submissions-status-timeline.jpg
 assets/images/readyloop-dashboard/submissions-status-timeline.svg
 assets/images/readyloop-dashboard/teacher-issue-trends-visual.jpg
@@ -296,6 +301,9 @@ assets/student/thumb-laser-build-sample.svg
 assets/student/thumb-next-move-laser.svg
 assets/student/thumb-progress-evidence.svg
 assets/student/thumb-reflection-studio.svg
+docs/release-candidate/AI-COACH-V2-AUTOMATED-EVAL-REPORT.md
+docs/release-candidate/AI-COACH-V2-HUMAN-REVIEW-PACKET.md
+docs/release-candidate/AI-COACH-V2-QA-MATRIX.md
 docs/release-candidate/FILE-ANALYSIS-VS-TECHNICIAN-DECISIONS.md
 docs/release-candidate/PILOT-GO-NOGO-CHECKLIST.md
 docs/release-candidate/PILOT-STAGE-1-BLOCKER-CLOSURE-HANDOFF.md
@@ -333,6 +341,7 @@ package.json
 prompts/ask-sidekick.md
 prompts/explain-rule.md
 prompts/paraphrase-issues.md
+scripts/evaluate-readyloop-ai-coach-v2.mjs
 scripts/generate-readyloop-display-fit-assets.mjs
 scripts/generate-readyloop-svg-assets.mjs
 scripts/live-ops-lib.mjs
@@ -364,6 +373,7 @@ tests/phase28-layout.test.mjs
 tests/phase30-responsive-layout.test.mjs
 tests/phase31-competition-readiness.test.mjs
 tests/preflight.test.mjs
+tests/readyloop-ai-coach-v2-eval.test.mjs
 tests/readyloop-ai-question-bank.test.mjs
 tests/readyloop-end-to-end-product-qa.test.mjs
 tests/readyloop-file-analysis.test.mjs
@@ -377,6 +387,7 @@ tests/readyloop-school-internal-preflight.test.mjs
 tests/readyloop-school-owned-pilot-package.test.mjs
 tests/readyloop-staff-pilot-readiness.test.mjs
 tests/readyloop-submission-integration.test.mjs
+tests/readyloop-ui-consistency.test.mjs
 tests/readyloop-whole-system-refinement.test.mjs
 tests/responsive-role-layout.test.mjs
 tests/role-readiness.test.mjs

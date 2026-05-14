@@ -1,263 +1,273 @@
 # ReadyLoop Full System Report
 
-Updated: 2026-05-04 HKT  
-Current public deployment: Apps Script `@188`  
-Public demo URL: `https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec`  
-Latest source verification: `456 passed, 0 failed`  
-Release candidate: `/tmp/readyloop-release-candidate`  
-Candidate verification: scanner `PASS`, verifier `PASS`, tests `456 passed, 0 failed`
+Updated: 2026-05-14 HKT
+Current public deployment: Apps Script `@190`
+Public demo URL: `https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec`
+Latest source verification: `480 passed, 0 failed`
+Clean release candidate: `/tmp/readyloop-release-candidate`
+Candidate verification: scanner `PASS`, verifier `PASS`, tests `480 passed, 0 failed`
 
 ## 1. Executive Summary
 
-ReadyLoop has evolved from a DT fabrication dashboard into a full learning-and-review system for IB Design Technology fabrication submissions. The public demo is currently safe and functional, with the Student dashboard now serving as the homepage. The system supports Student, Technician, Teacher, Admin, and Overview roles, plus bounded Ask Coach guidance and bounded file-analysis utilities.
+ReadyLoop is now a coherent public-demo system for Design Technology fabrication learning and workflow review. It includes student learning pages, guided pre-submit checks, bounded file-analysis support, submission/status flows, revision/reflection support, technician review, teacher monitoring, admin readiness, and a deterministic AI Coach v2 layer.
 
-The public demo is ready for demonstration and review. A clean release candidate exists for human review. A school-owned internal pilot is config-ready but blocked until school-controlled Apps Script, Sheet, Drive/Gmail policy, Users, Audit, and UAT resources exist. Live student rollout remains blocked by privacy, retention, email, access-control, and staff sign-off policy.
+The public demo has been updated to Apps Script `@190` and remains safe. It is public-demo software only: sample/session records, no real Gmail sending, no real Drive upload, no private Drive fetch, no production Sheet writes, and no real student data.
 
-## 2. Current Confirmed State
+The school-owned internal pilot path is prepared but still blocked by external evidence. `SCHOOL_INTERNAL` is config-ready but disabled by default. Stage 1 staff pilot start remains `NO-GO` until school IT/admin provides a completed setup evidence form. UAT may not begin. Live students remain blocked.
+
+The highest-leverage current product improvement has been the local deterministic AI Coach v2 concept layer and visual readability cleanup. These came before any training, replay, or promotion because they fixed observable failures safely without introducing live AI, credentials, private data, or new production risk.
+
+## 2. Confirmed Current State
 
 | Item | Status |
 |---|---:|
-| Public URL | Unchanged |
-| Apps Script deployment | `@188` |
-| HTTP check | `200` |
-| Source tests | `456 passed, 0 failed` |
-| Release candidate tests | `456 passed, 0 failed` |
-| Release candidate scanner | `PASS` |
-| Release candidate verifier | `PASS` |
-| `PUBLIC_DEMO` | Safe, sample/session-only |
-| `SCHOOL_INTERNAL` | Disabled by default |
-| GitHub | Not staged, not committed, not pushed |
-| Dirty local `main` | Still ahead/behind origin; must not be published directly |
+| Public deployment | Apps Script `@190` |
+| Public URL | `https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec` |
+| Public access | Apps Script manifest uses `ANYONE_ANONYMOUS` web app access |
+| HTTP/browser-style check | `200` observed after `@190` deployment |
+| Source tests | `480 passed, 0 failed` |
+| Clean candidate tests | `480 passed, 0 failed` |
+| Clean candidate scanner | `PASS` |
+| Clean candidate verifier | `PASS` |
+| `PUBLIC_DEMO` | Ready, sample/session-only |
+| `SCHOOL_INTERNAL` | Disabled/config-ready only |
+| Stage 1 staff pilot | `NO-GO` |
+| UAT | `NO-GO` |
+| Live students | `NO-GO` |
+| Deployment status | Public demo updated to `@190`; no school production behavior enabled |
+| Git status | Not staged, not committed, not pushed by this reporting task |
 
-## 3. What Has Been Built
+Root working tree note: the local repo has many existing modified/untracked files and known root release-check blockers. The safe publication path is the clean `/tmp/readyloop-release-candidate` workflow, not dirty local `main`.
 
-### Student Product
+## 3. Version And Release History
+
+Recent active deployments:
+
+| Version | Purpose |
+|---|---|
+| `@188` | Public demo baseline with Student dashboard as public homepage. |
+| `@189` | Test deployment for continuous Ask Coach chat behavior. |
+| `@190` | Current public demo: visual image-fit fix for page-title artwork and synced Apps Script fragments. |
+
+Current public deployment ID:
+
+- `AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g`
+
+Dev/test deployment note:
+
+- `/dev` URLs are editor/test deployment behavior, not the public `/exec` URL.
+- Dev deployment IDs are intentionally not recorded in this publishable report.
+
+## 4. What Has Been Built
+
+### 4.1 Student Product
 
 Built:
 
-- Student dashboard as public homepage.
-- Home hero and learning pathway.
-- Study Studio with concept cards, lesson-open tracking, quiz attempts, and crash guard.
+- Student dashboard/home as core entry point.
+- My Journey learning path.
+- DT Concepts browser.
+- Study Studio with lessons, concept cards, pathways, mistakes, quiz/check behavior, and crash guards.
 - Pre-Submit Check with issue-to-concept learning.
-- Guided Submit with safe demo receipts.
-- Submissions list with status, analysis summary, and public-demo storage boundary.
-- Revision Clinic with issue explanation, fix path, reflection prompt, and resubmission framing.
-- My Progress and Reflect surfaces as formative evidence.
-- Help and Ask Coach integration.
-- Student next-action banner.
-- Student Home cleanup so it no longer leads with `Close the returned issue in J-2043`.
+- Guided Submit with safe demo receipt and clear storage boundary.
+- Submissions/status page.
+- Revision Clinic for returned work.
+- Reflect & Improve / My Progress surfaces.
+- Persistent next-action framing.
+- Continuous Ask Coach chat session within the UI.
+- Page-title artwork and support images that are now full-fit/readable.
 
 Working:
 
-- Student can land directly on the dashboard, continue learning, check before uploading, submit a demo-safe request, view receipt/status, understand returned issues, and ask context-aware questions.
+- Students can learn, check, submit demo-safe records, view status, understand returned issues, revise, reflect, and ask DT/fabrication questions.
 
 Remaining:
 
-- Durable school-backed student submission/reflection persistence requires configured school-owned Sheet schema.
+- Durable school-backed records require a school-owned Sheet and approved `SCHOOL_INTERNAL` setup.
 
-### File Analysis
+### 4.2 AI Coach v2
 
 Built:
 
-- Canonical file-analysis result model.
-- Metadata/reference checks for missing reference, unsupported extension, machine-extension mismatch, Drive URL parsing, missing material, missing thickness, missing dimensions, missing design intention, and reference-only warnings.
-- Safe SVG content analysis from pasted/sample text.
-- ASCII STL metadata/facet-count analysis.
-- Student and technician explanations.
-- Teacher/admin capability visibility.
-- Ask Coach file-analysis context.
+- Local deterministic answer layer for basic DT and fabrication concepts.
+- Direct answers for prompts such as "what is DT", "what does DT mean", and "what is design technology".
+- Routes for design cycle, prototypes, evaluation, materials, vector/raster, open paths, STL/3MF, reflection, revision, and returned work.
+- Unsafe refusal routes for approval, grading, hidden file inspection, production safety, and technician replacement requests.
+- Role-aware and page-aware prompt chips.
+- Context labels for visible context.
+- Client and Apps Script server guard alignment.
+- Automated eval report and human review packet.
 
 Working:
 
-- ReadyLoop now clearly distinguishes checklist guidance, metadata/reference check, and content analysis.
+- "What is DT" now returns a direct Design Technology explanation rather than a generic fabrication fallback.
+- Basic DT study questions get student-friendly answers.
+- Unsafe authority requests remain refused.
+
+Not added:
+
+- no live OpenAI/LLM/API calls;
+- no embeddings;
+- no training;
+- no fine-tuning;
+- no private student-data retrieval.
+
+Future:
+
+- reviewed corpus bridge;
+- RAG composer;
+- structured answer contract;
+- optional LLM after school/policy approval;
+- fine-tuning only after reviewed examples, red-team cases, evals, and human approval.
+
+### 4.3 File Analysis
+
+Built:
+
+- Canonical file-analysis model.
+- Metadata/reference checks:
+  - missing file reference;
+  - unsupported extension;
+  - machine-extension mismatch;
+  - Drive URL ID parsing without public-demo content fetch;
+  - missing material;
+  - missing thickness;
+  - missing dimensions;
+  - weak/missing design intention.
+- Safe SVG text/sample content analysis:
+  - raster image warnings;
+  - text tag warnings;
+  - possible open paths;
+  - duplicate path hints;
+  - stroke/style rule hints;
+  - missing scale hints.
+- Partial ASCII STL metadata/facet-count support.
+- Student explanations, technician summaries, manual-check prompts, and AI boundary text.
+- File-analysis capability audit and evidence log template.
+
+Working:
+
+- ReadyLoop separates checklist guidance, metadata/reference checks, and content analysis.
 - Public demo does not fetch private Drive contents.
-- SVG content analysis works only when safe SVG text/sample content is supplied.
-- STL analysis is explicitly limited and honest.
+- Content analysis is bounded and transparent.
 
 Remaining:
 
-- Binary STL, DXF, PDF geometry parsing, true manifold checking, dimension verification, support/orientation verification, and Drive content retrieval require future approved parser/service work.
+- binary STL parsing;
+- DXF/PDF parsing;
+- true geometry/manifold checks;
+- slicer-style support/orientation/wall-thickness checks;
+- school-approved Drive content retrieval.
 
-### Technician Product
+### 4.4 Technician Product
 
 Built:
 
-- Queue and selected detail view.
+- Queue and selected submission detail.
 - File evidence/reference panel.
 - Analysis summary panel.
 - Issue-code selection.
-- Student-friendly note drafting and copy action.
-- Human-controlled actions with validation.
-- Send-back requires issue code and note.
+- Human-written or human-reviewed note drafting.
+- Copy actions.
+- Send-back requires issue code plus note.
 - Reject requires reason.
-- Valid/invalid transitions and disabled reasons.
-- Status history/audit context and revision chain.
-- Ask Coach support for review wording and manual checks.
+- Guarded state transitions.
+- Status history and revision context.
+- Ask Coach support for explanation and wording.
 
 Working:
 
-- Technician workflow is operational as a review aid.
-- No AI action is automatic.
-- Invalid state transitions are guarded.
+- Technician workflow is operational as a human-controlled review aid.
+- AI does not make decisions.
 
 Remaining:
 
-- Durable audit and real school role enforcement require configured `SCHOOL_INTERNAL` resources.
+- durable audit and real role enforcement require `SCHOOL_INTERNAL` resources.
 
-### Teacher Product
+### 4.5 Teacher Product
 
 Built:
 
 - Class pulse.
-- Issue trends.
-- Source legend distinguishing checklist/self-declared, metadata/reference, SVG analysis, and technician-confirmed signals.
-- Returned submission counts.
-- Revision pending/completed counts.
-- Reflection pending/saved counts.
-- Suggested reteach concept.
+- Issue trend summaries.
+- Source legend:
+  - checklist/self-declared;
+  - metadata/reference;
+  - SVG content;
+  - ASCII STL partial;
+  - technician-confirmed.
+- Returned/revision/reflection counters.
+- Suggested reteach concepts.
 - Manual nudge/reteach draft support.
 - Ask Coach teacher prompts.
 
 Working:
 
-- Teacher can see repeated misconceptions and decide what to reteach.
-- Signals are formative, not grades.
+- Teachers can interpret repeated misconceptions and decide what to reteach.
+- Signals are explicitly formative, not grades.
 
 Remaining:
 
-- Real roster/class scoping requires school-owned Users and Jobs data.
+- real roster/class scoping requires school-owned Users and Jobs data.
 
-### Admin Product
+### 4.6 Admin / School IT Product
 
 Built:
 
 - Mode badge.
-- Public-demo boundary panel.
+- Public-demo safety boundary panel.
 - Preflight status.
 - Pilot diagnostics.
-- Dry-run setup/seed/clear/rehearsal.
-- Staff-pilot handoff package.
-- Copy preflight, rehearsal, handoff, UAT/setup checklist.
+- Dry-run setup, seed, clear, rehearsal helpers.
+- Staff-pilot runbook.
+- Stage 1 readiness report.
+- Stage 1 blocker-closure handoff.
+- Pilot go/no-go checklist.
+- UAT evidence log template.
+- File-analysis vs technician decision log template.
+- Sanitized setup templates for Jobs, Users, Audit, Script Properties, and `RL-PILOT-*` rows.
 - Script Properties guidance.
 - Sheet/Drive/Gmail/Users/Audit readiness summaries.
-- File-analysis capability matrix.
-- Release/GitHub boundary.
 
 Working:
 
-- Admin can understand what is safe, what is blocked, and the next safe action.
-- Public users cannot toggle production mode.
+- Admin can see safe mode, blockers, and next actions.
+- Public users cannot toggle production mode from the public UI.
 
 Remaining:
 
-- School-owned deployment must be created outside the public deployment.
+- school IT/admin must provision the actual school-owned environment and return evidence.
 
-### Ask Coach
+### 4.7 Visual And UX System
 
 Built:
 
-- Role-aware and page-aware Ask Coach.
-- Context labels.
-- Prompt chips by page and role.
-- Issue/concept/file-analysis/page/submission fallback hierarchy.
-- Broad question bank and answer rubric.
-- Client and Apps Script server-side deterministic guards.
+- Consistent typography direction using one display family.
+- Shared page-title grid and title/image alignment.
+- Full-fit page title artwork for My Journey, Submissions, DT Concepts, and Reflect & Improve.
+- Robot coach icon adjusted to show the full body in the Studio Coach card.
+- Reusable `ZoomableImage` lightbox.
+- Meaningful images can be clicked/tapped to enlarge.
+- Mouse/tap, Enter, Space, Escape, close button, backdrop close, and focus return behavior were verified.
+- No active Canva UI references found.
+- Static tests guard against Canva references and image/modal regression.
+- Generated Apps Script fragments synced.
 
 Working:
 
-- Vague prompts such as "Why is this issue important?", "What does this mean?", "How do I fix it?", and "Can I submit now?" now produce useful bounded answers.
-- AI does not claim approval, rejection, grading, scheduling, fabrication, or hidden file inspection.
+- Public demo visual language is more consistent.
+- Page title images are full-fit rather than cropped.
+- Small cards avoid relying on tiny embedded text.
 
 Remaining:
 
-- Answers are based only on safe visible context. Deeper file interpretation requires actual supplied content or approved parser integration.
+- human asset/style/licensing review is still recommended before broad GitHub/public asset release.
 
-### Visual System
+## 5. Architecture
 
-Built:
+### 5.1 Frontend Source
 
-- Deterministic local SVG asset system.
-- User-generated image mapping under stable asset keys.
-- Text-free variants for small cards.
-- Full-fit hero image rules.
-- Student Home image fit corrections.
-- Study Studio image readability improvements.
-- Role dashboard image containment.
-- Accessibility and alt-text coverage.
-
-Working:
-
-- Student Home hero displays the important fabrication scene.
-- Small-card images no longer rely on unreadable embedded text as the source of instruction.
-- Stable keys remain preserved.
-
-Remaining:
-
-- Future image batches should provide purpose-specific text-free hero, card, issue, and coach variants.
-
-## 4. What Is Working Now
-
-Ready now in `PUBLIC_DEMO`:
-
-- Student dashboard homepage.
-- Study Studio.
-- Pre-Submit Check.
-- Guided Submit / demo receipt.
-- Submissions list.
-- Revision Clinic.
-- Reflect and My Progress.
-- Technician queue/detail/review actions.
-- Teacher monitoring.
-- Admin preflight/diagnostics/handoff.
-- Ask Coach role/page/context support.
-- Metadata/reference file checks.
-- Safe SVG sample/pasted content analysis.
-- Bounded ASCII STL analysis.
-- Visual assets and responsive protections.
-- Release candidate scanner/verifier/test workflow.
-
-Config-ready but not active in public demo:
-
-- School-owned Sheet-backed storage.
-- Durable audit.
-- School-owned Users/role provisioning.
-- Managed Drive evidence folder.
-- Gmail notification send mode.
-- Staff-pilot seed/clear of `RL-PILOT-*` rows.
-
-Intentionally not automated:
-
-- AI grading.
-- AI approval/rejection.
-- AI scheduling.
-- AI fabrication.
-- AI hidden file inspection.
-- Public production toggle.
-- Public real email or Drive upload.
-
-## 5. Deployment And Release History Highlights
-
-Key milestones:
-
-- Preflight and readiness diagnostics added.
-- Staff-pilot setup, seed, clear, diagnostics, and dry-run helpers added.
-- Staff-pilot rehearsal runner added.
-- Handoff/export package added.
-- Clean release inventory, scanner, verifier, candidate, PR checklist, and README draft added.
-- Student workflow hardening added.
-- File-analysis architecture added.
-- Ask Coach contextual fallback fixed after live failure.
-- Broad AI question bank and answer rubric added.
-- Whole-system refinement completed.
-- Study Studio crash fixed and guarded.
-- User-generated images integrated and image-fit corrected.
-- Public demo homepage changed to Student dashboard in `@188`.
-
-## 6. Current Architecture
-
-### Frontend
-
-Main source:
+Primary source files:
 
 - `lib/App.jsx`
 - `lib/StudentStudio.jsx`
@@ -265,25 +275,23 @@ Main source:
 - `lib/RoleViews.jsx`
 - `lib/Admin.jsx`
 - `lib/ai.jsx`
-- `lib/fileAnalysis.jsx`
-- `lib/data.jsx`
 - `lib/api.jsx`
+- `lib/data.jsx`
+- `lib/fileAnalysis.jsx`
+- `lib/primitives.jsx`
 - `lib/tokens.css`
 
-Generated Apps Script fragments:
+Key UI primitives:
 
-- `appsscript/app_jsx.html`
-- `appsscript/studentstudio_jsx.html`
-- `appsscript/submissionform_jsx.html`
-- `appsscript/roleviews_jsx.html`
-- `appsscript/ai_jsx.html`
-- `appsscript/fileanalysis_jsx.html`
-- `appsscript/tokens_css.html`
-- `appsscript/student_assets_jsx.html`
+- `ZoomableImage`
+- buttons/cards/fields/tabs;
+- role shells;
+- image asset registry;
+- Ask Coach panel/session behavior.
 
-### Backend / Apps Script
+### 5.2 Apps Script Backend
 
-Main source:
+Main Apps Script files:
 
 - `appsscript/Code.gs`
 - `appsscript/Config.gs`
@@ -295,20 +303,46 @@ Main source:
 - `appsscript/AI.gs`
 - `appsscript/FileAnalysis.gs`
 
-### Tooling
+Generated frontend fragments:
+
+- `appsscript/app_jsx.html`
+- `appsscript/studentstudio_jsx.html`
+- `appsscript/submissionform_jsx.html`
+- `appsscript/roleviews_jsx.html`
+- `appsscript/admin_jsx.html`
+- `appsscript/ai_jsx.html`
+- `appsscript/fileanalysis_jsx.html`
+- `appsscript/primitives_jsx.html`
+- `appsscript/tokens_css.html`
+- `appsscript/student_assets_jsx.html`
+
+### 5.3 Tooling
+
+Available npm scripts:
 
 - `npm test`
 - `npm run sync`
+- `npm run coach:eval`
+- `npm run coach:eval:write`
+- `npm run push`
+- `npm run live:setup`
+- `npm run live:preflight`
+- `npm run live:preflight:save`
+
+Release tools:
+
+- `scripts/sync-to-appsscript.mjs`
+- `scripts/evaluate-readyloop-ai-coach-v2.mjs`
 - `scripts/readyloop-release-safety-scan.mjs`
 - `scripts/readyloop-verify-release-candidate.mjs`
 - `scripts/generate-readyloop-svg-assets.mjs`
 - `scripts/generate-readyloop-display-fit-assets.mjs`
 
-## 7. Safety And Privacy Controls
+## 6. Safety And Privacy Controls
 
-Public demo controls:
+### Public Demo Controls
 
-- Demo/session data only.
+- `PUBLIC_DEMO` is sample/session-only.
 - No production Sheet write.
 - No private Drive fetch.
 - No real Drive upload.
@@ -316,124 +350,204 @@ Public demo controls:
 - No full private emails in public UI.
 - No real student records.
 - No production mode toggle.
+- Public demo status and receipts state boundaries clearly.
 
-School-internal controls:
+### School-Internal Controls
 
 - Disabled by default.
 - Requires explicit Script Properties.
-- Requires Sheet headers.
-- Requires Users roles.
-- Requires Audit headers.
-- Requires Drive/Gmail policy.
-- Requires staff UAT.
+- Requires school-owned Apps Script project.
+- Requires school-owned Sheet with `Jobs`, `Users`, and `Audit`.
+- Requires required headers.
+- Requires sample users for first staff pilot.
+- Requires Drive/reference policy.
+- Requires Gmail disabled for first UAT.
+- Requires preflight and dry-run evidence.
+- Requires staff UAT before live students.
 
-AI controls:
+### AI Controls
 
-- Deterministic known-answer guard.
-- Prompt spec with human boundaries.
-- Tests for unsafe claims.
-- Refusal/redirect for grading, approval, rejection, personal data, or action-taking requests.
+- Local deterministic known-answer guard.
+- Structured prompt/routing strategy.
+- Context-aware fallback.
+- Unsafe authority refusals.
+- No live LLM/API calls.
+- No hidden file inspection claims.
+- No grading/approval/rejection/scheduling/fabrication.
+- Tests cover refusal and public-demo safety boundaries.
+
+## 7. Release-Candidate Documentation Package
+
+Existing release-candidate docs include:
+
+- `docs/release-candidate/STAFF-PILOT-RUNBOOK.md`
+- `docs/release-candidate/UAT-EVIDENCE-LOG.md`
+- `docs/release-candidate/FILE-ANALYSIS-VS-TECHNICIAN-DECISIONS.md`
+- `docs/release-candidate/PILOT-GO-NOGO-CHECKLIST.md`
+- `docs/release-candidate/PILOT-STAGE-1-READINESS-REPORT.md`
+- `docs/release-candidate/PILOT-STAGE-1-BLOCKER-CLOSURE-HANDOFF.md`
+- `docs/release-candidate/VISUAL-ASSET-QA-REPORT.md`
+- `docs/release-candidate/AI-COACH-V2-QA-MATRIX.md`
+- `docs/release-candidate/AI-COACH-V2-HUMAN-REVIEW-PACKET.md`
+- `docs/release-candidate/AI-COACH-V2-AUTOMATED-EVAL-REPORT.md`
+- sanitized pilot templates under `docs/release-candidate/pilot-templates/`.
+
+Important evidence rule:
+
+- Templates are setup aids, not proof.
+- UAT and file-analysis comparison logs must not be filled with fake evidence.
+- Stage 1 remains `NO-GO` until real school-owned setup evidence is returned.
 
 ## 8. Verification Summary
 
-Latest:
+Latest confirmed checks:
 
-- Source tests: `456 passed, 0 failed`.
-- Candidate tests: `456 passed, 0 failed`.
-- Candidate scanner: `PASS`.
-- Candidate verifier: `PASS`.
-- Candidate sync: `PASS`.
-- Public deployment: `@188`.
-- Public URL: unchanged.
-- HTTP: `200`.
+- `npm run sync`: PASS.
+- `npm test`: PASS, `480 passed, 0 failed`.
+- `node scripts/readyloop-release-safety-scan.mjs docs/release-candidate`: PASS.
+- Clean `/tmp/readyloop-release-candidate` safety scan: PASS.
+- Clean `/tmp/readyloop-release-candidate` verifier: PASS.
+- Clean `/tmp/readyloop-release-candidate` tests: PASS, `480 passed, 0 failed`.
+
+Root working tree checks:
+
+- Root scanner/verifier can fail on known dirty-main blockers, including real local `.clasp.json`, legacy README wording, missing root release filelist, and non-publishable local folders.
+- These are not fixed by publishing dirty local `main`.
+- The safe release path is the clean release-candidate workflow.
 
 Regression coverage includes:
 
-- Public demo safety.
-- School-internal gating.
-- Role and auth boundaries.
-- Sheet schema.
-- Gmail/Drive policy.
-- File analysis.
-- Ask Coach question bank.
-- Student Study Studio crash guard.
-- Image asset mapping and display-fit rules.
-- Technician transitions and required notes.
-- Teacher formative wording.
-- Admin preflight and diagnostics.
-- Release scanner/verifier.
+- public demo safety;
+- school-internal gating;
+- role/auth boundaries;
+- Sheet schema;
+- Gmail/Drive policy;
+- file analysis;
+- AI Coach v2 evals and safety refusals;
+- Study Studio crash guards;
+- image asset mapping and display-fit rules;
+- `ZoomableImage` behavior;
+- no active Canva references;
+- technician transitions and required notes;
+- teacher formative wording;
+- admin preflight and diagnostics;
+- release scanner/verifier behavior.
 
 ## 9. Known Limitations
 
 - Public demo is not production.
-- `SCHOOL_INTERNAL` is not enabled and should not be enabled on the public deployment.
-- Live student rollout is not approved.
+- `SCHOOL_INTERNAL` is not enabled and must not be enabled on the public deployment.
+- Stage 1 staff pilot is `NO-GO` until school-owned evidence exists.
+- UAT may not begin.
+- Live students remain blocked.
 - Drive file contents are not fetched in public demo.
 - File analysis is bounded and partial.
-- SVG analysis is heuristic for open paths and similar patterns.
+- SVG analysis is heuristic.
 - STL analysis does not prove manifold geometry, dimensions, supports, orientation, or wall thickness.
 - Durable persistence depends on school-owned Sheet setup.
 - Real email depends on policy approval and explicit enablement.
-- GitHub release must not use the dirty local `main`.
-- Asset licensing still needs human review before public repository publication.
+- Asset licensing/style should be reviewed by the owner before broader publication.
+- Dirty local `main` should not be pushed.
 
-## 10. Future Plan
+## 10. Repo Maintenance And Tidying Guidance
 
-### Immediate Next Work
+Highest-priority repo maintenance:
 
-- Continue live usability QA on the Student homepage, Study Studio, Pre-Submit, Submit, Technician, Teacher, Admin, and Ask Coach.
-- Keep fixing concrete UX bugs only after regression tests.
-- Keep release candidate refreshed after meaningful changes.
+1. Keep `PUBLIC_DEMO` and `SCHOOL_INTERNAL` boundaries explicit in docs and code.
+2. Do not commit `.clasp.json`, OAuth files, credentials, tokens, real Sheet IDs, real Drive IDs, or real Gmail recipients.
+3. Use the clean release candidate for GitHub publication, not dirty local `main`.
+4. Keep generated Apps Script fragments synced after source changes.
+5. Keep tests passing before deployment or release prep.
+6. Keep release docs current with the real deployment version and test baseline.
+7. Do not duplicate planning docs unless they close a concrete evidence or handoff gap.
+8. Continue using deterministic/local AI answers until reviewed corpus and approval gates justify RAG/LLM work.
 
-### School-Owned Pilot Preparation
+Recommended release workflow:
 
-- Create school-owned Apps Script project.
-- Copy release-candidate files.
-- Create approved Sheet with Jobs, Audit, Users tabs.
-- Add required headers.
-- Configure Script Properties.
-- Keep Gmail disabled.
-- Add sample users.
-- Run preflight.
-- Run dry-run rehearsal.
-- Seed only `RL-PILOT-*` rows if safe.
-- Run staff UAT.
-- Verify audit.
-- Dry-run clear.
-- Clear only listed `RL-PILOT-*` rows.
+1. Make source/doc changes.
+2. Run `npm run sync`.
+3. Run `npm test`.
+4. Run docs safety scan where relevant.
+5. Refresh `/tmp/readyloop-release-candidate`.
+6. Run candidate scanner/verifier/tests.
+7. Human review.
+8. Deploy only with explicit instruction.
+9. Publish GitHub only from a clean branch/candidate.
 
-### Real Workflow Hardening
+## 11. Current Blockers
 
-- Compare file-analysis results to technician-confirmed decisions.
-- Improve revision/resubmission persistence in school Sheet mode.
-- Add clearer audit drill-down for school-owned pilots.
-- Add teacher export/reporting only if privacy-reviewed.
-- Add admin health monitoring for school-owned deployment.
+### External School Pilot Blockers
 
-### Advanced File Analysis
+School IT/admin must provide:
 
-- Evaluate safe binary STL parser.
-- Evaluate DXF/PDF parser.
-- Evaluate external geometry/slicer service.
-- Add Drive content retrieval only after school permission and data policy approval.
-- Keep technician final review required.
+- school-owned Apps Script project name;
+- school-owned Sheet name;
+- `Jobs`, `Users`, and `Audit` tab confirmations;
+- header verification;
+- Script Properties checklist with secrets redacted;
+- `READYLOOP_MODE=SCHOOL_INTERNAL` in school-owned project only;
+- `READYLOOP_EMAIL_ENABLED=false`;
+- Drive/reference policy;
+- sample admin, teacher, technician, and student users;
+- preflight verdict;
+- dry-run rehearsal verdict;
+- planned `RL-PILOT-*` IDs;
+- no-real-student-data confirmation;
+- evidence storage location;
+- setup owner;
+- date/time;
+- remaining blockers.
 
-### Release / GitHub
+Until then:
 
-- Use `/tmp/readyloop-release-candidate`.
-- Fresh clone or clean branch only.
-- Run scanner, verifier, tests, sync.
-- Exclude real `.clasp.json`, OAuth, Sheet IDs, Drive IDs, Gmail recipients, local paths, and real data.
-- Human review before PR.
+- Stage 1 Staff Pilot Start: `NO-GO`.
+- UAT may begin: `NO`.
+- Live students remain blocked: `YES`.
 
-## 11. Final Verdict
+### Product/Release Blockers
 
-`PUBLIC_DEMO`: READY  
-Clean release candidate: READY_FOR_HUMAN_REVIEW  
-School-owned deployment: CONFIG_READY  
-Staff pilot: BLOCKED_BY_CONFIG until school resources exist  
-Live student rollout: BLOCKED_BY_POLICY until UAT/privacy/retention/email/access review  
-GitHub publication: BLOCKED from dirty `main`; use clean candidate workflow
+- Human owner should review visual assets and AI Coach v2 behavior before broader release/promotion.
+- Dirty local repo must be cleaned or replaced by the clean release-candidate workflow for GitHub publication.
+- Advanced AI/file-analysis features require policy and data-review gates.
 
-ReadyLoop is a coherent public-demo product and a credible school-owned pilot candidate. It should now move through school-owned pilot setup and human review rather than being treated as live-production software.
+## 12. Next Safe Actions
 
+For public demo:
+
+- human review of the `@190` public demo;
+- fix only concrete bugs found by human review;
+- redeploy only with explicit instruction.
+
+For school pilot:
+
+- wait for school IT/admin Stage 1 evidence;
+- update only `docs/release-candidate/PILOT-STAGE-1-READINESS-REPORT.md` when real evidence is returned;
+- keep Stage 1 `NO-GO` unless every required item has evidence and no stop condition is triggered.
+
+For AI:
+
+- keep local deterministic Coach v2 as the active safe layer;
+- collect reviewed examples before RAG/LLM/training;
+- do not train or fine-tune without reviewed dataset, red-team set, evals, and policy sign-off.
+
+For GitHub/release:
+
+- create a clean branch or candidate package;
+- exclude private/local files;
+- run scanner/verifier/tests;
+- produce version notes;
+- get human approval before push/PR.
+
+## 13. Final Verdict
+
+`PUBLIC_DEMO`: READY and deployed at `@190`.
+Visual cleanup: deployed to public demo and test-verified.
+AI Coach v2 local concept layer: implemented and test-verified.
+Clean release candidate: PASS.
+`SCHOOL_INTERNAL`: config-ready only, disabled by default.
+Stage 1 staff pilot: `NO-GO` until school IT/admin evidence returns.
+UAT: `NO-GO`.
+Live students: `NO-GO`.
+GitHub publication: use clean release-candidate workflow, not dirty local `main`.
+
+ReadyLoop is not waiting on more speculative feature expansion. The next meaningful gates are human review for public/demo release decisions and external school-owned setup evidence for staff pilot decisions.

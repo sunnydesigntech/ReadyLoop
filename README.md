@@ -82,12 +82,6 @@ npm run sync
 - Stronger managed Drive evidence workflow.
 - External or deeper file-analysis services only if explicit, bounded, logged, and staff-approved.
 
-## Version
-
-Current source release: `v0.1.0`.
-
-See `CHANGELOG.md` for version changes.
-
 ## Licence
 
-MIT License. See `LICENSE`.
+Licence to be confirmed before public repository release.
