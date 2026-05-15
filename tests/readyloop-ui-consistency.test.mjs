@@ -58,6 +58,27 @@ test("UI consistency: Guided Submit hero uses the same zoomable image pattern", 
   assert.match(submissionSrc, /imageClassName="rl-image--hero-contain"/);
 });
 
+test("UI consistency: Guided Submit step 3 stays readable and uses purpose-specific preview art", () => {
+  assert.match(tokensSrc, /\.dt-studio-submit-quiz-grid\s*\{[^}]*grid-template-columns:\s*minmax\(260px,\s*0\.82fr\)\s*minmax\(420px,\s*1\.38fr\);/s);
+  assert.match(tokensSrc, /\.dt-guided-submit-learning-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(220px,\s*1fr\)\);/s);
+  assert.match(submissionSrc, /className="dt-guided-submit-quiz-card"/);
+  assert.match(submissionSrc, /className="dt-guided-submit-learning-grid"/);
+  assert.match(submissionSrc, /submitCamPrepVisual/);
+  assert.match(submissionSrc, /submitUploadCheckLaser/);
+  assert.match(submissionSrc, /submitUploadCheckPrint/);
+  assert.match(submissionSrc, /height: mediaFit === "contain" \? 168 : 128/);
+});
+
+test("UI consistency: submission status detail uses real fitted preview art, not a striped placeholder", () => {
+  assert.match(roleViewsSrc, /statusJobPreviewPrint/);
+  assert.match(roleViewsSrc, /statusJobPreviewLaser/);
+  assert.match(roleViewsSrc, /className="dt-status-preview-grid"/);
+  assert.match(roleViewsSrc, /className="rl-image-frame rl-image--status-preview"/);
+  assert.match(roleViewsSrc, /imageClassName="rl-image--card-close"/);
+  assert.match(roleViewsSrc, /objectFit: "contain"/);
+  assert.doesNotMatch(roleViewsSrc, /<PlaceholderImage label=\{`\$\{job\.title\.toLowerCase\(\)\} preview`\} height=\{260\}/);
+});
+
 test("UI consistency: student page heroes share one title and image grid system", () => {
   assert.match(tokensSrc, /\.dt-page-hero-card\s*\{/);
   assert.match(tokensSrc, /\.dt-page-hero-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*minmax\(300px,\s*0\.88fr\);/s);

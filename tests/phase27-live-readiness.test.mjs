@@ -27,6 +27,13 @@ test("phase 27: Ask Coach supports escape close and focus restoration", () => {
   assert.match(roleSrc, /ariaLabel="Send Ask Coach question"/);
 });
 
+test("phase 27: Ask Coach stacks above guided coach demo overlays", () => {
+  assert.match(roleSrc, /const ASK_COACH_BACKDROP_Z_INDEX = 1300;/);
+  assert.match(roleSrc, /const ASK_COACH_PANEL_Z_INDEX = 1301;/);
+  assert.match(roleSrc, /zIndex: ASK_COACH_BACKDROP_Z_INDEX/);
+  assert.match(roleSrc, /zIndex: ASK_COACH_PANEL_Z_INDEX/);
+});
+
 test("phase 27: role switching closes Ask Coach and clears stale seed prompt", () => {
   assert.match(appSrc, /setAskOpen\(false\)/);
   assert.match(appSrc, /setAskSeedQuestion\(""\)/);
@@ -40,6 +47,17 @@ test("phase 27: Ask Coach keeps a continuous role-scoped session thread", () => 
   assert.match(roleSrc, /conversationHistory/);
   assert.match(roleSrc, /Start new Ask Coach chat/);
   assert.doesNotMatch(roleSrc, /setThread\(\[\{ from: "ai", text: introMessage \}\]\);\s*send\(seedQuestion\)/);
+});
+
+test("phase 27: Ask Coach opens and updates at the latest message", () => {
+  assert.match(roleSrc, /const messageScrollRef = React\.useRef\(null\)/);
+  assert.match(roleSrc, /const messageBottomRef = React\.useRef\(null\)/);
+  assert.match(roleSrc, /const scrollThreadToBottom = React\.useCallback/);
+  assert.match(roleSrc, /messageBottomRef\.current\?\.scrollIntoView/);
+  assert.match(roleSrc, /scrollIntoView\(\{ block: "end", behavior \}\)/);
+  assert.match(roleSrc, /scrollThreadToBottom\("auto"\)/);
+  assert.match(roleSrc, /ref=\{messageScrollRef\}/);
+  assert.match(roleSrc, /ref=\{messageBottomRef\}/);
 });
 
 test("phase 27: top-bar Ask Coach opens without auto-sending a page default prompt", () => {

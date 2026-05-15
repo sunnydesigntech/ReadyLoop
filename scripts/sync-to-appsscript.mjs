@@ -61,6 +61,19 @@ function addImageAssetsFromDir(studentAssets, dir, pattern = /\.(png|jpg|jpeg|we
   return count;
 }
 
+function addLocalImageAssetPaths(studentAssets, dir, publicPrefix, pattern = /\.(png|jpg|jpeg|webp|svg)$/i) {
+  if (!existsSync(dir)) return 0;
+  let count = 0;
+  for (const f of readdirSync(dir).filter((x) => pattern.test(x)).sort()) {
+    const assetKey = basename(f, extname(f))
+      .replace(/[^a-zA-Z0-9]+(.)/g, (_, chr) => chr.toUpperCase())
+      .replace(/^[A-Z]/, (chr) => chr.toLowerCase());
+    studentAssets[assetKey] = `${publicPrefix}/${f}`;
+    count += 1;
+  }
+  return count;
+}
+
 // Embed student-facing visual assets as data URLs for Apps Script delivery.
 // SVGs remain the stable fallback. Optimized dashboard image overrides are
 // loaded afterwards so they can replace a key without removing the fallback.
@@ -68,11 +81,19 @@ if (existsSync(studentAssetsDir) || existsSync(dashboardAssetsDir)) {
   const studentAssets = {};
   const fallbackCount = addImageAssetsFromDir(studentAssets, studentAssetsDir, /\.svg$/i);
   const dashboardCount = addImageAssetsFromDir(studentAssets, dashboardAssetsDir);
+  const localAssetPaths = {};
+  addLocalImageAssetPaths(localAssetPaths, studentAssetsDir, "assets/student", /\.svg$/i);
+  addLocalImageAssetPaths(localAssetPaths, dashboardAssetsDir, "assets/images/readyloop-dashboard");
   writeFileSync(
     join(outDir, "student_assets_jsx.html"),
     `<script data-source="assets/student/* + assets/images/readyloop-dashboard/*">\nwindow.STUDENT_IMAGE_ASSETS = ${JSON.stringify(studentAssets, null, 2)};\n</script>\n`,
   );
+  writeFileSync(
+    join(dashboardAssetsDir, "readyloop-local-student-assets.js"),
+    `window.STUDENT_IMAGE_ASSETS = Object.assign(window.STUDENT_IMAGE_ASSETS || {}, ${JSON.stringify(localAssetPaths, null, 2)});\n`,
+  );
   entries.push({ src: `assets/student/* + assets/images/readyloop-dashboard/* (${fallbackCount}+${dashboardCount})`, out: "student_assets_jsx.html", kind: "asset" });
+  entries.push({ src: "assets/student/* + assets/images/readyloop-dashboard/*", out: "assets/images/readyloop-dashboard/readyloop-local-student-assets.js", kind: "asset" });
 }
 
 console.log(`synced ${entries.length} files to appsscript/`);

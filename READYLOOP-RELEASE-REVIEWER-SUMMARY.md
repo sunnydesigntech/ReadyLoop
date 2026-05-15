@@ -44,7 +44,7 @@ Expected current result:
 
 - Release safety scan: `PASS`.
 - Candidate verifier: `PASS`.
-- Tests: `458 passed, 0 failed`.
+- Tests: `456 passed, 0 failed`.
 - Sync: completes and regenerates Apps Script fragments.
 
 ## School-Owned Apps Script Setup
@@ -95,17 +95,6 @@ Stop publication if any of these are true:
 - Real `.clasp.json`, `.clasprc`, token, secret, Sheet ID, Drive ID, Gmail recipient, or student record appears.
 - `SCHOOL_INTERNAL` is enabled by default or suggested for the public demo.
 - AI wording implies grading, approval, rejection, scheduling, fabrication, hidden file inspection, or staff replacement.
-
-## v0.1.0 Reviewer Notes - 2026-05-06
-
-- This is the first clean GitHub source release for ReadyLoop.
-- Version metadata is `0.1.0`.
-- `CHANGELOG.md` lists the version changes and blocked items.
-- The old mixed repository tree has been replaced by the clean release-candidate file set.
-- The release includes visual QA updates: `ZoomableImage`, synced generated fragments, no active Canva UI references, and `Visual QA Decision: READY_FOR_HUMAN_REVIEW`.
-- This release is not an Apps Script deployment.
-- This release does not start the school pilot.
-- `SCHOOL_INTERNAL`, UAT, and live students remain blocked until the separate school-owned evidence process passes.
 ## Whole-System Refinement Update - 2026-05-01
 
 - Current source deployment: Apps Script `@171`.

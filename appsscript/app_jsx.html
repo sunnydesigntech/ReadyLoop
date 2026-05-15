@@ -699,10 +699,47 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
 
   const stats = [
     { label: "Original build", value: "2 days", icon: "settings" },
-    { label: "Submissions supported", value: "500+", icon: "queue" },
-    { label: "Workspace tools", value: "3", icon: "grid" },
+    { label: "Early submissions", value: "500+", icon: "queue" },
+    { label: "Owner-reported requests", value: "1200+", icon: "history" },
     { label: "Role views", value: "5", icon: "users" },
     { label: "Learning loops", value: "186", icon: "history" },
+  ];
+  const projectMap = [
+    {
+      icon: "globe",
+      label: "Origin",
+      title: "A real DT request workflow",
+      body: "The first version used Google Forms, Apps Script, Sheets, Drive, and Gmail to collect fabrication requests, track jobs, and return technician feedback.",
+    },
+    {
+      icon: "warn",
+      label: "Learning gap",
+      title: "Students needed help before upload",
+      body: "The recurring problem was not only queue management. Students needed clearer DT concepts, file checks, and revision language before a technician saw the work.",
+    },
+    {
+      icon: "sparkles",
+      label: "ReadyLoop layer",
+      title: "Workshop feedback becomes pedagogy",
+      body: "ReadyLoop turns common workshop issues into Learn -> Check -> Submit -> Review -> Return -> Revise -> Reflect, with AI used at teachable moments.",
+    },
+  ];
+  const boundaryCards = [
+    {
+      icon: "check",
+      label: "Public demo today",
+      body: "Sample/session data only, deterministic AI Coach v2, zoomable visuals, and role views for student, teacher, technician, admin, and reviewer.",
+    },
+    {
+      icon: "x",
+      label: "Not enabled here",
+      body: "No live student data, no real Gmail sending, no private Drive fetch, no production Sheet writes, no live LLM calls, and no AI approval or grading.",
+    },
+    {
+      icon: "info",
+      label: "School use gate",
+      body: "SCHOOL_INTERNAL remains disabled until a school-owned Apps Script project, Sheet, policies, staff UAT evidence, and leadership sign-off exist.",
+    },
   ];
   const workflowSteps = [
     { num: "1", icon: "book", title: "Learn", body: "Students explore concepts and real workshop examples with issue codes." },
@@ -712,10 +749,17 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
     { num: "5", icon: "sparkles", title: "Reflect", body: "Students reflect on what they improved and why it matters." },
   ];
   const differentiators = [
-    { icon: "globe", label: "Real workflow", body: "Built from a Google Apps Script, Sheets, Drive, and Gmail dashboard that handled 500+ DT fabrication submissions." },
+    { icon: "globe", label: "Real workflow", body: "Grew from a Google Forms and Workspace request workflow: nearly 500 early submissions in repo evidence, with 1200+ wider requests reported by the owner." },
     { icon: "book", label: "IB DT pedagogy", body: "Every returned job names a concept: CAD/CAM, vector paths, tolerance, material thickness, supports, or reflection." },
     { icon: "users", label: "Equity", body: "The quiet student gets the same patient explanation as the confident one, before confidence or material is wasted." },
     { icon: "info", label: "Safeguards", body: "AI never grades, approves, rejects, fabricates, or replaces teachers and technicians. Humans lead all decisions." },
+  ];
+  const aireaEvidence = [
+    { icon: "target", label: "Problem relevance", body: "Targets repeated workshop errors that students actually meet in laser cutting and 3D printing workflows." },
+    { icon: "settings", label: "Feasible platform", body: "Topic 6 fit: AI is integrated into a Google Apps Script learning platform and workshop workflow, not bolted on as a standalone chatbot." },
+    { icon: "sparkles", label: "Responsible GenAI", body: "The local AI Coach explains DT concepts and next checks; it does not grade, approve, inspect hidden files, or replace staff." },
+    { icon: "history", label: "Learning outcome path", body: "Each loop connects a file issue to a DT concept, a safer next action, a revision, and a reflection habit." },
+    { icon: "shield", label: "Sustainable scale", body: "Real school use remains gated by school-owned setup evidence, staff UAT, privacy review, and sign-off." },
   ];
   const roles = [
     { icon: "user", label: "Student", body: "Learn at their pace, get feedback, revise, and track progress." },
@@ -738,7 +782,7 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
       <section className="dt-overview-hero" aria-labelledby="overview-hero-title">
         <div className="dt-overview-hero-copy">
           <div className="dt-overview-eyebrow">
-            AIREA 2026 · STREAM 1 · USE OF GENAI TOOLS · VICTORIA SHANGHAI ACADEMY
+            AIREA 2026 · STREAM 1 · TOPIC 6 · EFFECTIVE INTEGRATION OF GENAI TOOLS
           </div>
           <div className="dt-overview-project-title">ReadyLoop: AI-Supported IB Design Technology Learning Before Fabrication</div>
           <div className="dt-overview-loop-tagline">準備好，先好交 · Learn · Check · Submit · Revise · Reflect</div>
@@ -746,7 +790,7 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
             An AI-supported IB Design Technology self-study platform, using real workshop feedback as the teaching material.
           </h1>
           <p className="dt-overview-intro">
-            ReadyLoop / DT Learning Studio builds on a real school fabrication dashboard first built in two days with Google Apps Script, Sheets, Drive, and Gmail. After supporting more than 500 laser cutting and 3D printing submissions, it now adds a student learning layer with concept cards, issue codes, AI explanation, revision coaching, and reflection — turning workshop feedback into living IB Design Technology teaching material.
+            ReadyLoop / DT Learning Studio grew from a real Google Forms and Google Workspace DT fabrication request workflow first built in two days. Repo evidence records nearly 500 early laser cutting and 3D printing submissions; the owner reports the wider workflow has since handled 1200+ requests. ReadyLoop adds the missing learning layer before submission: concept cards, pre-submit checks, AI explanation, technician feedback, revision coaching, and reflection.
           </p>
         </div>
         <div className="dt-overview-hero-visual" aria-label="CAD, 3D modelling, and laser cutting studio visual">
@@ -772,6 +816,20 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
         {stats.map((stat) => <OverviewStat key={stat.label} {...stat} />)}
       </section>
 
+      <section className="dt-overview-card dt-overview-project-map-card" aria-label="ReadyLoop project map">
+        <div className="dt-overview-card-title">PROJECT MAP · FROM REQUEST DASHBOARD TO LEARNING PLATFORM</div>
+        <div className="dt-overview-project-map-grid">
+          {projectMap.map((item) => <OverviewProjectMapItem key={item.label} {...item} />)}
+        </div>
+      </section>
+
+      <section className="dt-overview-card dt-overview-airea-card" aria-label="AIREA judging evidence snapshot">
+        <div className="dt-overview-card-title">AIREA JUDGING EVIDENCE SNAPSHOT</div>
+        <div className="dt-overview-airea-grid">
+          {aireaEvidence.map((item) => <OverviewEvidence key={item.label} {...item} />)}
+        </div>
+      </section>
+
       <section className="dt-overview-main-grid">
         <div className="dt-overview-card dt-overview-workflow-card">
           <div className="dt-overview-card-title">HOW THE SYSTEM WORKS</div>
@@ -791,6 +849,13 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
                 {["Explain", "Coach", "Suggest", "Reflect"].map((tag) => <span key={tag}>{tag} <Icon name="check" size={12} /></span>)}
               </div>
             </div>
+          </div>
+        </div>
+
+        <div className="dt-overview-card dt-overview-boundary-card">
+          <div className="dt-overview-card-title">WHAT IS LIVE, WHAT IS PROTECTED</div>
+          <div className="dt-overview-boundary-grid">
+            {boundaryCards.map((item) => <OverviewBoundary key={item.label} {...item} />)}
           </div>
         </div>
 
@@ -842,6 +907,37 @@ const OverviewStep = ({ num, icon, title, body }) => (
     </div>
     <div className="dt-overview-step-title">{title}</div>
     <div className="dt-overview-step-body">{body}</div>
+  </div>
+);
+
+const OverviewEvidence = ({ icon, label, body }) => (
+  <div className="dt-overview-airea-item">
+    <div className="dt-overview-airea-icon"><Icon name={icon} size={18} /></div>
+    <div>
+      <div className="dt-overview-airea-label">{label}</div>
+      <p>{body}</p>
+    </div>
+  </div>
+);
+
+const OverviewProjectMapItem = ({ icon, label, title, body }) => (
+  <div className="dt-overview-project-map-item">
+    <div className="dt-overview-project-map-icon"><Icon name={icon} size={20} /></div>
+    <div>
+      <div className="dt-overview-project-map-label">{label}</div>
+      <div className="dt-overview-project-map-title">{title}</div>
+      <p>{body}</p>
+    </div>
+  </div>
+);
+
+const OverviewBoundary = ({ icon, label, body }) => (
+  <div className="dt-overview-boundary-item">
+    <span><Icon name={icon} size={15} /></span>
+    <div>
+      <strong>{label}</strong>
+      <p>{body}</p>
+    </div>
   </div>
 );
 

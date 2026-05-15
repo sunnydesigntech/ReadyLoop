@@ -42,9 +42,10 @@ test("phase31: Home action tiles use learning-cycle CTA vocabulary instead of ge
   assert.match(studioSrc, /\{action\.cta \|\| "View Details"\}/);
 });
 
-test("phase31: Overview presents real-use evidence as 500+ real submissions", () => {
-  assert.match(appSrc, /more than 500 laser cutting and 3D printing submissions/);
-  assert.match(appSrc, /Google Apps Script, Sheets, Drive, and Gmail/);
+test("phase31: Overview presents real-use evidence as repo-supported and owner-reported counts", () => {
+  assert.match(appSrc, /Repo evidence records nearly 500 early laser cutting and 3D printing submissions/);
+  assert.match(appSrc, /owner reports the wider workflow has since handled 1200\+ requests/);
+  assert.match(appSrc, /Google Forms and Google Workspace/);
   assert.doesNotMatch(appSrc, /400\+ real submissions/);
 });
 
@@ -69,11 +70,12 @@ test("phase31: Ask Coach explains why the product is not just a chatbot", async 
   assert.match(r.text, /bounded|human|workflow decisions/i);
 });
 
-test("phase31: Ask Coach answers real-use evidence with 500+ submissions", async () => {
+test("phase31: Ask Coach answers real-use evidence with safe count wording", async () => {
   const r = await ask("How many submissions did the original dashboard support?");
   assert.ok(!r.refused);
-  assert.match(r.text, /more than 500 laser cutting and 3D printing submissions/i);
-  assert.match(r.text, /Google Apps Script|Google Workspace|real workflow/i);
+  assert.match(r.text, /nearly 500 early laser cutting and 3D printing submissions/i);
+  assert.match(r.text, /owner reports.*1200\+ fabrication requests/i);
+  assert.match(r.text, /Google Forms|Google Workspace|real request process/i);
 });
 
 test("phase31: Ask Coach keeps fabrication decisions human-controlled", async () => {
@@ -108,7 +110,7 @@ test("phase31: Ask Coach covers joint-fit language used in DT making", async () 
 
 test("phase31: Apps Script known-answer guard mirrors final judge and role coverage", () => {
   assert.match(aiServerSrc, /different from a chatbot/);
-  assert.match(aiServerSrc, /more than 500 laser cutting and 3D printing submissions/);
+  assert.match(aiServerSrc, /owner reports the wider DT request workflow has since handled 1200\+ fabrication requests/);
   assert.match(aiServerSrc, /AI does not approve, reject, schedule, or fabricate work/);
   assert.match(aiServerSrc, /public demo uses sample data/i);
   assert.match(aiServerSrc, /what misconception should i reteach/);

@@ -11,6 +11,9 @@ function test(name, fn) { tests[name] = fn; }
 
 test("technician role UI completion: human-controlled hero and queue controls remain explicit", () => {
   [
+    "dt-tech-shell",
+    "dt-tech-detail-header",
+    "dt-tech-review-boundary",
     "Technician POV",
     "Human-controlled fabrication review",
     "Approve, queue, return, or reject safely",
@@ -19,6 +22,19 @@ test("technician role UI completion: human-controlled hero and queue controls re
     "Open Jobs sheet",
     "Open uploads folder",
     "sorted newest first",
+  ].forEach(text => assert.ok(roleSrc.includes(text), `missing ${text}`));
+});
+
+test("technician role UI completion: queue/detail polish keeps the review workspace readable", () => {
+  [
+    "dt-tech-queue-row",
+    "dt-tech-row-title",
+    "dt-tech-progress-card",
+    "dt-tech-preview-card",
+    "dt-tech-side-stack",
+    "dt-tech-raw-data-toggle",
+    "Human review stays final",
+    "Open sample storage fields",
   ].forEach(text => assert.ok(roleSrc.includes(text), `missing ${text}`));
 });
 

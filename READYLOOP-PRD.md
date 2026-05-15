@@ -1,10 +1,10 @@
 # ReadyLoop Product Requirements Document
 
-Updated: 2026-05-14 HKT
-Current public deployment: Apps Script `@190`
-Public demo URL: `https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec`
-Public demo deployment ID: `AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g`
-Current verification baseline: `480 passed, 0 failed`
+Updated: 2026-05-14 HKT  
+Current public deployment: Apps Script `@190`  
+Public demo URL: `https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec`  
+Public demo deployment ID: `AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g`  
+Current verification baseline: `480 passed, 0 failed`  
 Clean release-candidate verification: scanner `PASS`, verifier `PASS`, tests `480 passed, 0 failed`
 
 Note: the public URL above is the intended public Apps Script `/exec` deployment. `SCHOOL_INTERNAL` remains disabled and must not be enabled on the public deployment.

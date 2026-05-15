@@ -5,12 +5,15 @@ const AdminOverview = ({ jobs, onOpenAsk }) => {
   const compact = useCompactWidth();
   const [tab, setTab] = React.useState("ops");
   return (
-    <div style={{ maxWidth: 1200, margin: "0 auto", padding: compact ? "24px 20px 72px" : "32px 32px 80px" }}>
-      <div style={{ marginBottom: 20 }}>
+    <div className="dt-admin-shell">
+      <div className="dt-admin-page-heading">
         <div className="small-caps" style={{ marginBottom: 6 }}>Admin</div>
-        <h1 style={{ margin: 0, fontSize: compact ? 26 : 30, fontFamily: "var(--font-sans)", fontWeight: 750, letterSpacing: 0, lineHeight: 1.04 }}>
+        <h1>
           System operations
         </h1>
+        <p>
+          Keep demo safety, storage, audit, roles, and AI limits visible before any school-owned rollout.
+        </p>
       </div>
       <AdminMissionPanel
         onOpenAsk={onOpenAsk}
@@ -18,7 +21,7 @@ const AdminOverview = ({ jobs, onOpenAsk }) => {
         onCheckHealth={() => setTab("ops")}
         onViewAudit={() => setTab("audit")}
       />
-      <div style={{ marginBottom: 18 }}>
+      <div className="dt-admin-tabs">
         <Segmented
           value={tab}
           onChange={setTab}
@@ -54,9 +57,9 @@ const adminAssetSrc_ = (...keys) => {
 const AdminMissionPanel = ({ onOpenAsk, compact, onCheckHealth, onViewAudit }) => {
   const adminHeroSrc = adminAssetSrc_("heroAdminSafety", "publicDemoSafetyVisual", "adminPreflightVisual");
   return (
-  <div className="dt-role-mission-card dt-role-mission-card--admin" style={{ marginBottom: 18 }}>
-    <div style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : "minmax(0, 1.05fr) minmax(230px, 0.72fr) minmax(260px, 0.78fr)", gap: 16, alignItems: "center" }}>
-      <div>
+  <div className="dt-role-mission-card dt-role-mission-card--admin dt-admin-hero-card">
+    <div className="dt-admin-hero-grid">
+      <div className="dt-admin-hero-copy">
         <div className="small-caps" style={{ marginBottom: 6 }}>Admin POV · ReadyLoop safeguards</div>
         <div className="dt-role-mission-title">Keep the learning layer safe, auditable, and demo-ready</div>
         <div className="dt-role-mission-body">
@@ -64,22 +67,23 @@ const AdminMissionPanel = ({ onOpenAsk, compact, onCheckHealth, onViewAudit }) =
         </div>
       </div>
       {adminHeroSrc ? (
-        <div style={{ borderRadius: 20, overflow: "hidden", border: "1px solid var(--ink-150)", background: "var(--ink-50)", minHeight: compact ? 180 : 210 }}>
+        <div className="dt-admin-hero-visual">
           <ZoomableImage
             src={adminHeroSrc}
             alt="Admin safety dashboard showing public-demo boundaries and operational checks"
             caption="Admin safety dashboard visual showing public-demo boundaries and operational checks. The checklist beside it is the readable source of instruction."
-            imageStyle={{ width: "100%", height: compact ? 180 : 210, objectFit: "cover", display: "block" }}
+            imageClassName="rl-image--hero-contain"
+            imageStyle={{ width: "100%", height: compact ? 190 : 220, objectFit: "contain", display: "block" }}
           />
         </div>
       ) : null}
-      <div className="dt-role-mission-points" style={{ marginTop: 0 }}>
+      <div className="dt-role-mission-points dt-admin-hero-checklist">
         <div className="dt-role-mission-point"><Icon name="check" size={13} /><span>Public demo uses sample data only</span></div>
         <div className="dt-role-mission-point"><Icon name="check" size={13} /><span>PUBLIC_DEMO does not write production records.</span></div>
         <div className="dt-role-mission-point"><Icon name="check" size={13} /><span>SCHOOL_INTERNAL requires approved Sheet, Drive folder, roles, audit policy, and staff UAT.</span></div>
         <div className="dt-role-mission-point"><Icon name="check" size={13} /><span>Emails are masked where demo-safe display is needed</span></div>
         <div className="dt-role-mission-point"><Icon name="check" size={13} /><span>AI supports explanation, not grading or approval</span></div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
+        <div className="dt-admin-hero-actions">
           <Button size="sm" variant="default" icon="eye" onClick={onCheckHealth}>
             Check system health
           </Button>
@@ -643,11 +647,11 @@ const AdminPreflightPanel = ({ preflight, onOpenAsk }) => {
     : /PUBLIC_DEMO|production|RL-PILOT|safety/i.test(blockedReason) ? "Public-demo safety boundary"
     : "Configuration or permission";
   return (
-    <Card padding={18} style={{ marginBottom: 22 }}>
+    <Card className="dt-admin-preflight-card" padding={18} style={{ marginBottom: 22 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, flexWrap: "wrap", marginBottom: 14 }}>
         <div>
           <div className="small-caps" style={{ marginBottom: 6 }}>School internal readiness</div>
-          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 750, letterSpacing: 0, lineHeight: 1.12 }}>Controlled staff-pilot preflight</h2>
+          <h2 className="dt-admin-section-title">Controlled staff-pilot preflight</h2>
           <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--ink-600)", lineHeight: 1.55, maxWidth: 760 }}>
             This read-only check separates PUBLIC_DEMO safety from SCHOOL_INTERNAL readiness. Public users cannot toggle production mode here.
           </p>
@@ -1171,14 +1175,14 @@ const AdminAISafeguards = ({ onOpenAsk }) => {
 };
 
 const AdminStatCard = ({ label, value, accent, sub }) => (
-  <Card>
-    <div style={{ fontSize: 11, fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--ink-500)", marginBottom: 6 }}>
+  <Card className="dt-admin-stat-card">
+    <div className="dt-admin-stat-label" style={{ color: "var(--ink-500)" }}>
       {label}
     </div>
-    <div style={{ fontSize: 40, fontFamily: "var(--font-sans)", fontWeight: 750, letterSpacing: 0, color: accent, lineHeight: 1 }}>
+    <div className="dt-admin-stat-value" style={{ color: accent }}>
       {value}
     </div>
-    <div style={{ fontSize: 12.5, color: "var(--ink-500)", marginTop: 8 }}>{sub}</div>
+    <div className="dt-admin-stat-sub">{sub}</div>
   </Card>
 );
 

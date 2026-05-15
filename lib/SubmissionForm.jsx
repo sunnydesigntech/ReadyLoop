@@ -11,6 +11,9 @@ function submissionAssetSrc_(key) {
     conceptNonManifoldVsPrintable: "lesson3dPrintBasics",
     pathwayLaserCutBasics: "sampleSvgAnalysisVisual",
     pathway3dPrintBasics: "sampleStlAnalysisVisual",
+    submitCamPrepVisual: "submitStep3CamPrep",
+    submitUploadCheckLaser: "submitStep3UploadCheckLaser",
+    submitUploadCheckPrint: "submitStep3UploadCheckPrint",
   };
   return (aliases[key] && assets[aliases[key]]) || assets[key] || "";
 }
@@ -878,7 +881,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel, revis
 
               {selectedMachine && submissionMicroQuiz ? (
                 <div className="dt-studio-submit-quiz-grid" style={{ marginBottom: 18 }}>
-                  <div style={{
+                  <div className="dt-guided-submit-quiz-card" style={{
                     padding: "16px 16px 14px",
                     borderRadius: 16,
                     background: "linear-gradient(135deg, rgba(242,238,255,0.82), rgba(255,255,255,1))",
@@ -929,7 +932,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel, revis
                       </div>
                     )}
                   </div>
-                  <div style={{ display: "grid", gap: 12 }}>
+                  <div className="dt-guided-submit-learning-grid">
                     <SubmissionLearningPromptCard
                       eyebrow="What this teaches you"
                       title={isLaser ? "CAM is preparation for machine action." : "Print readiness is part of CAM logic."}
@@ -938,8 +941,8 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel, revis
                         : "In a print workflow, CAD creates the model and CAM happens when the model becomes a real print plan with scale, orientation, supports, and slicing decisions."}
                       footer={isLaser ? "CAD · CAM · vector · toolpath" : "CAD · CAM · STL · slicing"}
                       accent="var(--accent)"
-                      mediaKey="lessonCadCamFoundations"
-                      mediaAlt="CAD to CAM workflow visual"
+                      mediaKey="submitCamPrepVisual"
+                      mediaAlt={isLaser ? "CAD to CAM preparation preview" : "CAD to print preparation preview"}
                       mediaFit="contain"
                     />
                     <SubmissionLearningPromptCard
@@ -950,7 +953,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel, revis
                         : "Make sure the upload proves the real dimensions, the likely support need, and why the model should print successfully at school scale."}
                       footer={isLaser ? "line colour · open path · duplicate lines" : "dimensions · support · wall thickness"}
                       accent="oklch(72% 0.16 48)"
-                      mediaKey={isLaser ? "sampleSvgAnalysisVisual" : "sampleStlAnalysisVisual"}
+                      mediaKey={isLaser ? "submitUploadCheckLaser" : "submitUploadCheckPrint"}
                       mediaAlt={isLaser ? "Laser pre-submit guide preview" : "3D print pre-submit guide preview"}
                       mediaFit="contain"
                     />
@@ -1324,13 +1327,13 @@ const SubmissionLearningPromptCard = ({ eyebrow, title, body, footer, accent, me
       boxShadow: "0 10px 22px rgba(20,24,30,0.04)",
     }}>
       {mediaSrc ? (
-        <div style={{ marginBottom: 12, borderRadius: 14, overflow: "hidden", border: "1px solid var(--ink-150)", background: "var(--ink-50)", minHeight: mediaFit === "contain" ? 140 : 120 }}>
+        <div style={{ marginBottom: 12, borderRadius: 14, overflow: "hidden", border: "1px solid var(--ink-150)", background: "var(--ink-50)", minHeight: mediaFit === "contain" ? 168 : 128 }}>
           <ZoomableImage
             src={mediaSrc}
             alt={mediaAlt || title}
             caption={`${mediaAlt || title}. The surrounding card text contains the readable submission guidance.`}
             imageClassName={mediaFit === "contain" ? "rl-image--card-close" : "rl-image--hero-cover"}
-            imageStyle={{ width: "100%", height: mediaFit === "contain" ? 140 : 120, objectFit: mediaFit === "contain" ? "contain" : mediaFit, padding: mediaFit === "contain" ? 6 : 0, boxSizing: "border-box", display: "block" }}
+            imageStyle={{ width: "100%", height: mediaFit === "contain" ? 168 : 128, objectFit: mediaFit === "contain" ? "contain" : mediaFit, padding: mediaFit === "contain" ? 8 : 0, boxSizing: "border-box", display: "block" }}
           />
         </div>
       ) : null}

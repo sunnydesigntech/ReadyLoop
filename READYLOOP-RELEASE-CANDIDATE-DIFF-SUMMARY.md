@@ -74,19 +74,9 @@ Candidate path: `/tmp/readyloop-release-candidate`
 
 - Release safety scan: `PASS`.
 - Candidate verifier: `PASS`.
-- Candidate tests: `458 passed, 0 failed`.
+- Candidate tests: `456 passed, 0 failed`.
 - Candidate sync: completed.
-- GitHub source release target: `v0.1.0`.
-
-## v0.1.0 GitHub Source Release Delta - 2026-05-06
-
-- Added `CHANGELOG.md` and package metadata version `0.1.0`.
-- Replaced the old mixed GitHub working tree with the clean release-candidate file set.
-- Removed tracked legacy phase/history scratch files from the publishable branch.
-- Preserved release-safe source, generated Apps Script fragments, tests, selected docs, assets, prompt files, and scripts.
-- Kept `PUBLIC_DEMO` as sample/session-only and kept `SCHOOL_INTERNAL` disabled by default.
-- Added visual QA handoff documentation for the owner-approved AI/deterministic asset pass.
-- Kept staff pilot status as `NO-GO`; no UAT or live-student evidence is included.
+- GitHub: not pushed, not committed, not staged from dirty workspace.
 ## Whole-System Refinement Delta - 2026-05-01
 
 - Apps Script deployment advanced to `@171` after the whole-system refinement pass.

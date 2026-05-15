@@ -706,26 +706,25 @@ function studentAssetSrc_(key) {
     coachRobotWave: "coachRobotWaveIcon",
     coachRobotThink: "coachContextVisual",
     coachRobotPointing: "coachRobotWaveIcon",
-    conceptCadToCam: "lessonCadCamFoundations",
+    conceptCadToCam: "conceptCamFoundations",
     conceptVectorVsRaster: "lessonVectorRaster",
     conceptOpenVsClosedPath: "issueOpenPathPreview",
     conceptKerfFit: "lessonToleranceKerf",
-    conceptOrthographicVsIsometric: "lessonCadCamFoundations",
-    conceptMaterialThicknessTolerance: "issueMissingDimensionsPreview",
+    conceptOrthographicVsIsometric: "conceptOrthographicDimensioning",
+    conceptMaterialThicknessTolerance: "conceptMaterialThicknessTolerance",
     conceptNonManifoldVsPrintable: "lesson3dPrintBasics",
     presubmitLaserAnalysis: "analysisDetectedPossibleManual",
     presubmit3dprintAnalysis: "sampleStlAnalysisVisual",
     issueDoubleLinesPreview: "issueDuplicateLinesPreview",
     issueTextNotConvertedPreview: "issueTextNotOutlinedPreview",
     issueLineColourMismatchPreview: "issueLineColourPreview",
-    issueSupportOrientationPreview: "sampleStlAnalysisVisual",
+    issueSupportOrientationPreview: "issueSupportOrientationPreview",
     issueOpenPathPreview: "issueOpenPathPreview",
-    issueBadMeshPreview: "sampleStlAnalysisVisual",
+    issueBadMeshPreview: "issueBadMeshPreview",
     thumbRevisionLaser: "thumbFixReturned",
     thumbReflectionStudio: "heroReflectStudio",
     thumbLaserBuildSample: "sampleSvgAnalysisVisual",
     thumb3dBuildSample: "sampleStlAnalysisVisual",
-    conceptJointsAssembly: "lessonCadCamFoundations",
     thumbProgressEvidence: "heroProgressLearningMap",
     thumbHelpQuickAnswer: "coachContextVisual",
     heroJourneyProgress: "journeyPageTitleVisual",
@@ -753,17 +752,26 @@ function studentAssetKeyForMachine_(machine) {
 
 function studentAssetKeyForConcept_(title) {
   const value = (title || "").toLowerCase();
+  if (/dt foundation|design technology|learn dt|dt ideas|foundation|communicated|sized|prepared/.test(value)) return "pathwayLearnCheckSubmit";
   if (/revision|self-check|self check|habit|returned/.test(value)) return "thumbFixReturned";
-  if (/cad|cam/.test(value)) return "lessonCadCamFoundations";
   if (/vector|raster/.test(value)) return "lessonVectorRaster";
   if (/line colour|line color|cut vs engrave|cutting vs engraving|engrave logic|engraving logic/.test(value)) return "lessonLineColourRules";
   if (/layer|clean geometry|open|closed|path|curves|outline|text/.test(value)) return "issueOpenPathPreview";
   if (/kerf|fit/.test(value)) return "lessonToleranceKerf";
-  if (/orthographic|isometric|technical drawing|exploded|nets|drawing|visual communication/.test(value)) return "pathwayTechnicalDrawing";
-  if (/material thickness|tolerance|dimension|scale/.test(value)) return "issueMissingDimensionsPreview";
-  if (/machine constraint|workflow cap|queue planning|workflow|queue/.test(value)) return "submissionsStatusTimeline";
+  if (/laser|cutting|engrave|engraving/.test(value)) return "pathwayLaserCutBasics";
+  if (/file format|file formats|export|exports|svg|dxf|pdf|png|jpg|3mf|stl/.test(value)) return "conceptFileFormatsExports";
+  if (/support|orientation|overhang|slice/.test(value)) return "issueSupportOrientationPreview";
+  if (/3d|print|printer|mesh|wall/.test(value)) return "lesson3dPrintBasics";
+  if (/cad foundation|editable design|design space|relationships/.test(value)) return "conceptCadFoundations";
+  if (/cam foundation|toolpath|machine interprets|machine-ready|machine ready/.test(value)) return "conceptCamFoundations";
+  if (/orthographic|dimensioning|front view|plan view|side view/.test(value)) return "conceptOrthographicDimensioning";
+  if (/exploded|net|nets|flat development|assembly sequence|fold/.test(value)) return "conceptExplodedNetViews";
+  if (/isometric|visual communication|visualisation|visualization|form/.test(value)) return "conceptIsometricVisualisation";
+  if (/technical representation|technical drawing|drawing|views|annotation/.test(value)) return "conceptTechnicalRepresentation";
+  if (/cad|cam/.test(value)) return "conceptCamFoundations";
+  if (/material thickness|tolerance|dimension|scale/.test(value)) return "conceptMaterialThicknessTolerance";
+  if (/machine constraint|workflow cap|queue planning|workflow|queue/.test(value)) return "conceptMachineConstraints";
   if (/joint|slot|assembly/.test(value)) return "conceptJointsAssembly";
-  if (/stl|manifold|support|orientation|wall|print|slice|mesh/.test(value)) return "lesson3dPrintBasics";
   return "lessonCadCamFoundations";
 }
 
@@ -2387,6 +2395,28 @@ const StudyStudioPage = ({
     retryPrompt: "On your retry, look for the file type that preserves paths rather than pixels.",
     demoScenarioId: "vector-vs-raster",
   };
+  const conceptFocusRef = React.useRef(null);
+  const pathwayFocusRef = React.useRef(null);
+  const mistakeFocusRef = React.useRef(null);
+  const quickFocusRef = React.useRef(null);
+  const [studyFocusKey, setStudyFocusKey] = React.useState("concept");
+  const focusStudySection = React.useCallback((key) => {
+    setStudyFocusKey(key);
+    const targetRef = key === "pathway"
+      ? pathwayFocusRef
+      : key === "mistakes"
+        ? mistakeFocusRef
+        : key === "quick"
+          ? quickFocusRef
+          : conceptFocusRef;
+    targetRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, []);
+  const focusChips = [
+    { key: "concept", label: "Begin with one concept" },
+    { key: "pathway", label: "Pick a machine pathway" },
+    { key: "mistakes", label: "Learn from common mistakes" },
+    { key: "quick", label: "Open only what helps now" },
+  ];
 
   return (
     <div className="dt-studio-page-grid">
@@ -2397,28 +2427,18 @@ const StudyStudioPage = ({
           scene={<HeroFabricationScene compact {...STUDENT_PAGE_SCENE_ASSETS.studio} />}
         />
 
-        <Card padding={16} style={{ marginBottom: 18, borderRadius: 22 }}>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {[
-              "Begin with one concept",
-              "Pick a machine pathway",
-              "Learn from common mistakes",
-              "Open only what helps now",
-            ].map((item, index) => (
-              <span
-                key={item}
-                style={{
-                  padding: "8px 12px",
-                  borderRadius: 999,
-                  background: index === 0 ? "var(--accent-soft)" : "var(--ink-50)",
-                  border: index === 0 ? "1px solid color-mix(in oklab, var(--accent) 18%, white)" : "1px solid var(--ink-150)",
-                  color: index === 0 ? "var(--accent-ink)" : "var(--ink-600)",
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                }}
+        <Card padding={16} className="dt-studio-focus-card">
+          <div className="dt-studio-focus-tabs" aria-label="Study Studio focus controls">
+            {focusChips.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className={`dt-studio-focus-chip${studyFocusKey === item.key ? " is-active" : ""}`}
+                aria-pressed={studyFocusKey === item.key}
+                onClick={() => focusStudySection(item.key)}
               >
-                {item}
-              </span>
+                {item.label}
+              </button>
             ))}
           </div>
         </Card>
@@ -2444,7 +2464,9 @@ const StudyStudioPage = ({
           />
         </div>
 
-        <SectionHeader title="Explore learning pathways" />
+        <div ref={pathwayFocusRef} className="dt-studio-section-anchor">
+          <SectionHeader title="Explore learning pathways" />
+        </div>
         <div className="dt-studio-pathway-grid">
           {pathways.map((pathway) => (
             <PathwayPanel
@@ -2455,7 +2477,9 @@ const StudyStudioPage = ({
           ))}
         </div>
 
-        <SectionHeader title="Most useful before submission" />
+        <div ref={conceptFocusRef} className="dt-studio-section-anchor">
+          <SectionHeader title="Most useful before submission" />
+        </div>
         <div className="dt-studio-three-up" style={{ marginBottom: 18 }}>
           {featuredBeforeSubmit.map((concept, index) => (
             <LessonTile
@@ -2472,7 +2496,9 @@ const StudyStudioPage = ({
           ))}
         </div>
 
-        <SectionHeader title="Popular quick lessons" />
+        <div ref={quickFocusRef} className="dt-studio-section-anchor">
+          <SectionHeader title="Popular quick lessons" />
+        </div>
         <div className="dt-studio-lesson-grid">
           {quickLessons.map((concept, index) => (
             <LessonTile
@@ -2489,7 +2515,9 @@ const StudyStudioPage = ({
           ))}
         </div>
 
-        <SectionHeader title="Learn by mistake" />
+        <div ref={mistakeFocusRef} className="dt-studio-section-anchor">
+          <SectionHeader title="Learn by mistake" />
+        </div>
         <div className="dt-studio-mistake-strip">
           {commonMistakes.map((mistake) => (
             <MistakeLessonCard
@@ -3102,9 +3130,6 @@ const RevisionClinicPage = ({ job, issues, selectedIssue, revisionTab, setRevisi
     retryPrompt: "Look again at the geometry: can the laser travel the full outline without hitting a gap?",
     demoScenarioId: "open-path",
   };
-  const issuePins = STUDENT_PREVIEW_PINS.laser;
-  const activePin = issuePins.find((pin) => pin.term === selectedIssue?.learnLink || pin.title === selectedIssue?.title) || issuePins[0];
-
   if (!job) {
     return (
       <div className="dt-studio-page-grid">
@@ -3189,8 +3214,8 @@ const RevisionClinicPage = ({ job, issues, selectedIssue, revisionTab, setRevisi
                         ))}
                       </div>
                       <div className="dt-studio-two-up">
-                        <IssuePreviewCard title="Preview (problem areas highlighted)">
-                          <PreviewCanvas mode="laser" pins={issuePins} highlightId={activePin?.id} />
+                        <IssuePreviewCard title={`${issue.title} preview`}>
+                          <IssueStudyVisual issue={issue} height={260} />
                         </IssuePreviewCard>
                         <Card padding={16} style={{ background: "linear-gradient(135deg, rgba(242,238,255,0.7), rgba(255,255,255,1))" }}>
                           {revisionTab === "understand" && (
@@ -4669,8 +4694,8 @@ const ActivityRow = ({ job, onClick }) => {
 
 const CoachQuoteCard = ({ quote, actionLabel, onAction, simple }) => (
   <div style={{ padding: 0 }}>
-    <div style={{ display: "grid", gridTemplateColumns: simple ? "1fr" : "70px 1fr", gap: 12, alignItems: "start" }}>
-      {!simple ? <RobotMini compact mood="pointing" /> : null}
+    <div style={{ display: "grid", gridTemplateColumns: simple ? "1fr" : "62px 1fr", gap: 12, alignItems: "start" }}>
+      {!simple ? <RobotMini compact mood="pointing" size={58} /> : null}
       <div>
         {!simple ? <div className="small-caps" style={{ color: "var(--accent-ink)", marginBottom: 6 }}>Studio Coach Says</div> : null}
         <div style={{ fontSize: 13, color: "var(--ink-700)", lineHeight: 1.65 }}>{quote}</div>
@@ -4782,6 +4807,8 @@ const TaskList = ({ items }) => (
 
 const PathwayPanel = ({ pathway, onSelect }) => (
   <button
+    type="button"
+    className="dt-studio-pathway-card"
     onClick={onSelect}
     style={{
       border: "1px solid var(--ink-150)",
@@ -4925,7 +4952,8 @@ const PreviewCanvas = ({ mode, pins, highlightId }) => {
           alt={mode === "laser" ? "Laser pre-submit analysis preview" : "3D print pre-submit analysis preview"}
           caption={mode === "laser" ? "Laser pre-submit analysis preview. Issue pins and surrounding text provide the readable check guidance." : "3D print pre-submit analysis preview. Issue pins and surrounding text provide the readable check guidance."}
           className="rl-zoomable-image--absolute rl-zoomable-image--fill"
-          imageStyle={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          imageClassName="rl-image--card-close"
+          imageStyle={{ width: "100%", height: "100%", objectFit: "contain", display: "block", padding: 8, boxSizing: "border-box" }}
         />
       ) : (
         <>
@@ -5466,7 +5494,7 @@ const HeroFabricationScene = ({ compact, assetKey = "heroLaserCutting", alt = "D
   );
 };
 
-const RobotMini = ({ compact, mood = "wave" }) => {
+const RobotMini = ({ compact, mood = "wave", size }) => {
   const src = studentAssetSrc_(
     mood === "think"
       ? "coachRobotThink"
@@ -5474,6 +5502,8 @@ const RobotMini = ({ compact, mood = "wave" }) => {
         ? "coachRobotPointing"
         : "coachRobotWave"
   );
+  const robotSize = size || (compact ? 124 : 136);
+  const fallbackSize = Math.max(48, Math.round(robotSize * 0.58));
 
   return (
     <div style={{ display: "grid", placeItems: "center", padding: compact ? 0 : "6px 0 0" }}>
@@ -5483,18 +5513,18 @@ const RobotMini = ({ compact, mood = "wave" }) => {
           src={src}
           alt={mood === "think" ? "Thinking studio coach robot" : mood === "pointing" ? "Pointing studio coach robot" : "Waving studio coach robot"}
           style={{
-            width: compact ? 124 : 136,
-            height: compact ? 124 : 136,
+            width: robotSize,
+            height: robotSize,
             objectFit: "contain",
             display: "block",
             filter: "drop-shadow(0 12px 24px rgba(20,24,30,0.12))",
           }}
         />
       ) : (
-        <div style={{ width: compact ? 64 : 88, height: compact ? 64 : 88, borderRadius: "50%", background: "radial-gradient(circle at 35% 30%, rgba(255,255,255,1), rgba(225,229,244,1))", boxShadow: "0 12px 30px rgba(20,24,30,0.08)", position: "relative" }}>
-          <div style={{ position: "absolute", left: compact ? 18 : 24, top: compact ? 22 : 30, width: compact ? 28 : 40, height: compact ? 18 : 26, borderRadius: 999, background: "#222831" }} />
-          <div style={{ position: "absolute", left: compact ? 24 : 33, top: compact ? 27 : 37, width: compact ? 6 : 8, height: compact ? 6 : 8, borderRadius: "50%", background: "#55d0ff" }} />
-          <div style={{ position: "absolute", left: compact ? 39 : 47, top: compact ? 27 : 37, width: compact ? 6 : 8, height: compact ? 6 : 8, borderRadius: "50%", background: "#55d0ff" }} />
+        <div style={{ width: fallbackSize, height: fallbackSize, borderRadius: "50%", background: "radial-gradient(circle at 35% 30%, rgba(255,255,255,1), rgba(225,229,244,1))", boxShadow: "0 12px 30px rgba(20,24,30,0.08)", position: "relative" }}>
+          <div style={{ position: "absolute", left: Math.round(fallbackSize * 0.28), top: Math.round(fallbackSize * 0.34), width: Math.round(fallbackSize * 0.45), height: Math.round(fallbackSize * 0.29), borderRadius: 999, background: "#222831" }} />
+          <div style={{ position: "absolute", left: Math.round(fallbackSize * 0.38), top: Math.round(fallbackSize * 0.42), width: Math.max(5, Math.round(fallbackSize * 0.09)), height: Math.max(5, Math.round(fallbackSize * 0.09)), borderRadius: "50%", background: "#55d0ff" }} />
+          <div style={{ position: "absolute", left: Math.round(fallbackSize * 0.6), top: Math.round(fallbackSize * 0.42), width: Math.max(5, Math.round(fallbackSize * 0.09)), height: Math.max(5, Math.round(fallbackSize * 0.09)), borderRadius: "50%", background: "#55d0ff" }} />
         </div>
       )}
     </div>
@@ -5524,9 +5554,9 @@ const PathwayArt = ({ icon, pathway }) => {
   const src = studentAssetSrc_(key);
 
   return (
-    <div className="rl-image-frame rl-image--lesson-thumb" style={{ height: 174, borderRadius: 18, background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))", border: "1px solid var(--ink-150)", display: "grid", placeItems: "center", overflow: "hidden" }}>
+    <div className="rl-image-frame rl-image--lesson-thumb dt-studio-thumb-frame" style={{ height: 174, borderRadius: 18, background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))", border: "1px solid var(--ink-150)", display: "grid", placeItems: "center", overflow: "hidden" }}>
       {src ? (
-        <img className="rl-image--card-close" src={src} alt={alt} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", padding: 6, boxSizing: "border-box" }} />
+        <img className="rl-image--card-close dt-studio-thumb-image" src={src} alt={alt} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", padding: 6, boxSizing: "border-box" }} />
       ) : (
         <Icon name={icon} size={42} style={{ color: "var(--accent-ink)" }} />
       )}
@@ -5538,9 +5568,9 @@ const ConceptMiniArt = ({ title }) => {
   const src = studentAssetSrc_(studentAssetKeyForConcept_(title));
 
   return (
-    <div className="rl-image-frame rl-image--lesson-thumb" style={{ height: 174, borderRadius: 16, background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))", border: "1px solid var(--ink-150)", display: "grid", placeItems: "center", overflow: "hidden" }}>
+    <div className="rl-image-frame rl-image--lesson-thumb dt-studio-thumb-frame" style={{ height: 174, borderRadius: 16, background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))", border: "1px solid var(--ink-150)", display: "grid", placeItems: "center", overflow: "hidden" }}>
       {src ? (
-        <img className="rl-image--card-close" src={src} alt={`${title} visual`} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", padding: 6, boxSizing: "border-box" }} />
+        <img className="rl-image--card-close dt-studio-thumb-image" src={src} alt={`${title} visual`} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", padding: 6, boxSizing: "border-box" }} />
       ) : (
         <Icon name={/vector|line/i.test(title) ? "ruler" : /support|print|stl/i.test(title) ? "printer" : /drawing|view/i.test(title) ? "grid" : /cad|cam/i.test(title) ? "book" : "sparkles"} size={28} style={{ color: "var(--accent-ink)" }} />
       )}

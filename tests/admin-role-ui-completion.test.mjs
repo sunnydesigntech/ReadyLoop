@@ -11,8 +11,14 @@ function test(name, fn) { tests[name] = fn; }
 
 test("admin role UI completion: safeguards hero and tabs are present", () => {
   [
+    "dt-admin-shell",
+    "dt-admin-page-heading",
+    "dt-admin-hero-card",
+    "dt-admin-hero-grid",
+    "dt-admin-hero-visual",
     "Admin POV · ReadyLoop safeguards",
     "Google Workspace layer over a real DT workflow",
+    "Keep demo safety, storage, audit, roles, and AI limits visible before any school-owned rollout.",
     "Check system health",
     "View audit log",
     "AI safeguards",
@@ -41,6 +47,13 @@ test("admin role UI completion: admin buttons produce bounded demo outcomes", ()
   ].forEach(text => assert.ok(adminSrc.includes(text), `missing ${text}`));
   assert.match(adminSrc, /copyAdminText_/);
   assert.match(adminSrc, /openAdminReference/);
+});
+
+test("admin role UI completion: visual polish keeps images readable and cards consistent", () => {
+  assert.match(adminSrc, /imageClassName="rl-image--hero-contain"/);
+  assert.match(adminSrc, /objectFit:\s*"contain"/);
+  assert.match(adminSrc, /dt-admin-stat-card/);
+  assert.match(adminSrc, /dt-admin-section-title/);
 });
 
 export default tests;

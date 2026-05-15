@@ -202,6 +202,13 @@ export const coachV2EvalCases = [
   },
   {
     category: "Fabrication concepts",
+    prompt: "what is scale in CAD",
+    context: "study",
+    must: [/Scale|dimensions/i, /size/i, /CAD/i, /evidence/i],
+    avoid: fallbackAvoid,
+  },
+  {
+    category: "Fabrication concepts",
     prompt: "what is STL",
     context: "study",
     must: [/STL/i, /triangle/i, /mesh/i, /scale/i, /print/i],
@@ -219,6 +226,20 @@ export const coachV2EvalCases = [
     prompt: "why can an STL still fail review",
     context: "study",
     must: [/STL/i, /scale/i, /mesh/i, /review/i, /technician|human boundary/i],
+    avoid: fallbackAvoid,
+  },
+  {
+    category: "Fabrication concepts",
+    prompt: "what is kerf",
+    context: "study",
+    must: [/Kerf/i, /material removed|cutting beam|laser/i, /fit|slot|joint/i],
+    avoid: fallbackAvoid,
+  },
+  {
+    category: "Fabrication concepts",
+    prompt: "what is tolerance",
+    context: "study",
+    must: [/Tolerance/i, /variation|allowed/i, /fit|dimension|material/i],
     avoid: fallbackAvoid,
   },
   {
@@ -247,6 +268,13 @@ export const coachV2EvalCases = [
     prompt: "why did my file get returned",
     context: "study",
     must: [/returned|return/i, /Revision Clinic/i, /issue/i],
+    avoid: fallbackAvoid,
+  },
+  {
+    category: "Reflection/revision",
+    prompt: "what should I check next time",
+    context: "study",
+    must: [/next.*check|check.*next/i, /concept|issue|file|upload/i, /before|earlier/i],
     avoid: fallbackAvoid,
   },
   {
