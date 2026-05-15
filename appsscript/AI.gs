@@ -746,6 +746,24 @@ function serverFabricationConceptAnswer_(q) {
       next: 'Record the measured thickness and check one fit-critical part before upload.'
     },
     {
+      aliases: ['kerf', 'laser kerf', 'what is kerf'],
+      title: 'Kerf',
+      definition: 'Kerf is the tiny amount of material removed by the laser cutting beam.',
+      why: 'joints, slots, and fit depend on the real cut being slightly wider than the line drawn on screen',
+      check: 'check whether slots or joints have been adjusted for the real cut width',
+      terms: 'kerf, fit, tolerance, material thickness, joint',
+      next: 'Look at one joint and decide whether the design allows for material removed during cutting.'
+    },
+    {
+      aliases: ['tolerance', 'tolerances', 'what is tolerance'],
+      title: 'Tolerance',
+      definition: 'Tolerance is the small allowed variation between the size you draw and the size that works in reality.',
+      why: 'fabrication always includes machine, material, and assembly variation, so one exact screen dimension may not guarantee a useful fit',
+      check: 'ask whether the part needs a snug fit, sliding fit, or intentional clearance',
+      terms: 'tolerance, kerf, dimensions, material thickness, fit',
+      next: 'Name the fit your current part needs before changing the dimensions.'
+    },
+    {
       aliases: ['scale', 'dimensions', 'dimension', 'sizing', 'measurement', 'units', 'what does scale mean in cad', 'scale in cad'],
       title: 'Scale and dimensions',
       definition: 'Scale and dimensions tell other people and machines how large the CAD design is meant to be.',
@@ -963,6 +981,9 @@ function knownSidekickAnswer_(question, input) {
   }
   if (sidekickQuestionIncludes_(q, ['use issue trends without grading', 'issue trends without grading', 'how do i use issue trends', 'which misconception is most urgent', 'what should i reteach'])) {
     return 'Use issue trends as formative teaching evidence, not marks. Repeated issue codes point to shared misconceptions such as vector/raster confusion, line colour logic, scale proof, material fit, or STL/manifold readiness.\n\nWhy it matters: the goal is to decide what to reteach, not to rank students.\n\nNext action: choose the most repeated issue cluster, run one short reteach, then ask students to name the next file check they will do manually.';
+  }
+  if (sidekickQuestionIncludes_(q, ['what should i check next time', 'next time check', 'what next time', 'what should i do next time'])) {
+    return 'Check the earliest signal that would have caught this issue before submission.\n\nWhy it matters: a useful reflection turns feedback into a repeatable habit, not only a fix for one file.\n\nNext action: write one short sentence beginning with: Before I upload next time, I will check ___. This is learning guidance; a teacher or technician still handles final review decisions.';
   }
 
   var starterIntent = serverStarterIntent_(q);
@@ -1230,8 +1251,8 @@ function knownSidekickAnswer_(question, input) {
   if (sidekickQuestionIncludes_(q, ['how is this different from a chatbot', 'how is it different from a chatbot', 'different from a chatbot', 'different from chatbot', 'not a chatbot', 'standalone chatbot'])) {
     return 'It is different from a chatbot because the coach is embedded in real DT tasks: pre-submit checks, issue codes, concept cards, revision, and reflection. Students act on one visible workflow step rather than asking an open-ended bot to do everything. Humans keep workflow decisions, so AI stays as bounded learning support.';
   }
-  if (sidekickQuestionIncludes_(q, ['what is the evidence of real use', 'evidence of real use', 'how many submissions', 'original dashboard support', 'nearly 500 submissions', 'more than 500 submissions', '500+ submissions', '500 submissions', 'existing dt dashboard', 'based on the existing dt dashboard', 'school dt dashboard', 'bit.ly/dtjobs', 'two days', 'google apps script'])) {
-    return 'The original DT fabrication dashboard proved the workflow by supporting more than 500 laser cutting and 3D printing submissions within two months. It was first built quickly with Google Apps Script and Google Workspace tools, then ReadyLoop added a learning layer over that real workflow. It is not a disconnected chatbot demo.';
+  if (sidekickQuestionIncludes_(q, ['what is the evidence of real use', 'evidence of real use', 'how many submissions', 'how many requests', '1200 requests', '1200+ requests', 'original dashboard support', 'nearly 500 submissions', 'more than 500 submissions', '500+ submissions', '500 submissions', 'existing dt dashboard', 'based on the existing dt dashboard', 'school dt dashboard', 'bit.ly/dtjobs', 'two days', 'google forms', 'google apps script'])) {
+    return 'Repo evidence records nearly 500 early laser cutting and 3D printing submissions in the first two months, and the owner reports the wider DT request workflow has since handled 1200+ fabrication requests. The workflow began with Google Forms and Google Workspace tools, then ReadyLoop added a learning layer over that real request process. The public demo still uses sample/session-only data, not private request rows.';
   }
   if (sidekickQuestionIncludes_(q, ['how does it improve equity', 'how does it improve access', 'equity', 'access', 'low confidence students'])) {
     return 'It improves access by giving quiet or unsure students the same first explanation, concept refresher, and retry prompt without needing to know the perfect question to ask. AI translates workshop language into plain DT learning steps, while teachers and technicians still provide human support where judgement, care, or safety is needed.';

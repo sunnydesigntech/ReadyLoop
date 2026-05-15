@@ -6,7 +6,7 @@
       <stop offset="1" stop-color="#ffe3bd"/>
     </linearGradient>
     <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7b61ff"/>
+      <stop offset="0" stop-color="#ffad58"/>
       <stop offset="1" stop-color="#57b8ff"/>
     </linearGradient>
     <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
@@ -18,9 +18,12 @@
     </filter>
   </defs>
   <rect width="900" height="600" rx="30" fill="url(#bg)"/>
-  <circle cx="108" cy="108" r="108" fill="#7b61ff" opacity="0.08"/>
+  <circle cx="108" cy="108" r="108" fill="#ffad58" opacity="0.08"/>
   <circle cx="774" cy="108" r="96" fill="#ffad58" opacity="0.12"/>
-  <rect x="160" y="115" width="580" height="360" rx="28.8" fill="#fff" stroke="#dfe5f2" stroke-width="4.64" filter="url(#shadow)"/>
-    <path d="M280 360 C350 210 550 210 620 360 C520 295 380 295 280 360 Z" fill="none" stroke="#7b61ff" stroke-width="16"/>
-    <path d="M292 372 C362 222 562 222 632 372 C532 307 392 307 292 372 Z" fill="none" stroke="#ffad58" stroke-width="10" opacity="0.8"/>
+  <rect x="130" y="115" width="640" height="360" rx="28.8" fill="#fff" stroke="#dfe5f2" stroke-width="5.12" filter="url(#shadow)"/>
+    <rect x="245" y="235" width="380" height="190" rx="18" fill="url(#wood)" opacity="0.78"/>
+    <path d="M308 360 C360 245 525 245 580 360 C500 315 388 315 308 360 Z" fill="none" stroke="#ef6f6c" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M318 370 C370 255 535 255 590 370 C510 325 398 325 318 370 Z" fill="none" stroke="#ffad58" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+    <path d="M292 455 H608" stroke="#ef6f6c" stroke-width="12" stroke-linecap="round" opacity="0.22"/>
+    <circle cx="322" cy="366" r="24" fill="none" stroke="#ffad58" stroke-width="10"/><circle cx="584" cy="366" r="24" fill="none" stroke="#ffad58" stroke-width="10"/>
 </svg>

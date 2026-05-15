@@ -20,5 +20,11 @@
   <rect width="900" height="600" rx="30" fill="url(#bg)"/>
   <circle cx="108" cy="108" r="108" fill="#7b61ff" opacity="0.08"/>
   <circle cx="774" cy="108" r="96" fill="#ffad58" opacity="0.12"/>
-  <rect x="120" y="120" width="300" height="330" rx="24" fill="#fff" stroke="#dfe5f2" stroke-width="2.4" filter="url(#shadow)"/><rect x="485" y="120" width="300" height="330" rx="24" fill="#fff" stroke="#dfe5f2" stroke-width="2.4" filter="url(#shadow)"/><path d="M185 290 l42 48 l96-130" fill="none" stroke="#58c99c" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><path d="M545 240 H715 M545 315 H685 M545 390 H735" stroke="#7b61ff" stroke-width="14" stroke-linecap="round"/>
+  <rect x="95" y="116" width="290" height="330" rx="23.2" fill="#fff" stroke="#dfe5f2" stroke-width="2.32" filter="url(#shadow)"/><rect x="515" y="116" width="290" height="330" rx="23.2" fill="#fff" stroke="#dfe5f2" stroke-width="2.32" filter="url(#shadow)"/>
+    <path d="M155 245 H325 M155 315 H295 M155 380 H335" stroke="#263143" stroke-width="12" stroke-linecap="round" opacity="0.15"/>
+    <circle cx="185" cy="190" r="30" fill="#ef6f6c" opacity="0.5"/>
+    <path d="M405 280 H495" stroke="#7b61ff" stroke-width="18" stroke-linecap="round"/><path d="M480 250 l42 30 l-42 30" fill="none" stroke="#7b61ff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M575 285 l40 44 l95-130" fill="none" stroke="#58c99c" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M575 380 H740" stroke="#b8adff" stroke-width="12" stroke-linecap="round" opacity="0.56"/>
+    <circle cx="750" cy="205" r="38" fill="#58c99c" opacity="0.28"/>
 </svg>

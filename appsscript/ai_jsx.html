@@ -2330,11 +2330,11 @@
       "Demo the ReadyLoop Coach loop or Revision Clinic to show this happening in one minute."
     ),
     evidence_of_use: competitionGuide(
-      ["what is the evidence of real use", "evidence of real use", "how many submissions", "original dashboard support", "nearly 500 submissions", "more than 500 submissions", "500+ submissions", "500 submissions", "existing dt dashboard", "based on the existing dt dashboard", "school dt dashboard", "bit.ly/dtjobs", "two days", "google apps script"],
-      "The original DT fabrication dashboard proved the workflow by supporting more than 500 laser cutting and 3D printing submissions within two months.",
-      "It was first built quickly with Google Apps Script and Google Workspace tools, then ReadyLoop added a learning layer over that real workflow.",
+      ["what is the evidence of real use", "evidence of real use", "how many submissions", "how many requests", "1200 requests", "1200+ requests", "original dashboard support", "nearly 500 submissions", "more than 500 submissions", "500+ submissions", "500 submissions", "existing dt dashboard", "based on the existing dt dashboard", "school dt dashboard", "bit.ly/dtjobs", "two days", "google forms", "google apps script"],
+      "Repo evidence records nearly 500 early laser cutting and 3D printing submissions in the first two months, and the owner reports the wider DT request workflow has since handled 1200+ fabrication requests.",
+      "The workflow began with Google Forms and Google Workspace tools, then ReadyLoop added a learning layer over that real request process.",
       "AI still does not decide outcomes; it explains patterns that already sit inside the human-reviewed workflow.",
-      "That matters because the project is not a disconnected demo. It grows from an existing school process with real pain points.",
+      "That matters because the project is not a disconnected chatbot demo, and the public demo still uses sample/session-only data instead of private request rows.",
       "Show the Overview first, then open a returned file to connect the evidence to the learning loop."
     ),
     chatbot_difference: competitionGuide(
@@ -3179,6 +3179,13 @@
       };
     }
 
+    if (matchedReflectionGuide) {
+      return {
+        text: _renderReflectionGuide(matchedReflectionGuide, reflection),
+        model: "pre-authored-v6",
+      };
+    }
+
     const starterIntent = starterIntentFromQuestion_(q);
     if (starterIntent) {
       return renderQuestionStarterAnswer_({
@@ -3248,13 +3255,6 @@
       return {
         text: _renderCompetitionGuide(matchedCompetitionGuide),
         model: "pre-authored-v7",
-      };
-    }
-
-    if (matchedReflectionGuide) {
-      return {
-        text: _renderReflectionGuide(matchedReflectionGuide, reflection),
-        model: "pre-authored-v6",
       };
     }
 

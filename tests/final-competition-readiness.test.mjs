@@ -34,8 +34,9 @@ async function ask(question) {
 
 test("final readiness: Overview presents ReadyLoop as the competition entry title", () => {
   assert.match(appSrc, /ReadyLoop: AI-Supported IB Design Technology Learning Before Fabrication/);
-  assert.match(appSrc, /ReadyLoop \/ DT Learning Studio builds on a real school fabrication dashboard/);
-  assert.match(appSrc, /more than 500 laser cutting and 3D printing submissions/);
+  assert.match(appSrc, /ReadyLoop \/ DT Learning Studio grew from a real Google Forms and Google Workspace DT fabrication request workflow/);
+  assert.match(appSrc, /Repo evidence records nearly 500 early laser cutting and 3D printing submissions/);
+  assert.match(appSrc, /owner reports the wider workflow has since handled 1200\+ requests/);
   assert.match(appSrc, /role: 'student'/);
   assert.match(appSrc, /Overview remains available from the role switcher/);
   assert.match(appSrc, /demo\/sample data for the AIREA presentation/);

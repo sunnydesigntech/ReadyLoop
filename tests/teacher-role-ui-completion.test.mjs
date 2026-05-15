@@ -21,9 +21,36 @@ test("teacher role UI completion: role-specific nav and hero match ReadyLoop tea
     "Concepts",
     "Help",
     "Turn workshop feedback into IB DT teaching evidence.",
+    "focus the next teaching move before workshop time",
+    "Demo workflow active",
+    "Sample build sessions",
     "Review class pulse",
     "Plan mini-lesson",
-    "AI reteach suggestions ready",
+    "Local Coach v2 · no live LLM",
+    "Teacher judgement stays final",
+  ].forEach(text => assert.ok(roleSrc.includes(text), `missing ${text}`));
+});
+
+test("teacher role UI completion: public demo copy avoids unverified impact and live-operation claims", () => {
+  [
+    ["save", "machine time"].join(" "),
+    ["Live", "build sessions"].join(" "),
+  ].forEach(text => assert.ok(!roleSrc.includes(text), `unsafe or overclaiming copy still present: ${text}`));
+});
+
+test("teacher role UI completion: feature guide and local Coach v2 boundaries are explicit", () => {
+  [
+    "What teachers can do here",
+    "Class Pulse",
+    "Submission Signals",
+    "Reteach Library",
+    "Reflection Evidence",
+    "How AI Coach works in this demo",
+    "Local guidance, not a live chatbot model",
+    "Uses local deterministic DT concept routes and public-demo sample context only.",
+    "Pattern matched locally, not sent to an external model.",
+    "Does not call a live LLM, grade students, approve files, or replace teacher judgement.",
+    "No grading or approval",
   ].forEach(text => assert.ok(roleSrc.includes(text), `missing ${text}`));
 });
 
@@ -66,6 +93,9 @@ test("teacher role UI completion: shared role shell styling exists", () => {
     ".dt-role-nav-item",
     ".dt-role-hero",
     ".dt-teaching-studio-grid",
+    ".dt-teacher-explainer-grid",
+    ".dt-role-coach-image",
+    ".dt-role-coach-mode",
     ".dt-role-right-rail",
     ".dt-role-table-row--button",
   ].forEach(text => assert.ok(cssSrc.includes(text), `missing ${text}`));

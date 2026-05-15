@@ -20,7 +20,9 @@
   <rect width="900" height="600" rx="30" fill="url(#bg)"/>
   <circle cx="108" cy="108" r="108" fill="#7b61ff" opacity="0.08"/>
   <circle cx="774" cy="108" r="96" fill="#ffad58" opacity="0.12"/>
-  <rect x="130" y="110" width="640" height="365" rx="29.2" fill="#fff" stroke="#dfe5f2" stroke-width="5.12" filter="url(#shadow)"/>
-    <path d="M240 395 V205 H335 C405 205 405 295 335 295 H240 M470 395 V205 M470 205 H620 M470 295 H595 M470 395 H630" fill="none" stroke="#7b61ff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M205 430 H695" stroke="#ffad58" stroke-width="10" stroke-dasharray="20 18" stroke-linecap="round"/>
+  <rect x="105" y="110" width="310" height="360" rx="24.8" fill="#fff" stroke="#dfe5f2" stroke-width="2.48" filter="url(#shadow)"/><rect x="505" y="110" width="290" height="360" rx="23.2" fill="#fff" stroke="#dfe5f2" stroke-width="2.32" filter="url(#shadow)"/>
+    <path d="M198 395 L270 205 L342 395 M226 330 H314" fill="none" stroke="#263143" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M570 385 L642 215 L715 385 M598 320 H688" fill="none" stroke="#7b61ff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="570" cy="385" r="14" fill="#ffad58"/><circle cx="642" cy="215" r="14" fill="#ffad58"/><circle cx="715" cy="385" r="14" fill="#ffad58"/><circle cx="598" cy="320" r="12" fill="#57b8ff"/><circle cx="688" cy="320" r="12" fill="#57b8ff"/>
+    <path d="M428 295 H490" stroke="#7b61ff" stroke-width="18" stroke-linecap="round"/><path d="M474 265 l38 30 l-38 30" fill="none" stroke="#7b61ff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

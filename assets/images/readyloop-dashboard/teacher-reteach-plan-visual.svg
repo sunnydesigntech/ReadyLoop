@@ -20,10 +20,14 @@
   <rect width="900" height="600" rx="30" fill="url(#bg)"/>
   <circle cx="108" cy="108" r="108" fill="#7b61ff" opacity="0.08"/>
   <circle cx="774" cy="108" r="96" fill="#ffad58" opacity="0.12"/>
-  <rect x="100" y="115" width="700" height="360" rx="28.8" fill="#fff" stroke="#dfe5f2" stroke-width="5.6000000000000005" filter="url(#shadow)"/>
-    <rect x="190" y="340" width="70" height="95" rx="18" fill="#7b61ff"/>
-    <rect x="315" y="270" width="70" height="165" rx="18" fill="#ffad58"/>
-    <rect x="440" y="220" width="70" height="215" rx="18" fill="#58c99c"/>
-    <rect x="565" y="300" width="70" height="135" rx="18" fill="#57b8ff"/>
-    <path d="M170 205 C300 320 415 125 555 245 S690 180 735 220" fill="none" stroke="#7b61ff" stroke-width="13" stroke-linecap="round"/><path d="M245 455 C330 390 485 470 660 375" fill="none" stroke="#58c99c" stroke-width="16" stroke-linecap="round"/>
+  <rect x="85" y="100" width="305" height="365" rx="24.400000000000002" fill="#fff" stroke="#dfe5f2" stroke-width="2.44" filter="url(#shadow)"/>
+    <path d="M140 185 H330 M140 245 H300 M140 305 H340" stroke="#263143" stroke-width="12" stroke-linecap="round" opacity="0.18"/>
+    <circle cx="132" cy="185" r="18" fill="#7b61ff"/><circle cx="132" cy="245" r="18" fill="#ffad58"/><circle cx="132" cy="305" r="18" fill="#58c99c"/>
+    <rect x="450" y="105" width="315" height="230" rx="18.400000000000002" fill="#fff" stroke="#dfe5f2" stroke-width="2.52" filter="url(#shadow)"/>
+    <path d="M505 220 l46 48 l98-120" fill="none" stroke="#58c99c" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="655" y="178" width="52" height="116" rx="15" fill="#b8adff" opacity="0.65"/>
+    <path d="M395 280 H440 M760 335 H810" stroke="#7b61ff" stroke-width="16" stroke-linecap="round"/><path d="M794 305 l40 30 l-40 30" fill="none" stroke="#7b61ff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="500" y="390" width="260" height="92" rx="7.36" fill="#fff" stroke="#dfe5f2" stroke-width="2.08" filter="url(#shadow)"/>
+    <circle cx="555" cy="436" r="24" fill="#57b8ff" opacity="0.5"/><circle cx="630" cy="436" r="24" fill="#ffad58" opacity="0.62"/><circle cx="705" cy="436" r="24" fill="#58c99c" opacity="0.6"/>
+    <path d="M158 430 C250 370 375 456 485 390" fill="none" stroke="#b8adff" stroke-width="10" stroke-linecap="round" opacity="0.72"/>
 </svg>

@@ -14,5 +14,6 @@ appsscript/.last-push
 
 # Local QA/browser scratch artifacts
 .tmp-*
+test-results/
 .claude/
 *.webarchive

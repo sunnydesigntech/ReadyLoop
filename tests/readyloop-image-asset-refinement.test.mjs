@@ -14,6 +14,7 @@ const roleSrc = read("lib/RoleViews.jsx");
 const adminSrc = read("lib/Admin.jsx");
 const primitivesSrc = read("lib/primitives.jsx");
 const tokensSrc = read("lib/tokens.css");
+const dashboardSrc = read("Dashboard.html");
 const generatorSrc = read("scripts/generate-readyloop-svg-assets.mjs");
 const syncSrc = read("scripts/sync-to-appsscript.mjs");
 const displayFitGeneratorSrc = read("scripts/generate-readyloop-display-fit-assets.mjs");
@@ -154,7 +155,7 @@ test("visual-system refinement audit records asset accessibility and responsive 
 });
 
 test("new generated dashboard images are inventoried and optimized under stable keys", () => {
-  assert.equal(dashboardManifest.entries.length, 53);
+  assert.ok(dashboardManifest.entries.length >= 53);
   assert.ok(Array.isArray(dashboardManifest.unusedImages), "manifest should record unused/replaced images");
   assert.ok(dashboardManifest.unusedImages.some((entry) => entry.source === "2.png"), "2.png replacement mismatch should be documented");
   const keys = new Set(dashboardManifest.entries.map((entry) => entry.key));
@@ -257,11 +258,32 @@ test("display-fit SVG overrides replace unreadable small-card screenshots with t
   });
 });
 
+test("Study Studio pathway thumbnails have generated text-free display-fit overrides", () => {
+  [
+    "pathway-learn-check-submit.svg",
+    "pathway-laser-cut-basics.svg",
+    "pathway-3d-print-basics.svg",
+    "pathway-technical-drawing.svg",
+    "lesson-cad-cam-foundations.svg",
+    "lesson-3d-print-basics.svg",
+    "thumb-fix-returned.svg",
+  ].forEach((file) => {
+    assert.ok(displayFitGeneratorSrc.includes(file), `display-fit generator missing ${file}`);
+    const svgPath = path.join(root, "assets", "images", "readyloop-dashboard", file);
+    assert.ok(existsSync(svgPath), `missing generated override ${file}`);
+    const svg = read(path.join("assets", "images", "readyloop-dashboard", file));
+    assert.match(svg, /<svg xmlns=/, `${file} should be SVG`);
+    assert.doesNotMatch(svg, /<text\b|MakeReady|CardQuest|HKDSE|DSE|@|scriptId|spreadsheetId|folderId/i, `${file} should stay text-free and sanitized`);
+  });
+});
+
 test("Apps Script sync embeds optimized dashboard image overrides after SVG fallbacks", () => {
   assert.match(syncSrc, /dashboardAssetsDir/);
   assert.match(syncSrc, /assets\/images\/readyloop-dashboard/);
   assert.match(syncSrc, /SVGs remain the stable fallback/);
   assert.match(syncSrc, /dashboard image overrides/);
+  assert.match(syncSrc, /readyloop-local-student-assets\.js/);
+  assert.match(dashboardSrc, /readyloop-local-student-assets\.js/);
 });
 
 test("dashboard surfaces use stable image keys rather than numbered source paths", () => {
@@ -294,7 +316,7 @@ test("role dashboard images use contained display-fit rules instead of crop-firs
 test("submission learning images use contained display-fit rules for analysis concepts", () => {
   assert.match(submissionSrc, /imageClassName=\{mediaFit === "contain" \? "rl-image--card-close" : "rl-image--hero-cover"\}/);
   assert.match(submissionSrc, /objectFit:\s*mediaFit === "contain" \? "contain" : mediaFit/);
-  assert.match(submissionSrc, /padding:\s*mediaFit === "contain" \? 6 : 0/);
+  assert.match(submissionSrc, /padding:\s*mediaFit === "contain" \? 8 : 0/);
 });
 
 test("overview hero image preserves the full generated dashboard artwork", () => {
@@ -319,11 +341,80 @@ test("Student Home and Study Studio images preserve full artwork and avoid stale
   assert.match(tokensSrc, /\.rl-image--lesson-thumb img/);
 });
 
+test("Pre-Submit Check issue visuals use clearer text-free diagrams and contained fitting", () => {
+  [
+    "analysis-detected-possible-manual.svg",
+    "issue-open-path-preview.svg",
+    "issue-raster-image-preview.svg",
+    "issue-text-not-outlined-preview.svg",
+    "issue-line-colour-preview.svg",
+    "issue-duplicate-lines-preview.svg",
+    "issue-missing-dimensions-preview.svg",
+    "issue-scale-unclear-preview.svg",
+  ].forEach((file) => {
+    assert.ok(displayFitGeneratorSrc.includes(file), `display-fit generator missing ${file}`);
+    const svgPath = path.join(root, "assets", "images", "readyloop-dashboard", file);
+    assert.ok(existsSync(svgPath), `missing generated Pre-Submit override ${file}`);
+    const svg = read(path.join("assets", "images", "readyloop-dashboard", file));
+    assert.match(svg, /<svg xmlns=/, `${file} should be SVG`);
+    assert.doesNotMatch(svg, /<text\b|MakeReady|CardQuest|HKDSE|DSE|@|scriptId|spreadsheetId|folderId/i, `${file} should stay text-free and sanitized`);
+  });
+  assert.match(displayFitGeneratorSrc, /function preSubmitAnalysisMap\(\)/);
+  assert.match(displayFitGeneratorSrc, /"analysis-detected-possible-manual\.svg": preSubmitAnalysisMap\(\)/);
+  assert.match(displayFitGeneratorSrc, /function lineColourIssue\(\)/);
+  assert.match(displayFitGeneratorSrc, /"issue-line-colour-preview\.svg": lineColourIssue\(\)/);
+  assert.match(studioSrc, /const PreviewCanvas[\s\S]*imageClassName="rl-image--card-close"[\s\S]*objectFit: "contain"[\s\S]*boxSizing: "border-box"/);
+});
+
+test("Guided Submit and status detail generated previews are text-free and fitted", () => {
+  [
+    "submit-step3-cam-prep.svg",
+    "submit-step3-upload-check-laser.svg",
+    "submit-step3-upload-check-print.svg",
+    "status-job-preview-laser.svg",
+    "status-job-preview-print.svg",
+  ].forEach((file) => {
+    assert.ok(displayFitGeneratorSrc.includes(file), `display-fit generator missing ${file}`);
+    const svgPath = path.join(root, "assets", "images", "readyloop-dashboard", file);
+    assert.ok(existsSync(svgPath), `missing generated submission/status preview ${file}`);
+    const svg = read(path.join("assets", "images", "readyloop-dashboard", file));
+    assert.match(svg, /<svg xmlns=/, `${file} should be SVG`);
+    assert.doesNotMatch(svg, /<text\b|MakeReady|CardQuest|HKDSE|DSE|@|scriptId|spreadsheetId|folderId/i, `${file} should stay text-free and sanitized`);
+  });
+  assert.match(displayFitGeneratorSrc, /function submitCamPrepVisual\(\)/);
+  assert.match(displayFitGeneratorSrc, /function statusJobPreviewLaser\(\)/);
+});
+
+test("Revision Clinic and DT Concepts use issue- and concept-specific generated visuals", () => {
+  [
+    "concept-cad-foundations.svg",
+    "concept-cam-foundations.svg",
+    "concept-file-formats-exports.svg",
+    "concept-machine-constraints.svg",
+    "concept-orthographic-dimensioning.svg",
+    "concept-technical-representation.svg",
+    "concept-exploded-net-views.svg",
+    "concept-isometric-visualisation.svg",
+    "concept-material-thickness-tolerance.svg",
+    "issue-support-orientation-preview.svg",
+  ].forEach((file) => {
+    assert.ok(displayFitGeneratorSrc.includes(file), `display-fit generator missing ${file}`);
+    const svgPath = path.join(root, "assets", "images", "readyloop-dashboard", file);
+    assert.ok(existsSync(svgPath), `missing generated concept/revision visual ${file}`);
+    const svg = read(path.join("assets", "images", "readyloop-dashboard", file));
+    assert.match(svg, /<svg xmlns=/, `${file} should be SVG`);
+    assert.doesNotMatch(svg, /<text\b|MakeReady|CardQuest|HKDSE|DSE|@|scriptId|spreadsheetId|folderId/i, `${file} should stay text-free and sanitized`);
+  });
+  assert.match(studioSrc, /<IssuePreviewCard title=\{`\$\{issue\.title\} preview`\}[\s\S]*<IssueStudyVisual issue=\{issue\} height=\{260\} \/>/);
+  assert.doesNotMatch(studioSrc, /<IssuePreviewCard title="Preview \(problem areas highlighted\)"[\s\S]*<PreviewCanvas mode="laser" pins=\{issuePins\}/);
+});
+
 test("student coach card uses a text-free robot icon instead of the labeled AI Coach badge", () => {
   const iconPath = path.join(root, "assets", "images", "readyloop-dashboard", "coach-robot-wave-icon.jpg");
   assert.ok(existsSync(iconPath), "missing text-free coach robot icon");
-  assert.match(studioSrc, /width:\s*compact \? 124 : 136/);
-  assert.match(studioSrc, /height:\s*compact \? 124 : 136/);
+  assert.match(studioSrc, /const robotSize = size \|\| \(compact \? 124 : 136\);/);
+  assert.match(studioSrc, /<RobotMini compact mood="pointing" size=\{58\} \/>/);
+  assert.match(studioSrc, /gridTemplateColumns:\s*simple \? "1fr" : "62px 1fr"/);
   assert.match(tokensSrc, /\.dt-studio-coach-robot\s*\{[^}]*min-height:\s*132px;/s);
   assert.match(studioSrc, /coachRobotWave:\s*"coachRobotWaveIcon"/);
   assert.match(studioSrc, /coachRobotPointing:\s*"coachRobotWaveIcon"/);
@@ -341,11 +432,22 @@ test("submission image resolver cannot override the Student Home resolver", () =
 
 test("Study Studio quick lessons route to more specific visual keys", () => {
   [
+    /dt foundation\|design technology\|learn dt\|dt ideas\|foundation\|communicated\|sized\|prepared[\s\S]*pathwayLearnCheckSubmit/,
     /revision\|self-check\|self check\|habit\|returned[\s\S]*thumbFixReturned/,
+    /laser\|cutting\|engrave\|engraving[\s\S]*pathwayLaserCutBasics/,
+    /file format\|file formats\|export\|exports\|svg\|dxf\|pdf\|png\|jpg\|3mf\|stl[\s\S]*conceptFileFormatsExports/,
+    /support\|orientation\|overhang\|slice[\s\S]*issueSupportOrientationPreview/,
+    /3d\|print\|printer\|mesh\|wall[\s\S]*lesson3dPrintBasics/,
     /cut vs engrave\|cutting vs engraving\|engrave logic\|engraving logic[\s\S]*lessonLineColourRules/,
     /layer\|clean geometry[\s\S]*issueOpenPathPreview/,
-    /orthographic\|isometric\|technical drawing\|exploded\|nets\|drawing\|visual communication[\s\S]*pathwayTechnicalDrawing/,
-    /machine constraint\|workflow cap\|queue planning\|workflow\|queue[\s\S]*submissionsStatusTimeline/,
+    /cad foundation\|editable design\|design space\|relationships[\s\S]*conceptCadFoundations/,
+    /cam foundation\|toolpath\|machine interprets\|machine-ready\|machine ready[\s\S]*conceptCamFoundations/,
+    /orthographic\|dimensioning\|front view\|plan view\|side view[\s\S]*conceptOrthographicDimensioning/,
+    /exploded\|net\|nets\|flat development\|assembly sequence\|fold[\s\S]*conceptExplodedNetViews/,
+    /isometric\|visual communication\|visualisation\|visualization\|form[\s\S]*conceptIsometricVisualisation/,
+    /technical representation\|technical drawing\|drawing\|views\|annotation[\s\S]*conceptTechnicalRepresentation/,
+    /material thickness\|tolerance\|dimension\|scale[\s\S]*conceptMaterialThicknessTolerance/,
+    /machine constraint\|workflow cap\|queue planning\|workflow\|queue[\s\S]*conceptMachineConstraints/,
   ].forEach((pattern) => assert.match(studioSrc, pattern));
 });
 

@@ -1,10 +1,10 @@
 # ReadyLoop Full System Report
 
-Updated: 2026-05-14 HKT
-Current public deployment: Apps Script `@190`
-Public demo URL: `https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec`
-Latest source verification: `480 passed, 0 failed`
-Clean release candidate: `/tmp/readyloop-release-candidate`
+Updated: 2026-05-14 HKT  
+Current public deployment: Apps Script `@190`  
+Public demo URL: `https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec`  
+Latest source verification: `480 passed, 0 failed`  
+Clean release candidate: `/tmp/readyloop-release-candidate`  
 Candidate verification: scanner `PASS`, verifier `PASS`, tests `480 passed, 0 failed`
 
 ## 1. Executive Summary
@@ -540,14 +540,14 @@ For GitHub/release:
 
 ## 13. Final Verdict
 
-`PUBLIC_DEMO`: READY and deployed at `@190`.
-Visual cleanup: deployed to public demo and test-verified.
-AI Coach v2 local concept layer: implemented and test-verified.
-Clean release candidate: PASS.
-`SCHOOL_INTERNAL`: config-ready only, disabled by default.
-Stage 1 staff pilot: `NO-GO` until school IT/admin evidence returns.
-UAT: `NO-GO`.
-Live students: `NO-GO`.
+`PUBLIC_DEMO`: READY and deployed at `@190`.  
+Visual cleanup: deployed to public demo and test-verified.  
+AI Coach v2 local concept layer: implemented and test-verified.  
+Clean release candidate: PASS.  
+`SCHOOL_INTERNAL`: config-ready only, disabled by default.  
+Stage 1 staff pilot: `NO-GO` until school IT/admin evidence returns.  
+UAT: `NO-GO`.  
+Live students: `NO-GO`.  
 GitHub publication: use clean release-candidate workflow, not dirty local `main`.
 
 ReadyLoop is not waiting on more speculative feature expansion. The next meaningful gates are human review for public/demo release decisions and external school-owned setup evidence for staff pilot decisions.

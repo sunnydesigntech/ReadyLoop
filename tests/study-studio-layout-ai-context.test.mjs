@@ -51,6 +51,26 @@ test("Study Studio layout: lesson cards have overflow-safe card hooks", () => {
   assert.match(cssSrc, /\.dt-studio-lesson-tile-title[\s\S]*overflow-wrap:\s*anywhere/);
 });
 
+test("Study Studio focus controls are real buttons that jump to sections", () => {
+  [
+    /const conceptFocusRef = React\.useRef\(null\)/,
+    /const pathwayFocusRef = React\.useRef\(null\)/,
+    /const mistakeFocusRef = React\.useRef\(null\)/,
+    /const quickFocusRef = React\.useRef\(null\)/,
+    /focusStudySection/,
+    /scrollIntoView\?\.\(\{ behavior: "smooth", block: "start" \}\)/,
+    /className=\{`dt-studio-focus-chip\$\{studyFocusKey === item\.key \? " is-active" : ""\}`\}/,
+    /aria-pressed=\{studyFocusKey === item\.key\}/,
+    /onClick=\{\(\) => focusStudySection\(item\.key\)\}/,
+  ].forEach(pattern => assert.match(studioSrc, pattern));
+  [
+    /\.dt-studio-focus-chip\s*\{/,
+    /\.dt-studio-focus-chip:hover/,
+    /\.dt-studio-focus-chip\.is-active/,
+    /\.dt-studio-section-anchor\s*\{[\s\S]*scroll-margin-top:\s*96px/,
+  ].forEach(pattern => assert.match(cssSrc, pattern));
+});
+
 test("Study Studio crash guard: progress props are passed and page recovery is user-safe", () => {
   [
     /openedConceptIds=\{openedConceptIds\}/,
