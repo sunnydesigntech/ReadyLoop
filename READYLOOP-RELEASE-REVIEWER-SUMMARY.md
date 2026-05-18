@@ -44,7 +44,7 @@ Expected current result:
 
 - Release safety scan: `PASS`.
 - Candidate verifier: `PASS`.
-- Tests: `456 passed, 0 failed`.
+- Tests: `497 passed, 0 failed`.
 - Sync: completes and regenerates Apps Script fragments.
 
 ## School-Owned Apps Script Setup
@@ -82,6 +82,8 @@ Do not deploy `SCHOOL_INTERNAL` on the public demo URL.
 - Confirm no real private data, credentials, Sheet IDs, Drive IDs, Gmail recipients, or real `.clasp.json`.
 - Confirm `PUBLIC_DEMO` remains default and safe.
 - Confirm `SCHOOL_INTERNAL` remains gated and school-owned.
+- Confirm current Coach v2 remains deterministic/local only: no live LLM/API calls, no embeddings, no training, and no fine-tuning.
+- Confirm README and AIREA release docs use the final `497 passed, 0 failed` validation baseline.
 - Review Apps Script config, Mail, Files, Jobs, and Code backend files.
 - Review public README wording and licence placeholder.
 
@@ -95,6 +97,15 @@ Stop publication if any of these are true:
 - Real `.clasp.json`, `.clasprc`, token, secret, Sheet ID, Drive ID, Gmail recipient, or student record appears.
 - `SCHOOL_INTERNAL` is enabled by default or suggested for the public demo.
 - AI wording implies grading, approval, rejection, scheduling, fabrication, hidden file inspection, or staff replacement.
+
+## AIREA Final Repo-Readiness Update - 2026-05-18
+
+- Current public deployment reference: Apps Script `@190`.
+- Current source and clean candidate test target: `497 passed, 0 failed`.
+- The candidate now includes `docs/release-candidate/AIREA-FINAL-CODE-AND-REPO-READINESS-AUDIT.md` and `docs/release-candidate/AIREA-FINAL-DEMO-READINESS-CHECK.md`.
+- README now points reviewers to current release-candidate AIREA docs instead of old presentation-pack draft files.
+- README states that live AI provider keys are not used in the current `PUBLIC_DEMO`; Coach v2 is deterministic/local and future provider integration requires separate policy, privacy, safety, and school approval.
+- Stage 1 staff pilot, UAT, and live students remain `NO-GO`.
 ## Whole-System Refinement Update - 2026-05-01
 
 - Current source deployment: Apps Script `@171`.

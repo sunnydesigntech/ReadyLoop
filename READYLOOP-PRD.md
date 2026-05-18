@@ -1,11 +1,11 @@
 # ReadyLoop Product Requirements Document
 
-Updated: 2026-05-14 HKT  
+Updated: 2026-05-18 HKT  
 Current public deployment: Apps Script `@190`  
 Public demo URL: `https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec`  
 Public demo deployment ID: `AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g`  
-Current verification baseline: `480 passed, 0 failed`  
-Clean release-candidate verification: scanner `PASS`, verifier `PASS`, tests `480 passed, 0 failed`
+Current verification baseline: `497 passed, 0 failed`  
+Clean release-candidate verification: scanner `PASS`, verifier `PASS`, tests `497 passed, 0 failed`
 
 Note: the public URL above is the intended public Apps Script `/exec` deployment. `SCHOOL_INTERNAL` remains disabled and must not be enabled on the public deployment.
 
@@ -437,8 +437,8 @@ Recent confirmed milestones:
 
 Current test baseline:
 
-- source tests: `480 passed, 0 failed`;
-- clean release-candidate tests: `480 passed, 0 failed`;
+- source tests: `497 passed, 0 failed`;
+- clean release-candidate tests: `497 passed, 0 failed`;
 - clean release-candidate scanner: `PASS`;
 - clean release-candidate verifier: `PASS`.
 

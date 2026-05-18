@@ -1,15 +1,14 @@
 # ReadyLoop Release Candidate Manifest
 
-Generated: 2026-05-03 21:35:00 HKT
+Generated: 2026-05-18 HKT
 
 Release candidate path: `/tmp/readyloop-release-candidate`
 
 ## Source State
 
-- Source Apps Script deployment: `@188`.
+- Source Apps Script deployment: `@190`.
 - Public demo URL: `https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec`.
-- Source test baseline before final product hardening: `380 passed, 0 failed`.
-- Current source test result after student-home landing cleanup: `456 passed, 0 failed`.
+- Current source test result after AIREA final repo-readiness sweep: `497 passed, 0 failed`.
 - GitHub status: not pushed, not committed, not staged from the mixed dirty tree.
 
 ## Release Mode Boundary
@@ -47,8 +46,9 @@ Copied categories:
 - overview hero fit correction preserving the full supplied `heroOverviewReadyLoop` dashboard artwork with `object-fit: contain` instead of crop-first cover.
 - Student Home/Study Studio final image-fit correction: `heroHomeLearningStudio` now uses the restored original fabrication-workspace image, `2.png` is documented as an unused Student Home mismatch, Study Studio thumbnails use full-image containment, and SubmissionForm image lookup no longer overrides Student Studio image lookup.
 - image exhibition fit correction: the Student Home fabrication hero and Studio Coach badge were recropped around their useful subject areas, and Study Studio "Up next for you" previews were enlarged with title-aware concept art.
-- full image display-fit correction: text-free SVG overrides were generated for small-card, issue, operational, empty-state, and coach contexts; hero scenes now use full contain; the verified live deployment is Apps Script `@187`.
-- student-home landing cleanup: public demo mode now opens the Student dashboard directly, while the Overview remains available from the role switcher; Student Home no longer leads with the returned `J-2043` next-action banner.
+- full image display-fit correction: text-free SVG overrides were generated for small-card, issue, operational, empty-state, and coach contexts; hero scenes now use full contain.
+- public demo readiness hardening: public demo mode opens the Student dashboard directly, while the Overview remains available from the role switcher; Student Home no longer leads with the returned `J-2043` next-action banner.
+- final AIREA repo-readiness sweep: README, PRD, full system report, and release-candidate reports now align to `497 passed, 0 failed`, deterministic/local Coach v2, Topic 6 framing, and no live LLM/API/training/fine-tuning.
 
 ## Excluded File List
 
@@ -106,7 +106,7 @@ Results:
 
 - `npm install` completed. Node engine warnings were reported because local Node is `v18.14.0` while `@google/clasp` prefers Node `>=20`; install still completed.
 - `node scripts/readyloop-verify-release-candidate.mjs /tmp/readyloop-release-candidate`: `PASS`.
-- `npm test`: `456 passed, 0 failed`.
+- `npm test`: `497 passed, 0 failed`.
 - `npm run sync`: completed and regenerated Apps Script fragments using bundled local assets.
 - Final post-sync release safety scan: `PASS`.
 - Final post-sync release verifier: `PASS`.
@@ -131,7 +131,7 @@ Results:
 - Review Student Home/Study Studio image fit correction: `heroHomeLearningStudio` uses the original Student Home image, Study Studio pathway and lesson cards use full-image containment, and title-aware routing avoids repeating unrelated CAD/CAM thumbnails.
 - Review image exhibition fit correction: `hero-home-learning-studio.jpg` and `coach-badge-ready-loop.jpg` are tighter optimized crops of existing source images, Study Studio lesson previews are larger and title-aware, and stable asset keys remain unchanged.
 - Review full image display-fit correction: `@187` is the verified live bundle after correcting the local Apps Script push root; small-card SVG variants should be reviewed for visual clarity and licensing before publication.
-- Review student-home landing cleanup: `@188` is the verified live bundle for starting public demo visitors on the Student dashboard and suppressing the returned-issue banner on Student Home only.
+- Review final AIREA repo-readiness sweep: `@190` remains the public-demo deployment reference, README no longer shows stale `322 passed` validation, current demo wording does not present live provider keys as active, and release docs now state deterministic/local Coach v2 with no live LLM/API/training/fine-tuning.
 
 ## Publication Status
 

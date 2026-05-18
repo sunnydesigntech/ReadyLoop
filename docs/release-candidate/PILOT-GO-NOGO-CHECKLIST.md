@@ -1,7 +1,7 @@
 # ReadyLoop Pilot Go/No-Go Checklist
 
 Updated: 2026-05-04 HKT  
-Source of truth: public deployment `@188`, `456 passed, 0 failed`, `PUBLIC_DEMO` ready, `SCHOOL_INTERNAL` config-ready but blocked until school-owned resources exist
+Source of truth: public deployment `@190`, `497 passed, 0 failed`, `PUBLIC_DEMO` ready, `SCHOOL_INTERNAL` config-ready but blocked until school-owned resources exist
 
 ## Decision Rule
 

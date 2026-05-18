@@ -280,28 +280,28 @@ flowchart TB
 | `prompts/` | versioned AI prompt specifications |
 | `tests/` | Node-based regression tests |
 | `scripts/sync-to-appsscript.mjs` | syncs frontend source into Apps Script HTML fragments |
-| `SUBMISSION-FORM-ANSWERS-MAKEREADY.md` | competition form copy |
-| `PITCH-SCRIPT-3-MINUTES.md` | 3-minute presentation script |
-| `SLIDE-DECK-OUTLINE-15-SLIDES.md` | 15-slide deck outline with slide text, visual direction, and speaker notes |
-| `FINAL-DEMO-CLICK-PATH.md` | exact live demo path |
-| `FINAL-RESPONSIBLE-AI-AND-PRIVACY.md` | responsible AI and privacy statement |
+| `docs/release-candidate/` | current AIREA readiness, safety, pilot, QA, and review artifacts |
+| `docs/release-candidate/AIREA-PRODUCT-READINESS-REPORT.md` | current product-readiness source of truth |
+| `docs/release-candidate/AIREA-TOPIC6-PEDAGOGY-INTEGRATION-MAPPING.md` | Topic 6 pedagogy-integration mapping |
+| `docs/release-candidate/AI-COACH-V2-AUTOMATED-EVAL-REPORT.md` | deterministic Coach v2 evaluation summary |
+| `docs/release-candidate/PILOT-STAGE-1-READINESS-REPORT.md` | school-owned staff-pilot gate status |
 
 ---
 
-## Presentation Pack
+## AIREA Review Support
 
-This repository includes a complete competition support pack.
+Current review support lives in `docs/release-candidate/`. Those files separate product-readiness evidence, AI Coach QA, public-demo journey QA, origin evidence, and staff-pilot blockers.
 
 | File | Use |
 | --- | --- |
-| `SUBMISSION-FORM-ANSWERS-MAKEREADY.md` | copy into the AIREA submission form |
-| `PITCH-SCRIPT-3-MINUTES.md` | video or live presentation script |
-| `SLIDE-DECK-OUTLINE-15-SLIDES.md` | visual slide-by-slide plan |
-| `FINAL-DEMO-CLICK-PATH.md` | rehearse the live demo |
-| `FINAL-RISK-AND-SAFETY-NOTES.md` | safety and privacy notes |
-| `MAKE_READY_FINAL_SUBMISSION_CHECKLIST.md` | final submission checklist |
+| `AIREA-PRODUCT-READINESS-REPORT.md` | final product/demo readiness summary for human review |
+| `AIREA-PRODUCT-GAP-AUDIT.md` | criterion-by-criterion AIREA product gap audit |
+| `AIREA-IMPACT-AND-RESPONSIBILITY-COPY-REVIEW.md` | responsibility, human-control, and impact-copy review |
+| `AIREA-ORIGIN-AND-IMPACT-EVIDENCE-AUDIT.md` | real workflow origin and request-count wording audit |
+| `AIREA-TOPIC6-PEDAGOGY-INTEGRATION-MAPPING.md` | why ReadyLoop fits Topic 6 |
+| `AI-COACH-V2-HUMAN-REVIEW-PACKET.md` | DT teacher / technician / curriculum review packet |
 
-The slide outline is written to be visual, attractive, tech-forward, and not boring. Each slide includes main slide text, visual direction, and speaker notes.
+Older presentation-support files, if present in a local working copy, should be treated as historical drafting aids. The release-candidate docs above are the current source of truth for AIREA Stage 2 readiness.
 
 ---
 
@@ -343,14 +343,15 @@ Apps Script editor project:
 
 The Apps Script editor project ID is intentionally not published in this public README. Maintainers should connect their own local `.clasp.json` or request access through the school Google Workspace account.
 
-Required script properties for a real deployment:
+Required school-owned script properties for a future internal deployment:
 
 | Property | Purpose |
 | --- | --- |
 | `SHEET_ID_JOBS` | spreadsheet containing Jobs, Users, Audit |
 | `DRIVE_FOLDER_ID` | Drive folder for uploaded/reference files |
-| `DEMO_MODE` | public demo write guard |
-| `ANTHROPIC_API_KEY` | optional live AI provider key; deterministic fallback works without it |
+| `DEMO_MODE` | public-demo write guard |
+
+Live AI provider keys are not used in the current `PUBLIC_DEMO`. The active Coach v2 layer is deterministic/local. Any future live provider integration requires separate policy, privacy, safety, and school approval.
 
 ---
 
@@ -368,10 +369,11 @@ The regression suite checks:
 | deployment safety | Apps Script fragment sync, prompt guard parity |
 | responsive layout | top bar, role shell, right rail, laptop breakpoints |
 
-Latest full validation:
+Latest reported validation:
 
 ```txt
-322 passed, 0 failed
+497 passed, 0 failed after final public-demo/repo readiness hardening.
+Clean release-candidate scanner, verifier, and tests passed in the latest clean candidate workflow.
 ```
 
 ---

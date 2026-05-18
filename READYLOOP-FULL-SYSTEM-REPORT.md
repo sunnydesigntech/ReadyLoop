@@ -1,11 +1,11 @@
 # ReadyLoop Full System Report
 
-Updated: 2026-05-14 HKT  
+Updated: 2026-05-18 HKT  
 Current public deployment: Apps Script `@190`  
 Public demo URL: `https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec`  
-Latest source verification: `480 passed, 0 failed`  
+Latest source verification: `497 passed, 0 failed`  
 Clean release candidate: `/tmp/readyloop-release-candidate`  
-Candidate verification: scanner `PASS`, verifier `PASS`, tests `480 passed, 0 failed`
+Candidate verification: scanner `PASS`, verifier `PASS`, tests `497 passed, 0 failed`
 
 ## 1. Executive Summary
 
@@ -25,8 +25,8 @@ The highest-leverage current product improvement has been the local deterministi
 | Public URL | `https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec` |
 | Public access | Apps Script manifest uses `ANYONE_ANONYMOUS` web app access |
 | HTTP/browser-style check | `200` observed after `@190` deployment |
-| Source tests | `480 passed, 0 failed` |
-| Clean candidate tests | `480 passed, 0 failed` |
+| Source tests | `497 passed, 0 failed` |
+| Clean candidate tests | `497 passed, 0 failed` |
 | Clean candidate scanner | `PASS` |
 | Clean candidate verifier | `PASS` |
 | `PUBLIC_DEMO` | Ready, sample/session-only |
@@ -403,11 +403,11 @@ Important evidence rule:
 Latest confirmed checks:
 
 - `npm run sync`: PASS.
-- `npm test`: PASS, `480 passed, 0 failed`.
+- `npm test`: PASS, `497 passed, 0 failed`.
 - `node scripts/readyloop-release-safety-scan.mjs docs/release-candidate`: PASS.
 - Clean `/tmp/readyloop-release-candidate` safety scan: PASS.
 - Clean `/tmp/readyloop-release-candidate` verifier: PASS.
-- Clean `/tmp/readyloop-release-candidate` tests: PASS, `480 passed, 0 failed`.
+- Clean `/tmp/readyloop-release-candidate` tests: PASS, `497 passed, 0 failed`.
 
 Root working tree checks:
 

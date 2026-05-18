@@ -11,8 +11,8 @@ Decision standard: evidence-based GO/NO-GO only
 | Project path used | Current local ReadyLoop workspace checkout |
 | Release-candidate path used | `/tmp/readyloop-release-candidate` after clean candidate refresh |
 | Source documents used | `docs/release-candidate/STAFF-PILOT-RUNBOOK.md`, `docs/release-candidate/UAT-EVIDENCE-LOG.md`, `docs/release-candidate/FILE-ANALYSIS-VS-TECHNICIAN-DECISIONS.md`, `docs/release-candidate/PILOT-GO-NOGO-CHECKLIST.md`, `READYLOOP-FULL-SYSTEM-REPORT.md`, `READYLOOP-PRD.md` |
-| Public deployment baseline | Apps Script `@188` |
-| Test baseline | `456 passed, 0 failed` |
+| Public deployment baseline | Apps Script `@190` |
+| Test baseline | `497 passed, 0 failed` |
 | Public demo status | `PUBLIC_DEMO` ready and frozen; sample/session-only |
 | School-internal status | `SCHOOL_INTERNAL` config-ready, but blocked until school-owned Apps Script, Sheet, `Users`, `Audit`, Script Properties, Drive/reference policy, Gmail policy, preflight, dry-run rehearsal, and staff UAT evidence exist |
 | Live student status | `NO-GO`; blocked by UAT, privacy, retention, email, Drive/access, support, rollback, and staff sign-off |
@@ -32,7 +32,7 @@ Status meanings:
 | Required item | Status | Evidence | Owner | Next safe action |
 | --- | --- | --- | --- | --- |
 | School-owned Apps Script exists | NO-GO | No school-owned Apps Script project name, deployment, or owner evidence was provided. | School IT/admin | Create a separate school-owned Apps Script project and record the project name as safe evidence. |
-| Public demo remains separate and unchanged | GO | `READYLOOP-FULL-SYSTEM-REPORT.md` and `READYLOOP-PRD.md` record public deployment `@188`, `PUBLIC_DEMO` ready/safe, and no production behavior in public demo. This assessment changed docs/templates only. | ReadyLoop maintainer | Keep public demo frozen; do not enable `SCHOOL_INTERNAL`, Gmail, Drive upload, private Drive fetch, or school Sheet writes on the public deployment. |
+| Public demo remains separate and unchanged | GO | `READYLOOP-FULL-SYSTEM-REPORT.md` and `READYLOOP-PRD.md` record public deployment `@190`, `PUBLIC_DEMO` ready/safe, and no production behavior in public demo. This assessment changed docs/templates only. | ReadyLoop maintainer | Keep public demo frozen; do not enable `SCHOOL_INTERNAL`, Gmail, Drive upload, private Drive fetch, or school Sheet writes on the public deployment. |
 | School-owned Sheet exists | NO-GO | No school-owned Sheet name or ownership evidence was provided. | School IT/admin | Create or identify the school-owned pilot Sheet and record the Sheet name only. |
 | `Jobs` tab exists | NO-GO | No school-owned Sheet evidence; therefore no `Jobs` tab evidence. | School IT/admin | Add `Jobs` tab or configured submissions tab to the school-owned Sheet. |
 | `Users` tab exists | NO-GO | No school-owned Sheet evidence; therefore no `Users` tab evidence. | School IT/admin | Add `Users` tab to the school-owned Sheet. |

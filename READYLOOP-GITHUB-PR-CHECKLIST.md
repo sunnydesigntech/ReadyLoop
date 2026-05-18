@@ -15,7 +15,7 @@ Release candidate path: `/tmp/readyloop-release-candidate`
 
 - Release candidate path exists: `/tmp/readyloop-release-candidate`.
 - Release safety scan result: `PASS`.
-- Candidate test result: `441 passed, 0 failed`.
+- Candidate test result: `497 passed, 0 failed`.
 - `npm run sync` works in the candidate.
 - Real `.clasp.json` is excluded.
 - Redacted clasp template exists: `appsscript/.clasp.example.json`.
@@ -104,3 +104,11 @@ Stop before commit/push if scanner, verifier, tests, sync, or human review fails
 - Required source/candidate test result before PR: `441 passed, 0 failed`.
 - Include `READYLOOP-END-TO-END-PRODUCT-QA.md`, `tests/readyloop-end-to-end-product-qa.test.mjs`, and regenerated Apps Script fragments in the review set.
 - Confirm file-analysis reliability wording, `Technician still reviews`, Ask Coach final prompts, public-demo safety, and no-hidden-file-inspection boundaries remain intact.
+
+## AIREA Final Repo-Readiness Update - 2026-05-18
+
+- Candidate source deployment reference: Apps Script `@190`.
+- Required source/candidate test result before PR: `497 passed, 0 failed`.
+- Include `docs/release-candidate/AIREA-FINAL-CODE-AND-REPO-READINESS-AUDIT.md` and `docs/release-candidate/AIREA-FINAL-DEMO-READINESS-CHECK.md` in the review set.
+- Confirm README no longer shows stale `322 passed` validation or active live-provider setup wording.
+- Confirm current public demo remains `PUBLIC_DEMO`, sample/session-only, deterministic/local Coach v2, and no live LLM/API/training/fine-tuning.
