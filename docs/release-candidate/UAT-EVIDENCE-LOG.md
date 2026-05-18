@@ -11,7 +11,7 @@ Scope: controlled school-owned staff pilot with sample users and `RL-PILOT-*` ro
 | Apps Script deployment/version |  |
 | Active mode | `SCHOOL_INTERNAL` in school-owned project only |
 | Public demo status | `PUBLIC_DEMO` remains unchanged |
-| Public deployment baseline | Apps Script `@188` |
+| Public deployment baseline | Apps Script `@190` |
 | Test Sheet name |  |
 | Tabs confirmed | `Jobs`, `Users`, `Audit` |
 | Gmail status | Disabled for first UAT |

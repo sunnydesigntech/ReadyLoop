@@ -325,6 +325,8 @@ docs/release-candidate/AI-COACH-V2-AIREA-QUALITY-AUDIT.md
 docs/release-candidate/AI-COACH-V2-AUTOMATED-EVAL-REPORT.md
 docs/release-candidate/AI-COACH-V2-HUMAN-REVIEW-PACKET.md
 docs/release-candidate/AI-COACH-V2-QA-MATRIX.md
+docs/release-candidate/AIREA-FINAL-CODE-AND-REPO-READINESS-AUDIT.md
+docs/release-candidate/AIREA-FINAL-DEMO-READINESS-CHECK.md
 docs/release-candidate/AIREA-IMPACT-AND-RESPONSIBILITY-COPY-REVIEW.md
 docs/release-candidate/AIREA-ORIGIN-AND-IMPACT-EVIDENCE-AUDIT.md
 docs/release-candidate/AIREA-PRODUCT-GAP-AUDIT.md

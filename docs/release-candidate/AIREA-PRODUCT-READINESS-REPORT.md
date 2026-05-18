@@ -1,6 +1,7 @@
 # ReadyLoop AIREA Product Readiness Report
 
 Generated: 2026-05-14 18:45 HKT  
+Final repo-readiness sweep updated: 2026-05-15 20:39 HKT  
 Scope: product/demo hardening for AIREA 2026 Stream 1 / Topic 6 human review.  
 Deployment status: not deployed in this pass.
 
@@ -10,10 +11,10 @@ Deployment status: not deployed in this pass.
 |---|---|
 | Current public deployment | Apps Script `@190` |
 | Public demo mode | `PUBLIC_DEMO`, sample/session-only |
-| Source test baseline before this pass | `481 passed, 0 failed` |
-| Clean release-candidate baseline before this pass | scanner `PASS`, verifier `PASS`, tests `481 passed, 0 failed` |
-| Source test result after this pass | `481 passed, 0 failed` |
-| Clean release-candidate result after this pass | scanner `PASS`, verifier `PASS`, tests `481 passed, 0 failed` |
+| Source test baseline before this final sweep | `481 passed, 0 failed` |
+| Clean release-candidate baseline before this final sweep | scanner `PASS`, verifier `PASS`, tests `481 passed, 0 failed` |
+| Source test result after this final sweep | `497 passed, 0 failed` |
+| Latest clean release-candidate result recorded before this docs-only sweep | scanner `PASS`, verifier `PASS`, tests `497 passed, 0 failed` |
 | `SCHOOL_INTERNAL` | disabled/config-ready only |
 | Stage 1 staff pilot | `NO-GO` |
 | UAT | `NO-GO` |
@@ -32,6 +33,7 @@ Deployment status: not deployed in this pass.
 | Origin and impact evidence audit | Separate repository-supported early request evidence from owner-reported 1200+ wider workflow history. |
 | Topic 6 pedagogy mapping | Show how ReadyLoop integrates AI into learning tools, DT pedagogy, an online Apps Script platform, and the workshop feedback loop. |
 | Overview/Ask Coach wording update | Make the Google Forms/Workspace origin and safe request-count wording product-visible without exposing private data or overclaiming. |
+| README/repo-readiness sweep | Removed stale validation and live-provider wording from public README; added final readiness audit and demo rehearsal check. |
 
 ## Decisions
 
@@ -81,14 +83,14 @@ Deployment status: not deployed in this pass.
 | Check | Result |
 |---|---|
 | `npm run sync` | PASS |
-| `npm test` | PASS, `481 passed, 0 failed` |
+| `npm test` | PASS, `497 passed, 0 failed` |
 | `node scripts/readyloop-release-safety-scan.mjs docs/release-candidate` | PASS |
 | `node scripts/readyloop-release-safety-scan.mjs` from dirty local root | FAIL on pre-existing local `.clasp.json` only |
 | `node scripts/readyloop-verify-release-candidate.mjs` from dirty local root | FAIL on dirty-root-only candidate hygiene: `.git`, `.claude`, local `.clasp.json`, missing root candidate filelist/template |
-| Clean `/tmp/readyloop-release-candidate` docs safety scan | PASS |
-| Clean `/tmp/readyloop-release-candidate` root safety scan | PASS |
-| Clean `/tmp/readyloop-release-candidate` verifier | PASS |
-| Clean `/tmp/readyloop-release-candidate` tests | PASS, `481 passed, 0 failed` |
+| Latest recorded clean `/tmp/readyloop-release-candidate` docs safety scan | PASS, not rerun in this docs-only sweep |
+| Latest recorded clean `/tmp/readyloop-release-candidate` root safety scan | PASS, not rerun in this docs-only sweep |
+| Latest recorded clean `/tmp/readyloop-release-candidate` verifier | PASS, not rerun in this docs-only sweep |
+| Latest recorded clean `/tmp/readyloop-release-candidate` tests | PASS, `497 passed, 0 failed`; not rerun in this docs-only sweep |
 
 The dirty-root failures were not fixed in place because the local working tree is not the publishable release candidate. The clean candidate excludes local clasp configuration and credential-like files.
 

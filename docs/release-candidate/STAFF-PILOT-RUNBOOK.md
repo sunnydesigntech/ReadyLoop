@@ -1,8 +1,8 @@
 # ReadyLoop Staff Pilot Runbook
 
 Updated: 2026-05-04 HKT  
-Current public deployment: Apps Script `@188`  
-Current verification baseline: `456 passed, 0 failed`
+Current public deployment: Apps Script `@190`  
+Current verification baseline: `497 passed, 0 failed`
 
 ## Purpose
 
