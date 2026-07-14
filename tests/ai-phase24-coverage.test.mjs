@@ -32,7 +32,7 @@ async function ask(question) {
 }
 
 test("phase24: prompt version and libraries expose final readiness coverage", () => {
-  assert.equal(AI.PROMPT_VERSIONS.ask_sidekick, "5.7");
+  assert.equal(AI.PROMPT_VERSIONS.ask_sidekick, "6.0");
   assert.ok(AI.AI_LIBRARY.CONCEPT_GUIDE_LIBRARY.kerf);
   assert.ok(AI.AI_LIBRARY.LEARNING_PATHWAY_GUIDES.dt_foundations);
   assert.ok(AI.AI_LIBRARY.SUPPORT_GUIDE_LIBRARY.pdf_file);
@@ -42,10 +42,10 @@ test("phase24: prompt version and libraries expose final readiness coverage", ()
 });
 
 test("phase24: Apps Script Ask proxy mirrors prompt version and known-answer guard", () => {
-  assert.match(aiServerSrc, /ask_sidekick:\s+'5\.7'/);
+  assert.match(aiServerSrc, /ask_sidekick:\s+'6\.0'/);
   assert.match(aiServerSrc, /function knownSidekickAnswer_/);
   assert.match(aiServerSrc, /pre-authored-v7-server/);
-  assert.match(aiServerSrc, /No\. The AI is not grading students or making fabrication decisions\./);
+  assert.match(aiServerSrc, /No\. The AI does not grade, does not approve, does not reject, does not schedule, and does not fabricate jobs\./);
   assert.match(aiServerSrc, /For 3D printing, upload the printable model file, usually STL or 3MF/);
   assert.match(aiServerSrc, /Teach me the DT foundations I should know before a fabrication submission/i);
 });

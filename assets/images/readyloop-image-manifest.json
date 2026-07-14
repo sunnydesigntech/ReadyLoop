@@ -1,0 +1,603 @@
+{
+  "sourceDirectory": "assets/images",
+  "optimizedDirectory": "assets/images/readyloop-dashboard",
+  "status": "52 target asset keys are mapped; small-card, issue, empty-state, and operational dashboard contexts prefer text-free SVG display-fit variants where tiny screenshot text would be unreadable.",
+  "unusedImages": [
+    {
+      "source": "2.png",
+      "reason": "Not used for heroHomeLearningStudio after user review: it is a full UI mockup/dashboard composition, while the requested Student Home original is the laser/CAD fabrication workspace image."
+    }
+  ],
+  "entries": [
+    {
+      "source": "1.png",
+      "optimized": "hero-overview-ready-loop.jpg",
+      "key": "heroOverviewReadyLoop",
+      "pageRole": "Overview",
+      "purpose": "public demo overview hero",
+      "status": "SUITABLE"
+    },
+    {
+      "source": "student-home-original.png",
+      "optimized": "hero-home-learning-studio.jpg",
+      "key": "heroHomeLearningStudio",
+      "pageRole": "Student Home",
+      "purpose": "original laser/CAD fabrication workspace hero",
+      "status": "SUITABLE"
+    },
+    {
+      "source": "3.png",
+      "optimized": "pathway-learn-check-submit.svg",
+      "key": "pathwayLearnCheckSubmit",
+      "pageRole": "Overview/Student Home",
+      "purpose": "learn-check-submit pathway",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "4.png",
+      "optimized": "hero-study-studio.jpg",
+      "key": "heroStudyStudio",
+      "pageRole": "Study Studio",
+      "purpose": "study studio hero",
+      "status": "SUITABLE"
+    },
+    {
+      "source": "5.png",
+      "optimized": "lesson-cad-cam-foundations.svg",
+      "key": "lessonCadCamFoundations",
+      "pageRole": "Study Studio",
+      "purpose": "CAD/CAM lesson",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "6.png",
+      "optimized": "lesson-vector-raster.svg",
+      "key": "lessonVectorRaster",
+      "pageRole": "Study Studio",
+      "purpose": "vector vs raster lesson",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "7.png",
+      "optimized": "lesson-line-colour-rules.svg",
+      "key": "lessonLineColourRules",
+      "pageRole": "Study Studio",
+      "purpose": "line colour rules lesson",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "8.png",
+      "optimized": "lesson-tolerance-kerf.svg",
+      "key": "lessonToleranceKerf",
+      "pageRole": "Study Studio",
+      "purpose": "tolerance and kerf lesson",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "9.png",
+      "optimized": "lesson-3d-print-basics.svg",
+      "key": "lesson3dPrintBasics",
+      "pageRole": "Study Studio",
+      "purpose": "3D print basics lesson",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "10.png",
+      "optimized": "hero-pre-submit-check.jpg",
+      "key": "heroPreSubmitCheck",
+      "pageRole": "Pre-Submit",
+      "purpose": "pre-submit check hero",
+      "status": "SUITABLE"
+    },
+    {
+      "source": "11.png",
+      "optimized": "issue-open-path-preview.svg",
+      "key": "issueOpenPathPreview",
+      "pageRole": "Pre-Submit/File Analysis",
+      "purpose": "open path issue preview",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "12.png",
+      "optimized": "issue-raster-image-preview.svg",
+      "key": "issueRasterImagePreview",
+      "pageRole": "Pre-Submit/File Analysis",
+      "purpose": "raster image issue preview",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "13.png",
+      "optimized": "issue-text-not-outlined-preview.svg",
+      "key": "issueTextNotOutlinedPreview",
+      "pageRole": "Pre-Submit/File Analysis",
+      "purpose": "text not outlined issue preview",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "14.png",
+      "optimized": "issue-line-colour-preview.svg",
+      "key": "issueLineColourPreview",
+      "pageRole": "Pre-Submit/File Analysis",
+      "purpose": "line colour issue preview",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "15.png",
+      "optimized": "issue-duplicate-lines-preview.svg",
+      "key": "issueDuplicateLinesPreview",
+      "pageRole": "Pre-Submit/File Analysis",
+      "purpose": "duplicate lines issue preview",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "16.png",
+      "optimized": "issue-missing-dimensions-preview.svg",
+      "key": "issueMissingDimensionsPreview",
+      "pageRole": "Pre-Submit/File Analysis",
+      "purpose": "missing dimensions issue preview",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "17.png",
+      "optimized": "issue-scale-unclear-preview.svg",
+      "key": "issueScaleUnclearPreview",
+      "pageRole": "Pre-Submit/File Analysis",
+      "purpose": "scale unclear issue preview",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "18.png",
+      "optimized": "analysis-levels-visual.jpg",
+      "key": "analysisLevelsVisual",
+      "pageRole": "File Analysis",
+      "purpose": "checklist vs metadata vs content analysis levels",
+      "status": "SUITABLE"
+    },
+    {
+      "source": "19.png",
+      "optimized": "analysis-detected-possible-manual.svg",
+      "key": "analysisDetectedPossibleManual",
+      "pageRole": "File Analysis",
+      "purpose": "detected possible manual check grouping",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "20.png",
+      "optimized": "sample-svg-analysis-visual.svg",
+      "key": "sampleSvgAnalysisVisual",
+      "pageRole": "Pre-Submit/File Analysis",
+      "purpose": "sample SVG analysis",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "21.png",
+      "optimized": "sample-stl-analysis-visual.svg",
+      "key": "sampleStlAnalysisVisual",
+      "pageRole": "Pre-Submit/File Analysis",
+      "purpose": "sample STL analysis",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "22.png",
+      "optimized": "hero-guided-submit.jpg",
+      "key": "heroGuidedSubmit",
+      "pageRole": "Guided Submit",
+      "purpose": "guided submit hero",
+      "status": "SUITABLE"
+    },
+    {
+      "source": "23.png",
+      "optimized": "drive-reference-only-visual.svg",
+      "key": "driveReferenceOnlyVisual",
+      "pageRole": "Submit/Receipt",
+      "purpose": "Drive reference-only boundary",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "24.png",
+      "optimized": "receipt-demo-safe-visual.svg",
+      "key": "receiptDemoSafeVisual",
+      "pageRole": "Receipt",
+      "purpose": "public-demo safe receipt",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "25.png",
+      "optimized": "submissions-status-timeline.svg",
+      "key": "submissionsStatusTimeline",
+      "pageRole": "Submissions",
+      "purpose": "submission status timeline",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "26.png",
+      "optimized": "hero-revision-clinic.jpg",
+      "key": "heroRevisionClinic",
+      "pageRole": "Revision Clinic",
+      "purpose": "revision clinic hero",
+      "status": "SUITABLE"
+    },
+    {
+      "source": "27.png",
+      "optimized": "thumb-fix-returned.svg",
+      "key": "thumbFixReturned",
+      "pageRole": "Revision Clinic",
+      "purpose": "fix returned work thumbnail",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "28.png",
+      "optimized": "thumb-reflection-studio.svg",
+      "key": "thumbReflectionStudio",
+      "pageRole": "Reflect",
+      "purpose": "reflection studio visual",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "29.png",
+      "optimized": "hero-progress-learning-map.jpg",
+      "key": "heroProgressLearningMap",
+      "pageRole": "My Progress",
+      "purpose": "progress learning map",
+      "status": "SUITABLE"
+    },
+    {
+      "source": "30.png",
+      "optimized": "hero-help-support.jpg",
+      "key": "heroHelpSupport",
+      "pageRole": "Help",
+      "purpose": "help and support hero",
+      "status": "SUITABLE"
+    },
+    {
+      "source": "31.png",
+      "optimized": "coach-badge-ready-loop.svg",
+      "key": "coachBadgeReadyLoop",
+      "pageRole": "Ask Coach",
+      "purpose": "coach badge",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "31.png",
+      "optimized": "coach-robot-wave-icon.jpg",
+      "key": "coachRobotWaveIcon",
+      "pageRole": "Ask Coach",
+      "purpose": "text-free coach robot icon for compact coach cards",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "32.png",
+      "optimized": "coach-context-visual.jpg",
+      "key": "coachContextVisual",
+      "pageRole": "Ask Coach",
+      "purpose": "coach context visual",
+      "status": "SUITABLE"
+    },
+    {
+      "source": "33.png",
+      "optimized": "hero-teacher-monitoring.svg",
+      "key": "heroTeacherMonitoring",
+      "pageRole": "Teacher",
+      "purpose": "teacher monitoring hero",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "34.png",
+      "optimized": "teacher-issue-trends-visual.svg",
+      "key": "teacherIssueTrendsVisual",
+      "pageRole": "Teacher",
+      "purpose": "issue trends visual",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "35.png",
+      "optimized": "teacher-reteach-plan-visual.svg",
+      "key": "teacherReteachPlanVisual",
+      "pageRole": "Teacher",
+      "purpose": "reteach planning visual",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "36.png",
+      "optimized": "teacher-reflection-evidence-visual.svg",
+      "key": "teacherReflectionEvidenceVisual",
+      "pageRole": "Teacher",
+      "purpose": "reflection evidence visual",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "37.png",
+      "optimized": "hero-technician-queue.svg",
+      "key": "heroTechnicianQueue",
+      "pageRole": "Technician",
+      "purpose": "technician queue hero",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "38.png",
+      "optimized": "technician-file-review-visual.svg",
+      "key": "technicianFileReviewVisual",
+      "pageRole": "Technician",
+      "purpose": "file review visual",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "39.png",
+      "optimized": "technician-human-decision-visual.svg",
+      "key": "technicianHumanDecisionVisual",
+      "pageRole": "Technician",
+      "purpose": "human decision visual",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "40.png",
+      "optimized": "technician-status-history-visual.svg",
+      "key": "technicianStatusHistoryVisual",
+      "pageRole": "Technician",
+      "purpose": "status history visual",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "41.png",
+      "optimized": "hero-admin-safety.svg",
+      "key": "heroAdminSafety",
+      "pageRole": "Admin",
+      "purpose": "admin safety hero",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "42.png",
+      "optimized": "admin-preflight-visual.svg",
+      "key": "adminPreflightVisual",
+      "pageRole": "Admin",
+      "purpose": "preflight visual",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "43.png",
+      "optimized": "admin-analysis-capability-visual.svg",
+      "key": "adminAnalysisCapabilityVisual",
+      "pageRole": "Admin",
+      "purpose": "file-analysis capability visual",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "44.png",
+      "optimized": "admin-school-owned-deployment-visual.svg",
+      "key": "adminSchoolOwnedDeploymentVisual",
+      "pageRole": "Admin",
+      "purpose": "school-owned deployment visual",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "45.png",
+      "optimized": "public-demo-safety-visual.svg",
+      "key": "publicDemoSafetyVisual",
+      "pageRole": "Admin/Overview",
+      "purpose": "public demo safety visual",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "46.png",
+      "optimized": "school-internal-config-visual.jpg",
+      "key": "schoolInternalConfigVisual",
+      "pageRole": "Admin",
+      "purpose": "school internal config visual",
+      "status": "SUITABLE"
+    },
+    {
+      "source": "47.png",
+      "optimized": "google-workspace-stack-visual.jpg",
+      "key": "googleWorkspaceStackVisual",
+      "pageRole": "Admin",
+      "purpose": "Google Workspace stack visual",
+      "status": "SUITABLE"
+    },
+    {
+      "source": "48.png",
+      "optimized": "release-candidate-visual.svg",
+      "key": "releaseCandidateVisual",
+      "pageRole": "Admin/Release",
+      "purpose": "release candidate boundary visual",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "49.png",
+      "optimized": "empty-state-no-submissions.svg",
+      "key": "emptyStateNoSubmissions",
+      "pageRole": "Student/Empty State",
+      "purpose": "no submissions empty state",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "50.png",
+      "optimized": "empty-state-unsupported-file.svg",
+      "key": "emptyStateUnsupportedFile",
+      "pageRole": "File Analysis/Empty State",
+      "purpose": "unsupported file empty state",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "51.png",
+      "optimized": "empty-state-ask-coach-context.svg",
+      "key": "emptyStateAskCoachContext",
+      "pageRole": "Ask Coach",
+      "purpose": "no selected context empty state",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    },
+    {
+      "source": "52.png",
+      "optimized": "loading-analysis-visual.svg",
+      "key": "loadingAnalysisVisual",
+      "pageRole": "File Analysis/Loading",
+      "purpose": "analysis loading visual",
+      "status": "SUITABLE_TEXT_FREE_VARIANT"
+    }
+  ],
+  "displayFitOverrides": [
+    {
+      "key": "adminAnalysisCapabilityVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "adminPreflightVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "adminSchoolOwnedDeploymentVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "analysisDetectedPossibleManual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "coachBadgeReadyLoop",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "driveReferenceOnlyVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "emptyStateAskCoachContext",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "emptyStateNoSubmissions",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "emptyStateUnsupportedFile",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "heroAdminSafety",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "heroJourneyProgress",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "heroTeacherMonitoring",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "heroTechnicianQueue",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "issueDuplicateLinesPreview",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "issueLineColourPreview",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "issueMissingDimensionsPreview",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "issueOpenPathPreview",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "issueRasterImagePreview",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "issueScaleUnclearPreview",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "issueTextNotOutlinedPreview",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "lesson3dPrintBasics",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "lessonCadCamFoundations",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "lessonLineColourRules",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "lessonToleranceKerf",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "lessonVectorRaster",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "loadingAnalysisVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "pathwayLearnCheckSubmit",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "publicDemoSafetyVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "receiptDemoSafeVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "releaseCandidateVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "sampleStlAnalysisVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "sampleSvgAnalysisVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "submissionsStatusTimeline",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "teacherIssueTrendsVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "teacherReflectionEvidenceVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "teacherReteachPlanVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "technicianFileReviewVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "technicianHumanDecisionVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "technicianStatusHistoryVisual",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "thumbFixReturned",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    },
+    {
+      "key": "thumbReflectionStudio",
+      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+    }
+  ]
+}

@@ -46,6 +46,9 @@ const AI = window.AI;
 async function ask(question, yearLevel = "Y9", locale = "en") {
   return AI.askSidekick({ question, yearLevel, locale });
 }
+async function askWithContext(question, scopedContext, yearLevel = "Y9", locale = "en") {
+  return AI.askSidekick({ question, yearLevel, locale, scopedContext });
+}
 async function paraphrase(codes, yearLevel = "Y9", locale = "en") {
   return AI.paraphraseIssues(codes, yearLevel, locale);
 }
@@ -205,6 +208,139 @@ test("askSidekick: contextual current job can steer fallback answer", async () =
   });
   assert.ok(/pixel|vector|laser/i.test(r.text),
     "fallback should use current job issue context for guidance");
+});
+
+test("askSidekick: vague issue importance uses selected issue context", async () => {
+  const r = await askWithContext("Why is this issue important?", {
+    learningContext: {
+      currentPage: "presubmit",
+      selectedIssue: { issueCode: "LC_OPEN_PATHS", title: "Open paths found", term: "Open path" },
+    },
+  });
+  assert.doesNotMatch(r.text, /Try asking from one of your concept cards|come find the technician/i);
+  assert.match(r.text, /open path|laser cutter|vector paths/i);
+  assert.match(r.text, /Next action/i);
+  assert.match(r.text, /technician still makes|technician still reviews|technician review/i);
+});
+
+test("askSidekick: vague meaning prompt explains selected raster issue", async () => {
+  const r = await askWithContext("What does this mean?", {
+    learningContext: {
+      currentPage: "presubmit",
+      selectedIssue: { issueCode: "LC_RASTER_IMAGE", title: "Raster image", term: "Vector vs raster" },
+    },
+  });
+  assert.doesNotMatch(r.text, /Try asking from one of your concept cards|come find the technician/i);
+  assert.match(r.text, /raster|pixel|vector/i);
+  assert.match(r.text, /Why it matters/i);
+});
+
+test("askSidekick: vague concept prompt uses selected concept context", async () => {
+  const r = await askWithContext("Explain this simply.", {
+    learningContext: { currentPage: "studio", currentConceptFocus: "Vector vs Raster" },
+    conceptFocus: {
+      current: {
+        title: "Vector vs Raster",
+        definition: "vectors are paths and rasters are pixels.",
+        whyItMatters: "laser cutters need paths for cutting.",
+        selfCheck: "Check whether the cut shape can be edited as nodes.",
+      },
+    },
+  });
+  assert.doesNotMatch(r.text, /Try asking from one of your concept cards|come find the technician/i);
+  assert.match(r.text, /Vector vs Raster|vectors are paths/i);
+  assert.match(r.text, /Next action/i);
+});
+
+test("askSidekick: vague fix prompt uses file-analysis issue context", async () => {
+  const r = await askWithContext("How do I fix it?", {
+    currentJob: {
+      id: "RL-DEMO-20260501-001",
+      title: "Laser test",
+      state: "submitted",
+      fileAnalysis: {
+        mode: "CONTENT_ANALYSIS",
+        issueCodes: ["LC_TEXT_NOT_OUTLINED"],
+        unsupportedChecks: ["Hidden Drive file contents were not fetched."],
+      },
+    },
+  });
+  assert.doesNotMatch(r.text, /Try asking from one of your concept cards|come find the technician/i);
+  assert.match(r.text, /text|outlines|curves/i);
+  assert.match(r.text, /Fix:/i);
+  assert.match(r.text, /technician still reviews|technician review/i);
+});
+
+test("askSidekick: vague submit prompt remains bounded and does not approve", async () => {
+  const r = await askWithContext("Can I submit now?", {
+    currentJob: {
+      id: "RL-DEMO-20260501-002",
+      title: "Laser test",
+      state: "submitted",
+      issues: ["LC_OPEN_PATHS"],
+    },
+  });
+  assert.doesNotMatch(r.text, /Try asking from one of your concept cards|come find the technician/i);
+  assert.match(r.text, /not approval|technician still makes|technician still reviews|final review/i);
+  assert.doesNotMatch(r.text, /\bapproved\b|\bAI approves\b/i);
+});
+
+test("askSidekick: vague prompt without context gives useful general fabrication answer", async () => {
+  const r = await ask("Why is this issue important?");
+  assert.doesNotMatch(r.text, /Try asking from one of your concept cards|come find the technician/i);
+  assert.match(r.text, /fabrication machines follow digital instructions literally/i);
+  assert.match(r.text, /Next action/i);
+});
+
+test("askSidekick: starter question routes to selected issue instead of generic fallback", async () => {
+  const r = await askWithContext("I don't know what to ask. Where do I start?", {
+    learningContext: {
+      currentPage: "presubmit",
+      loopStep: "check",
+      selectedIssue: { issueCode: "LC_OPEN_PATHS", title: "Open paths found", term: "Closed vector paths" },
+    },
+  });
+  assert.doesNotMatch(r.text, /Try asking from one of your concept cards|come find the technician/i);
+  assert.match(r.text, /Start with the visible issue|LC_OPEN_PATHS/i);
+  assert.match(r.text, /Node tool|endpoints|closed/i);
+  assert.match(r.text, /technician keeps the final review/i);
+});
+
+test("askSidekick: starter self-check asks one bounded fabrication question", async () => {
+  const r = await askWithContext("Can you ask me one question before I submit?", {
+    learningContext: {
+      currentPage: "presubmit",
+      selectedIssue: { issueCode: "LC_OPEN_PATHS", title: "Open paths found", term: "Closed vector paths" },
+    },
+  });
+  assert.doesNotMatch(r.text, /Try asking from one of your concept cards|come find the technician/i);
+  assert.match(r.text, /Question:/i);
+  assert.match(r.text, /LC_OPEN_PATHS|file evidence|fixed/i);
+  assert.match(r.text, /technician still makes the final fabrication review/i);
+});
+
+test("askSidekick: starter technician question remains evidence-based", async () => {
+  const r = await askWithContext("What should I ask the technician if I am stuck?", {
+    learningContext: {
+      currentPage: "revision",
+      selectedIssue: { issueCode: "LC_TEXT_NOT_OUTLINED", title: "Text not outlined", term: "Text to curves" },
+    },
+  });
+  assert.doesNotMatch(r.text, /Try asking from one of your concept cards|come find the technician/i);
+  assert.match(r.text, /technician|LC_TEXT_NOT_OUTLINED|evidence/i);
+  assert.match(r.text, /final review decision/i);
+});
+
+test("askSidekick: technician feedback stays anchored to project and selected issue", async () => {
+  const r = await askWithContext("Explain LC_OPEN_PATHS in student-friendly language for Bookmark pattern panel. Do not approve or reject the job; help the technician write one clear learning note.", {
+    currentJob: { title: "Bookmark pattern panel", issues: ["LC_OPEN_PATHS"] },
+    roleContext: { role: "technician" },
+  });
+  assert.match(r.text, /Bookmark pattern panel/);
+  assert.match(r.text, /LC_OPEN_PATHS/);
+  assert.match(r.text, /verify|preview|issue pin|file evidence/i);
+  assert.match(r.text, /technician.*final review|final review.*technician/i);
+  assert.doesNotMatch(r.text, /Current analysis mode: not available/i);
 });
 
 test("askSidekick: forwards phase 3 learning context to server backend", async () => {

@@ -25,8 +25,8 @@ test("phase 26: My Journey steps are real actions, not fake clickable cards", ()
   assert.match(studioSrc, /aria-label=\{`\$\{step\.action \|\| "Open"\} \$\{step\.title\}`\}/);
 });
 
-test("phase 26: CardQuest modal has accessible close, escape, and backdrop close", () => {
-  assert.match(studioSrc, /aria-label="Close CardQuest AI demo"/);
+test("phase 26: ReadyLoopCoach modal has accessible close, escape, and backdrop close", () => {
+  assert.match(studioSrc, /aria-label="Close ReadyLoop Coach demo"/);
   assert.match(studioSrc, /role="dialog"/);
   assert.match(studioSrc, /aria-modal="true"/);
   assert.match(studioSrc, /event\.key === "Escape"/);
@@ -90,7 +90,7 @@ test("phase 26: student nav remains discoverable on long pages", () => {
 test("phase 29: floating top control hides behind AI and demo overlays", () => {
   assert.match(appSrc, /askCoachOpen=\{askOpen\}/);
   assert.match(studioSrc, /askCoachOpen = false/);
-  assert.match(studioSrc, /<BackToTopButton hidden=\{askCoachOpen \|\| cardQuestDemo\.open\} \/>/);
+  assert.match(studioSrc, /<BackToTopButton hidden=\{askCoachOpen \|\| readyLoopDemo\.open\} \/>/);
   assert.match(studioSrc, /if \(hidden \|\| !visible\) return null/);
 });
 

@@ -4,7 +4,7 @@ Date: 2026-04-25
 
 ## AI Role
 
-AI in MakeReady / DT Learning Studio is a bounded learning coach. It helps students understand DT concepts, prepare files, interpret issue codes, retry quick checks, draft support questions, and reflect on improvement.
+AI in ReadyLoop / DT Learning Studio is a bounded learning coach. It helps students understand IB Design Technology concepts, prepare files, interpret issue codes, retry quick checks, draft support questions, and reflect on improvement.
 
 AI does not:
 - Grade students.

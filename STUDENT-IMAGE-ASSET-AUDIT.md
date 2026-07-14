@@ -59,6 +59,45 @@ For deployment stability, the live app now serves these Phase 22 assets through 
 
 The broad hero / supporting visuals are now covered by stopgap renders, and the first-priority concept / issue / coach replacements above are complete. The next image batch should therefore focus on the remaining bespoke filenames below.
 
+## ReadyLoop targeted SVG refinement batch
+
+The current product pass adds deterministic local SVG replacements for the previously mismatched stopgap image contexts. These files live in `assets/student/`, are embedded by `npm run sync`, and keep the visual system source-controlled and sample-safe.
+
+New exact filenames now present:
+
+1. `hero-home-learning-studio.svg`
+2. `hero-journey-progress.svg`
+3. `hero-study-studio.svg`
+4. `hero-pre-submit-check.svg`
+5. `hero-submissions-tracker.svg`
+6. `hero-revision-clinic.svg`
+7. `hero-concepts-browser.svg`
+8. `hero-progress-growth.svg`
+9. `hero-reflect-studio.svg`
+10. `hero-help-support.svg`
+11. `pathway-laser-cut-basics.svg`
+12. `pathway-3d-print-basics.svg`
+13. `pathway-technical-drawing.svg`
+14. `issue-open-path-preview.svg`
+15. `issue-bad-mesh-preview.svg`
+16. `thumb-fix-returned.svg`
+17. `thumb-next-move-laser.svg`
+18. `thumb-journey-quick-challenge.svg`
+19. `thumb-laser-build-sample.svg`
+20. `thumb-3d-build-sample.svg`
+21. `concept-joints-assembly.svg`
+22. `thumb-progress-evidence.svg`
+23. `thumb-help-quick-answer.svg`
+24. `coach-robot-mini-badge.svg`
+
+Updated wiring:
+
+- Student page heroes now prefer page-specific ReadyLoop visuals.
+- Study Studio pathway cards use laser, 3D print, and technical drawing art.
+- Open-path and bad-mesh issue cards use specific issue visuals.
+- Submission and overview surfaces prefer targeted ReadyLoop art.
+- Existing stopgap images remain available only as fallbacks.
+
 ### Secondary polish batch
 
 1. `thumb-fix-returned.png`

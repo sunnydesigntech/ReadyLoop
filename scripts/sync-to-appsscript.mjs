@@ -13,6 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const libDir = join(root, "lib");
 const studentAssetsDir = join(root, "assets", "student");
+const dashboardAssetsDir = join(root, "assets", "images", "readyloop-dashboard");
 const outDir = join(root, "appsscript");
 if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
 
@@ -38,10 +39,10 @@ const css = readFileSync(join(libDir, "tokens.css"), "utf8");
 writeFileSync(join(outDir, "tokens_css.html"), `<style data-source="lib/tokens.css">\n${css}\n</style>\n`);
 entries.push({ src: "lib/tokens.css", out: "tokens_css.html", kind: "css" });
 
-// Embed student-facing visual assets as data URLs for Apps Script delivery.
-if (existsSync(studentAssetsDir)) {
-  const studentAssets = {};
-  for (const f of readdirSync(studentAssetsDir).filter((x) => /\.(png|jpg|jpeg|webp|svg)$/i.test(x)).sort()) {
+function addImageAssetsFromDir(studentAssets, dir, pattern = /\.(png|jpg|jpeg|webp|svg)$/i) {
+  if (!existsSync(dir)) return 0;
+  let count = 0;
+  for (const f of readdirSync(dir).filter((x) => pattern.test(x)).sort()) {
     const assetKey = basename(f, extname(f))
       .replace(/[^a-zA-Z0-9]+(.)/g, (_, chr) => chr.toUpperCase())
       .replace(/^[A-Z]/, (chr) => chr.toLowerCase());
@@ -53,14 +54,46 @@ if (existsSync(studentAssetsDir)) {
         : ext === ".webp"
           ? "image/webp"
           : "image/svg+xml";
-    const base64 = readFileSync(join(studentAssetsDir, f)).toString("base64");
+    const base64 = readFileSync(join(dir, f)).toString("base64");
     studentAssets[assetKey] = `data:${mime};base64,${base64}`;
+    count += 1;
   }
+  return count;
+}
+
+function addLocalImageAssetPaths(studentAssets, dir, publicPrefix, pattern = /\.(png|jpg|jpeg|webp|svg)$/i) {
+  if (!existsSync(dir)) return 0;
+  let count = 0;
+  for (const f of readdirSync(dir).filter((x) => pattern.test(x)).sort()) {
+    const assetKey = basename(f, extname(f))
+      .replace(/[^a-zA-Z0-9]+(.)/g, (_, chr) => chr.toUpperCase())
+      .replace(/^[A-Z]/, (chr) => chr.toLowerCase());
+    studentAssets[assetKey] = `${publicPrefix}/${f}`;
+    count += 1;
+  }
+  return count;
+}
+
+// Embed student-facing visual assets as data URLs for Apps Script delivery.
+// SVGs remain the stable fallback. Optimized dashboard image overrides are
+// loaded afterwards so they can replace a key without removing the fallback.
+if (existsSync(studentAssetsDir) || existsSync(dashboardAssetsDir)) {
+  const studentAssets = {};
+  const fallbackCount = addImageAssetsFromDir(studentAssets, studentAssetsDir, /\.svg$/i);
+  const dashboardCount = addImageAssetsFromDir(studentAssets, dashboardAssetsDir);
+  const localAssetPaths = {};
+  addLocalImageAssetPaths(localAssetPaths, studentAssetsDir, "assets/student", /\.svg$/i);
+  addLocalImageAssetPaths(localAssetPaths, dashboardAssetsDir, "assets/images/readyloop-dashboard");
   writeFileSync(
     join(outDir, "student_assets_jsx.html"),
-    `<script data-source="assets/student/*">\nwindow.STUDENT_IMAGE_ASSETS = ${JSON.stringify(studentAssets, null, 2)};\n</script>\n`,
+    `<script data-source="assets/student/* + assets/images/readyloop-dashboard/*">\nwindow.STUDENT_IMAGE_ASSETS = ${JSON.stringify(studentAssets, null, 2)};\n</script>\n`,
   );
-  entries.push({ src: "assets/student/*", out: "student_assets_jsx.html", kind: "asset" });
+  writeFileSync(
+    join(dashboardAssetsDir, "readyloop-local-student-assets.js"),
+    `window.STUDENT_IMAGE_ASSETS = Object.assign(window.STUDENT_IMAGE_ASSETS || {}, ${JSON.stringify(localAssetPaths, null, 2)});\n`,
+  );
+  entries.push({ src: `assets/student/* + assets/images/readyloop-dashboard/* (${fallbackCount}+${dashboardCount})`, out: "student_assets_jsx.html", kind: "asset" });
+  entries.push({ src: "assets/student/* + assets/images/readyloop-dashboard/*", out: "assets/images/readyloop-dashboard/readyloop-local-student-assets.js", kind: "asset" });
 }
 
 console.log(`synced ${entries.length} files to appsscript/`);
@@ -76,6 +109,7 @@ const manifest = {
     "i18n_jsx",
     "state_jsx",
     "audit_jsx",
+    "fileanalysis_jsx",
     "api_jsx",
     "ai_jsx",
     "primitives_jsx",

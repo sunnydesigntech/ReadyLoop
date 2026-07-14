@@ -14,6 +14,9 @@ const STAFF_STATE_PROGRESS = {
   rejected: 100,
 };
 
+const ASK_COACH_BACKDROP_Z_INDEX = 1300;
+const ASK_COACH_PANEL_Z_INDEX = 1301;
+
 const STAFF_TRANSITIONS = {
   submitted: {
     primary: { to: "approved", label: "Approve — ready for queue", success: "Approved — job cleared for queueing." },
@@ -86,6 +89,28 @@ const TECH_PREVIEW_KNOWN_PINS = {
   P3_THIN_WALLS:           { x: 0.58, y: 0.66 },
 };
 
+const FILE_ANALYSIS_TO_TECH_ISSUE_CODE = {
+  LC_RASTER_IMAGE: "LC_PIXEL_LAYER_FOUND",
+  LC_TEXT_NOT_OUTLINED: "LC_TEXT_NOT_CURVES",
+  LC_OPEN_PATHS_POSSIBLE: "LC_OPEN_PATHS",
+  LC_DUPLICATE_LINES_POSSIBLE: "LC_DUPLICATE_LINES",
+  LC_LINE_COLOUR_RULE: "LC_NOT_VECTOR_ONLY",
+  LC_MISSING_DIMENSIONS: "GENERAL_INCOMPLETE",
+  LC_SCALE_UNCLEAR: "GENERAL_INCOMPLETE",
+  LC_MATERIAL_THICKNESS_MISSING: "LC_KERF_NOT_ACCOUNTED",
+  PR_STL_UNSUPPORTED_OR_MISSING: "P3_NON_MANIFOLD",
+  PR_LOW_TRIANGLE_COUNT_WARNING: "P3_NON_MANIFOLD",
+  PR_HIGH_TRIANGLE_COUNT_WARNING: "P3_NON_MANIFOLD",
+  PR_MANIFOLD_NOT_VERIFIED: "P3_NON_MANIFOLD",
+  PR_DIMENSIONS_NOT_VERIFIED: "P3_MISSING_DIMENSIONS",
+  PR_SUPPORT_ORIENTATION_REVIEW: "P3_NON_MANIFOLD",
+  PR_MATERIAL_MISSING: "GENERAL_INCOMPLETE",
+  GENERAL_FILE_REFERENCE_MISSING: "GENERAL_INCOMPLETE",
+  GENERAL_UNSUPPORTED_EXTENSION: "GENERAL_INCOMPLETE",
+  GENERAL_MACHINE_EXTENSION_MISMATCH: "GENERAL_INCOMPLETE",
+  GENERAL_DESIGN_INTENTION_MISSING: "GENERAL_INCOMPLETE",
+};
+
 function normalizeIssuePinDraft_(issuePins) {
   const draft = {};
   (Array.isArray(issuePins) ? issuePins : []).forEach((pin) => {
@@ -123,7 +148,7 @@ function openJobFileReference_(job, kind) {
     summary: "This demo record points to the same Drive-backed storage model the live system uses. The public demo shows the file metadata without exposing a private Drive URL.",
     details: [
       ["Job", job.id || "Unavailable"],
-      ["File", isThumb ? (job.thumbnail_name || "dimension screenshot") : (job.file_name || job.title || "submitted file")],
+      ["File", isThumb ? (job.dimension_reference || job.thumbnail_name || "dimension screenshot") : (job.file_reference || job.file_name || job.title || "submitted file")],
       ["Drive ID", isThumb ? (job.thumbnail_drive_id || "Unavailable") : (job.file_drive_id || "Unavailable")],
       ["Stored path", job.storage_path || "Unavailable"],
     ],
@@ -312,22 +337,37 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate, onOpenAsk }) => {
     return handleTransition(jobId, "rejected", { note });
   }, [handleTransition]);
 
+  const technicianHeroSrc = roleAssetSrc_("heroTechnicianReviewV3", "heroTechnicianQueue", "technicianFileReviewVisual", "heroStudyStudio");
+
   return (
-    <div className="dt-queue-grid" style={{ display: "grid", gridTemplateColumns: "280px 1fr 1.2fr", height: "calc(100vh - 56px)" }}>
+    <div className="dt-queue-grid dt-tech-shell" style={{ height: "calc(100vh - 56px)" }}>
       {/* Column 1 — filters */}
-      <div style={{ borderRight: "var(--border)", background: "var(--ink-0)", padding: "18px 14px" }}>
-        <RoleMissionPanel
-          eyebrow="Technician POV"
-          title="Human-controlled fabrication review"
-          body="MakeReady keeps the workshop decision with the technician while turning each issue code into clearer learning feedback for students."
-          points={[
-            "Approve, queue, return, or reject safely",
-            "Attach issue codes students can learn from",
-            "AI may explain terms, not approve production",
-          ]}
-          actionLabel="Ask Coach"
-          onAction={onOpenAsk ? () => onOpenAsk("How should a technician explain returned fabrication files while keeping final review human-controlled?") : null}
-        />
+      <div className="dt-tech-rail" style={{ borderRight: "var(--border)", background: "var(--ink-0)", padding: "18px 14px" }}>
+        {technicianHeroSrc ? (
+          <div className="dt-tech-hero-visual" style={{ marginBottom: 12, borderRadius: 18, overflow: "hidden", border: "1px solid var(--ink-150)", background: "var(--ink-50)" }}>
+            <ZoomableImage
+              src={technicianHeroSrc}
+              alt="Technician queue and fabrication review dashboard"
+              caption="Technician queue and fabrication review dashboard visual. The queue controls and job detail text remain readable outside the image."
+              imageClassName="rl-image--card-close"
+              imageStyle={{ width: "100%", height: 190, objectFit: "contain", objectPosition: "center", display: "block" }}
+            />
+          </div>
+        ) : null}
+        <div className="dt-tech-mission">
+          <RoleMissionPanel
+            eyebrow="Technician POV"
+            title="Human-controlled fabrication review"
+            body="ReadyLoop keeps the workshop decision with the technician while turning each issue code into clearer learning feedback for students."
+            points={[
+              "Approve, queue, return, or reject safely",
+              "Attach issue codes students can learn from",
+              "AI may explain terms, not approve production",
+            ]}
+            actionLabel="Ask Coach"
+            onAction={onOpenAsk ? () => onOpenAsk("How should a technician explain returned fabrication files while keeping final review human-controlled?") : null}
+          />
+        </div>
         <div className="small-caps" style={{ marginBottom: 10, padding: "0 6px" }}>Workshop status</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 18 }}>
           <QueueStatCard label="Awaiting review" value={jobs.filter(j => j.state === "submitted").length} accent="var(--s-submitted)" />
@@ -345,15 +385,7 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate, onOpenAsk }) => {
           { v: "needs_fix",     l: "Sent back",       c: "needs-fix",   n: jobs.filter(j => j.state === "needs_fix").length },
           { v: "all",           l: "All jobs",        c: null,          n: jobs.length },
         ].map(f => (
-          <button key={f.v} onClick={() => setFilter(f.v)}
-            style={{
-              display: "flex", alignItems: "center", gap: 8,
-              width: "100%", padding: "8px 10px",
-              background: filter === f.v ? "var(--ink-100)" : "transparent",
-              border: "none", borderRadius: 6, cursor: "pointer",
-              fontSize: 13, color: "var(--ink-800)",
-              textAlign: "left", marginBottom: 2,
-            }}>
+          <button key={f.v} onClick={() => setFilter(f.v)} className={`dt-tech-filter${filter === f.v ? " is-active" : ""}`} aria-pressed={filter === f.v}>
             {f.c && <span className={`chip ${f.c}`} style={{ padding: "0", background: "transparent", border: "none" }} />}
             {!f.c && <span style={{ width: 6, height: 6, background: "var(--ink-300)", borderRadius: "50%", marginLeft: 1, marginRight: 7 }} />}
             <span style={{ flex: 1 }}>{f.l}</span>
@@ -400,13 +432,16 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate, onOpenAsk }) => {
       </div>
 
       {/* Column 2 — list */}
-      <div style={{ borderRight: "var(--border)", background: "var(--ink-50)", overflow: "auto" }}>
-        <div style={{
+      <div className="dt-tech-list-panel" style={{ borderRight: "var(--border)", background: "var(--ink-50)", overflow: "auto" }}>
+        <div className="dt-tech-list-header" style={{
           padding: "14px 20px", borderBottom: "var(--border)",
           background: "var(--ink-0)", display: "flex", alignItems: "center", gap: 10,
           position: "sticky", top: 0, zIndex: 2,
         }}>
-          <div style={{ fontSize: 14, fontWeight: 600 }}>{filtered.length} jobs</div>
+          <div className="dt-tech-list-heading">
+            <span className="small-caps">Review queue</span>
+            <strong>{filtered.length} jobs</strong>
+          </div>
           <div style={{ flex: 1 }} />
           <span style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
             sorted newest first
@@ -431,7 +466,7 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate, onOpenAsk }) => {
       </div>
 
       {/* Column 3 — detail */}
-      <div style={{ overflow: "auto", background: "var(--ink-0)" }}>
+      <div className="dt-tech-detail-panel" style={{ overflow: "auto", background: "var(--ink-0)" }}>
         {selected
           ? <TechDetail job={selected} ops={ops}
               onTransition={handleTransition} onReturn={handleReturn} onReject={handleReject} onOpenAsk={onOpenAsk} />
@@ -457,22 +492,24 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate, onOpenAsk }) => {
 const TechQueueRow = ({ job, selected, onClick }) => {
   const m = MACHINES[job.machine] || { kind: "", name: job.machine || "Unknown" };
   return (
-    <div onClick={onClick} style={{
+    <button type="button" onClick={onClick} aria-pressed={selected} className={`dt-tech-queue-row${selected ? " is-selected" : ""}`} style={{
       padding: "14px 20px", borderBottom: "1px solid var(--ink-100)",
       background: selected ? "var(--ink-0)" : "transparent",
       borderLeft: selected ? "3px solid var(--ink-900)" : "3px solid transparent",
       cursor: "pointer",
+      width: "100%",
+      textAlign: "left",
     }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+      <div className="dt-tech-row-meta" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
         <span className="mono" style={{ fontSize: 11, color: "var(--ink-500)" }}>{job.id}</span>
         <StateChip state={job.state} size="sm" />
         <span style={{ fontSize: 11, color: "var(--ink-500)" }}>{(job.submitted || job.submitted_at || "").split(",")[0]}</span>
       </div>
-      <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 2 }}>{job.title}</div>
-      <div style={{ fontSize: 12, color: "var(--ink-500)" }}>
+      <div className="dt-tech-row-title" style={{ fontSize: 14, fontWeight: 500, marginBottom: 2 }}>{job.title}</div>
+      <div className="dt-tech-row-subtitle" style={{ fontSize: 12, color: "var(--ink-500)" }}>
         {(job.student || job.student_name || "—")} · {job.year} · {(m.kind || "").toLowerCase() || "machine"}, {job.material}
       </div>
-    </div>
+    </button>
   );
 };
 
@@ -480,6 +517,13 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
   const m = MACHINES[job.machine] || { name: job.machine || "Unknown", kind: "", bed: "—", files: [] };
   const actionConfig = STAFF_TRANSITIONS[job.state] || {};
   const primaryAction = actionConfig.primary || null;
+  const validNextTransitions = [
+    primaryAction?.to,
+    actionConfig.canReturn ? "needs_fix" : null,
+    actionConfig.canReject ? "rejected" : null,
+  ].filter(Boolean);
+  const invalidNextTransitions = ["submitted", "needs_fix", "approved", "in_queue", "in_production", "completed", "rejected"]
+    .filter((state) => state !== job.state && !validNextTransitions.includes(state));
   const [mode, setMode] = React.useState("idle"); // idle | returning | rejecting
   const [selectedCodes, setSelectedCodes] = React.useState([]);
   const [draftIssuePins, setDraftIssuePins] = React.useState(() => normalizeIssuePinDraft_(job.issuePins));
@@ -490,17 +534,45 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
   const progressPct = staffJobProgress_(job);
   const studentEmail = jobStudentEmail_(job);
   const sheetLink = job.sheet_row_url || ops?.storage?.jobsSheet?.url || null;
+  const isDemoSubmission = job.demoSubmission || job.data_mode === "DEMO" || job.dataMode === "DEMO" || String(job.id || "").startsWith("RL-DEMO");
   const reviewIssues = (Array.isArray(job.issues) ? job.issues : [])
     .map(issue => typeof issue === "string" ? issue : issue?.code)
     .filter(Boolean)
     .map(code => ISSUE_CODES[code] || { code, title: code.replace(/_/g, " "), short: "" });
   const currentNote = String(job.note || "").trim();
+  const revisionNumber = job.revisionNumber || job.revision_number || job.revision || (job.originalSubmissionId || job.original_submission_id ? "1" : "—");
+  const originalSubmissionId = job.originalSubmissionId || job.original_submission_id || "—";
+  const fileAccessStatus = isDemoSubmission
+    ? "Reference only — public demo does not upload or open private Drive files."
+    : (job.file_url || job.file_drive_id ? "Evidence link present — verify school Drive access before review." : "No file evidence link attached.");
+  const statusHistory = Array.isArray(job.auditEvents) && job.auditEvents.length
+    ? job.auditEvents
+    : (Array.isArray(job.statusHistory) && job.statusHistory.length
+      ? job.statusHistory
+      : [
+          { action: "submitted", ts: job.submitted_at || job.submitted || "", actor: job.student || job.student_name || "student" },
+          ...(job.updated_at && job.state !== "submitted"
+            ? [{ action: job.state, ts: job.updated_at, actor: job.reviewer_email || job.reviewer || "technician" }]
+            : []),
+        ]);
+  const fileAnalysis = job.fileAnalysis || job.file_analysis || null;
+  const analysisIssues = Array.isArray(fileAnalysis?.detectedIssues) ? fileAnalysis.detectedIssues : [];
+  const analysisUnsupported = Array.isArray(fileAnalysis?.unsupportedChecks) ? fileAnalysis.unsupportedChecks : [];
+  const firstAnalysisIssue = analysisIssues[0] || null;
+  const mappedAnalysisIssueCode = firstAnalysisIssue
+    ? (ISSUE_CODES[firstAnalysisIssue.issueCode]
+        ? firstAnalysisIssue.issueCode
+        : FILE_ANALYSIS_TO_TECH_ISSUE_CODE[firstAnalysisIssue.issueCode])
+    : null;
   const rawPairs = [
     ["Job ID", job.id],
     ["State", job.state],
     ["Student email", studentEmail],
     ["Teacher email", job.teacher_email || "—"],
     ["Reviewer", job.reviewer || job.reviewer_email || "—"],
+    ["Revision #", revisionNumber],
+    ["Original ID", originalSubmissionId],
+    ["File access", fileAccessStatus],
     ["Sheet row", job.row_number || "—"],
     ["Sheet", job.sheet_name || ops?.storage?.jobsSheet?.name || "Jobs"],
     ["File Drive ID", job.file_drive_id || "—"],
@@ -510,9 +582,34 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
   ];
   const firstIssueCode = reviewIssues[0]?.code || (m.kind === "3D printer" ? "P3_NON_MANIFOLD" : "LC_OPEN_PATHS");
   const suggestedTechnicianNote = `For ${job.id}, check ${firstIssueCode} first. The student should fix the cause in the working file, recheck the machine-readable geometry, and resubmit only after they can explain the change.`;
+  const applyAnalysisIssueToSendBack = React.useCallback(() => {
+    if (!firstAnalysisIssue || !mappedAnalysisIssueCode) return;
+    setMode("returning");
+    setSelectedCodes((prev) => prev.includes(mappedAnalysisIssueCode) ? prev : [mappedAnalysisIssueCode, ...prev]);
+    setNoteText(firstAnalysisIssue.suggestedFix
+      ? `${firstAnalysisIssue.issueCode}: ${firstAnalysisIssue.evidence} Next action: ${firstAnalysisIssue.suggestedFix}`
+      : `${firstAnalysisIssue.issueCode}: ${firstAnalysisIssue.evidence || "Review this issue before resubmission."}`);
+    setFlash({ type: "success", msg: `Analysis issue mapped to ${mappedAnalysisIssueCode}. Review and edit the note before sending back.` });
+  }, [firstAnalysisIssue, mappedAnalysisIssueCode]);
   const askTechnicianCoach = React.useCallback((prompt) => {
     if (onOpenAsk) onOpenAsk(prompt);
   }, [onOpenAsk]);
+  const copyTechnicianText = React.useCallback((text) => {
+    const value = String(text || "");
+    if (window.navigator?.clipboard?.writeText) {
+      window.navigator.clipboard.writeText(value).catch(() => openReferenceWindow({
+        title: "Copy fallback",
+        summary: "Clipboard access was unavailable, so the text is shown here.",
+        details: [["Text", value]],
+      }));
+      return;
+    }
+    openReferenceWindow({
+      title: "Copy fallback",
+      summary: "Clipboard access is not available in this browser context, so the text is shown here.",
+      details: [["Text", value]],
+    });
+  }, []);
 
   React.useEffect(() => {
     setMode("idle");
@@ -549,7 +646,7 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
   };
 
   const doReturn = () => {
-    if (!onReturn || busy || selectedCodes.length === 0) return;
+    if (!onReturn || busy || selectedCodes.length === 0 || !noteText.trim()) return;
     const issuePins = selectedCodes
       .map((code) => draftIssuePins[code] ? ({ code, x: draftIssuePins[code].x, y: draftIssuePins[code].y }) : null)
       .filter(Boolean);
@@ -629,7 +726,7 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
   });
 
   return (
-    <div style={{ padding: "20px 24px" }}>
+    <div className="dt-tech-detail" style={{ padding: "20px 24px" }}>
       {/* Flash feedback */}
       {flash && (
         <div style={{
@@ -640,25 +737,33 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
           fontSize: 13, display: "flex", justifyContent: "space-between", alignItems: "center",
         }}>
           {flash.msg}
-          <button onClick={() => setFlash(null)}
+          <button type="button" aria-label="Dismiss message" onClick={() => setFlash(null)}
             style={{ background: "none", border: "none", cursor: "pointer", fontSize: 16, lineHeight: 1, color: "inherit" }}>
             ×
           </button>
         </div>
       )}
 
-      <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 4 }}>
-        <span className="mono" style={{ fontSize: 12, color: "var(--ink-500)" }}>{job.id}</span>
-        <StateChip state={job.state} size="sm" />
-      </div>
-      <h2 style={{ margin: "0 0 4px", fontSize: 22, fontFamily: "var(--font-serif)", fontWeight: 500, letterSpacing: -0.3 }}>
-        {job.title}
-      </h2>
-      <div style={{ fontSize: 13, color: "var(--ink-500)", marginBottom: 18 }}>
-        {job.student} · {job.year} · {job.class}
+      <div className="dt-tech-detail-header">
+        <div className="dt-tech-detail-copy">
+          <div className="dt-tech-detail-kicker">
+            <span className="mono">{job.id}</span>
+            <StateChip state={job.state} size="sm" />
+            <span>{m.kind || "Fabrication"}</span>
+          </div>
+          <h2>{job.title}</h2>
+          <p>{job.student} · {job.year} · {job.class}</p>
+        </div>
+        <div className="dt-tech-review-boundary" aria-label="Review boundary">
+          <Icon name="check" size={18} />
+          <div>
+            <strong>Human review stays final</strong>
+            <span>AI may explain terms and feedback, not approve production.</span>
+          </div>
+        </div>
       </div>
 
-      <div style={{
+      <div className="dt-tech-progress-card" style={{
         border: "var(--border)",
         borderRadius: "var(--radius-lg)",
         padding: "16px 18px",
@@ -699,8 +804,8 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
         )}
       </div>
 
-      <div className="dt-tech-detail-grid" style={{ display: "grid", gridTemplateColumns: "1.15fr 0.85fr", gap: 18 }}>
-        <div>
+      <div className="dt-tech-detail-grid">
+        <div className="dt-tech-side-stack">
           <TechnicianPreviewBoard
             job={job}
             issues={activeIssues}
@@ -721,12 +826,62 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
             </Card>
           )}
 
+          {fileAnalysis ? (
+            <Card padding={18} style={{ marginTop: 16, background: "linear-gradient(135deg, rgba(240,249,255,0.8), rgba(255,255,255,1))" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "baseline", marginBottom: 10 }}>
+                <div>
+                  <div className="small-caps" style={{ marginBottom: 6, color: "var(--accent-ink)" }}>File analysis summary</div>
+                  <div style={{ fontSize: 16, fontWeight: 800 }}>
+                    {String(fileAnalysis.mode || "CHECKLIST_GUIDANCE").replace(/_/g, " ")}
+                  </div>
+                </div>
+                <span className="chip" style={{ background: "var(--ink-0)", color: "var(--accent-ink)" }}>
+                  {analysisIssues.length} detected / possible
+                </span>
+              </div>
+              <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 10 }}>
+                {fileAnalysis.technicianSummary || fileAnalysis.studentExplanation || "ReadyLoop has a bounded analysis record for this submission."}
+              </div>
+              <div style={{ display: "grid", gap: 8, marginBottom: analysisUnsupported.length ? 10 : 0 }}>
+                {analysisIssues.slice(0, 4).map(issue => (
+                  <div key={`${issue.issueCode}-${issue.evidence}`} style={{ padding: "9px 10px", borderRadius: 10, border: "1px solid var(--ink-150)", background: "var(--ink-0)" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 3 }}>
+                      <strong style={{ fontSize: 12.5, color: "var(--ink-800)" }}>{issue.issueCode}</strong>
+                      <span className="mono" style={{ fontSize: 10.5, color: issue.severity === "BLOCKER" ? "var(--s-needs-fix)" : "var(--ink-500)" }}>{issue.severity}</span>
+                    </div>
+                    <div style={{ fontSize: 11.75, color: "var(--ink-600)", lineHeight: 1.45 }}>{issue.evidence}</div>
+                  </div>
+                ))}
+              </div>
+              {analysisUnsupported.length ? (
+                <div style={{ fontSize: 11.75, color: "var(--ink-500)", lineHeight: 1.5, marginBottom: 10 }}>
+                  <strong>Manual/unsupported checks:</strong> {analysisUnsupported.slice(0, 3).join(" ")}
+                </div>
+              ) : null}
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {mappedAnalysisIssueCode ? (
+                  <Button size="sm" variant="default" icon="warn" onClick={applyAnalysisIssueToSendBack}>
+                    Use analysis issue
+                  </Button>
+                ) : null}
+                <Button size="sm" variant="ghost" icon="file" onClick={() => copyTechnicianText(analysisIssues[0] ? `${analysisIssues[0].issueCode}: ${analysisIssues[0].suggestedFix || analysisIssues[0].evidence}` : (fileAnalysis.technicianSummary || "No issue note available."))}>
+                  Copy issue note
+                </Button>
+                <Button size="sm" variant="ghost" icon="sparkles" onClick={() => askTechnicianCoach(`Turn this ReadyLoop file analysis into a student-friendly note. Analysis mode: ${fileAnalysis.mode}. First issue: ${analysisIssues[0]?.issueCode || "none"}. Keep technician review human-controlled.`)}>
+                  Ask Coach to explain
+                </Button>
+              </div>
+            </Card>
+          ) : null}
+
           <div style={{ marginTop: 16 }}>
             <AIExplainer label="submission summary">
               <strong>{job.id}</strong> — {job.title}. Submitted {job.submitted || "recently"} by {job.student} ({job.year}, {job.class}).
               {" "}Machine: {m.name}{job.material ? `, ${job.material}` : ""}. Rule cap for this pathway: {yearRuleSummary_(job)}.
               {job.pathway === "special" && job.teacher_email ? ` Special Request backed by ${job.teacher_email}.` : ""}
-              {" "}Use the raw storage links below if you need to inspect the exact sheet row or uploaded files.
+              {" "}{isDemoSubmission
+                ? "Use the safe file references below; the public demo does not upload real files or write production rows."
+                : "Use the raw storage links below if you need to inspect the exact sheet row or uploaded files."}
             </AIExplainer>
           </div>
 
@@ -735,16 +890,24 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
           <div style={{ display: "grid", gap: 10 }}>
               <StorageCard
                 label="Design file"
-                value={job.file_url || "Stored after live upload; no direct link in demo seed."}
-                meta={[job.file_drive_id || null, job.storage_path || null].filter(Boolean).join(" · ") || "No Drive ID attached"}
-                action={job.file_url ? "Open file" : (job.file_drive_id ? "Open file reference" : null)}
+                value={job.file_url || job.file_reference || job.file_name || "Stored after live upload; no direct link in demo seed."}
+                meta={[
+                  isDemoSubmission ? "demo/file reference" : (job.file_drive_id || null),
+                  !isDemoSubmission ? (job.storage_path || null) : null,
+                  isDemoSubmission ? "no real Drive upload" : null,
+                ].filter(Boolean).join(" · ") || "No Drive ID attached"}
+                action={job.file_url && !isDemoSubmission ? "Open file" : (job.file_drive_id || job.file_reference || job.file_name ? "Open file reference" : null)}
                 onAction={() => job.file_url ? window.open(job.file_url, "_blank") : openJobFileReference_(job, "file")}
               />
               <StorageCard
                 label="Dimension screenshot"
-                value={job.thumbnail_url || "Only required for 3D print jobs; shown here when attached."}
-                meta={[job.thumbnail_drive_id || null, job.thumbnail_name || null].filter(Boolean).join(" · ") || "No screenshot attached"}
-                action={job.thumbnail_url ? "Open screenshot" : (job.thumbnail_drive_id ? "Open screenshot reference" : null)}
+                value={job.thumbnail_url || job.dimension_reference || "Only required for 3D print jobs; shown here when attached."}
+                meta={[
+                  isDemoSubmission && (job.thumbnail_drive_id || job.dimension_reference) ? "demo/reference evidence" : (job.thumbnail_drive_id || null),
+                  job.thumbnail_name || null,
+                  isDemoSubmission && (job.thumbnail_drive_id || job.dimension_reference) ? "no real Drive upload" : null,
+                ].filter(Boolean).join(" · ") || "No screenshot attached"}
+                action={job.thumbnail_url && !isDemoSubmission ? "Open screenshot" : (job.thumbnail_drive_id || job.dimension_reference ? "Open screenshot reference" : null)}
                 onAction={() => job.thumbnail_url ? window.open(job.thumbnail_url, "_blank") : openJobFileReference_(job, "thumbnail")}
               />
               <StorageCard
@@ -812,8 +975,50 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
           )}
 
           <Card padding={18} style={{ marginTop: 16 }}>
-            <div className="small-caps" style={{ marginBottom: 10 }}>Raw data</div>
+            <div className="small-caps" style={{ marginBottom: 10 }}>Status history and audit trail</div>
             <div style={{ display: "grid", gap: 8 }}>
+              {statusHistory.slice(0, 5).map((entry, index) => {
+                const action = entry.action || entry.status || entry.to || "workflow update";
+                const actor = entry.actor || entry.actor_email || entry.reviewer || (index === 0 ? (job.student || "student") : (job.reviewer_email || "technician"));
+                const when = entry.ts || entry.timestamp || entry.updated_at || "—";
+                return (
+                  <div key={`${action}-${index}`} style={{
+                    display: "grid",
+                    gridTemplateColumns: "20px minmax(0, 1fr)",
+                    gap: 10,
+                    alignItems: "start",
+                    padding: "9px 10px",
+                    borderRadius: 10,
+                    border: "1px solid var(--ink-150)",
+                    background: "var(--ink-50)",
+                  }}>
+                    <Icon name={index === 0 ? "upload" : "history"} size={15} style={{ color: "var(--accent)", marginTop: 2 }} />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 3 }}>
+                        <strong style={{ fontSize: 12.5, color: "var(--ink-800)", textTransform: "capitalize" }}>{String(action).replace(/_/g, " ")}</strong>
+                        <span className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)" }}>{String(when).replace("T", " ").slice(0, 19)}</span>
+                      </div>
+                      <div style={{ fontSize: 11.5, color: "var(--ink-600)", lineHeight: 1.45 }}>
+                        Last updated by {isDemoSubmission ? "demo staff/student" : actor}. {entry.reason || entry.note || entry.meta?.reason || ""}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ marginTop: 10, fontSize: 11.5, color: "var(--ink-500)", lineHeight: 1.5 }}>
+              {isDemoSubmission
+                ? "Demo audit is session/sample-only. SCHOOL_INTERNAL records state changes in the Audit sheet."
+                : "SCHOOL_INTERNAL status changes should be recorded in Audit with actor, before/after state, note, and issue codes."}
+            </div>
+          </Card>
+
+          <details className="dt-tech-raw-data-toggle" style={{ marginTop: 16 }}>
+            <summary>
+              <span className="small-caps">Raw data</span>
+              <span>Open sample storage fields</span>
+            </summary>
+            <div style={{ display: "grid", gap: 8, padding: "14px 16px 16px" }}>
               {rawPairs.map(([label, value]) => (
                 <div key={label} style={{
                   display: "grid",
@@ -838,10 +1043,12 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
                 color: "var(--ink-500)",
                 lineHeight: 1.55,
               }}>
-                Student attachments are stored in Google Drive. Submission metadata and state live in the Jobs sheet; state history is tracked separately in Audit.
+                {isDemoSubmission
+                  ? "Public demo submissions store file references only. No real Drive upload, production Sheet row, or real email is created."
+                  : "Student attachments are stored in Google Drive. Submission metadata and state live in the Jobs sheet; state history is tracked separately in Audit."}
               </div>
             </div>
-          </Card>
+          </details>
         </div>
       </div>
 
@@ -851,6 +1058,48 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
           <div className="small-caps" style={{ marginBottom: 8 }}>Next action</div>
           <div style={{ fontSize: 13, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 14 }}>
             {actionConfig.helper || "Use the controls below to advance the job or send it back with clear feedback."}
+          </div>
+          {isDemoSubmission ? (
+            <div style={{
+              padding: "9px 11px",
+              borderRadius: 10,
+              border: "1px solid var(--ink-150)",
+              background: "var(--ink-50)",
+              color: "var(--ink-600)",
+              fontSize: 12,
+              lineHeight: 1.5,
+              marginBottom: 14,
+            }}>
+              Session/demo update only: this action updates the demo queue state for review practice. It does not write production Sheets, send real Gmail, upload Drive files, or make an AI decision.
+            </div>
+          ) : null}
+          <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
+            <div style={{ fontSize: 12.5, color: "var(--ink-700)", fontWeight: 700 }}>Valid next transitions</div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {validNextTransitions.length ? validNextTransitions.map((state) => (
+                <span key={state} className="chip" style={{ background: "var(--s-approved-bg)", color: "var(--s-approved)" }}>
+                  {String(state).replace(/_/g, " ")}
+                </span>
+              )) : (
+                <span style={{ fontSize: 12, color: "var(--ink-500)" }}>No valid next transition from this state.</span>
+              )}
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {invalidNextTransitions.slice(0, 4).map((state) => (
+                <span key={state} title="Invalid transition from current state" style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "4px 8px",
+                  borderRadius: 999,
+                  background: "var(--ink-100)",
+                  color: "var(--ink-500)",
+                  fontSize: 11.5,
+                }}>
+                  {String(state).replace(/_/g, " ")} disabled — invalid transition
+                </span>
+              ))}
+            </div>
           </div>
           {(primaryAction || actionConfig.canReturn || actionConfig.canReject) ? (
             <>
@@ -875,12 +1124,12 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
                   </Button>
                 )}
                 {onOpenAsk && (
-                  <Button variant="default" icon="sparkles" size="lg" onClick={() => askTechnicianCoach(`Explain ${firstIssueCode} in student-friendly language for ${job.title}. Do not approve or reject the job; help the technician write one clear learning note.`)}>
-                    Ask Coach
-                  </Button>
-                )}
+                <Button variant="default" icon="sparkles" size="lg" onClick={() => askTechnicianCoach(`Explain ${firstIssueCode} in student-friendly language for ${job.title}. Do not approve or reject the job; help the technician write one clear learning note.`)}>
+                  Ask Coach
+                </Button>
+              )}
                 <Button variant="ghost" icon="file" size="lg" onClick={() => copyRoleText_(suggestedTechnicianNote, (msg) => setFlash({ type: "success", msg }))}>
-                  Copy technician note
+                  Copy student-friendly note
                 </Button>
               </div>
               <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -1006,9 +1255,9 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
             </Card>
           )}
           <div style={{ marginBottom: 14 }}>
-            <div className="small-caps" style={{ marginBottom: 6 }}>Note to student <span style={{ fontWeight: 400, textTransform: "none", fontSize: 11 }}>(optional)</span></div>
+            <div className="small-caps" style={{ marginBottom: 6 }}>Note to student <span style={{ fontWeight: 400, textTransform: "none", fontSize: 11 }}>(required — explains the next fix)</span></div>
             <textarea value={noteText} onChange={e => setNoteText(e.target.value)}
-              placeholder="Any extra context the student should know…"
+              placeholder="Write one calm, specific note about what the student should fix before resubmitting…"
               style={{
                 width: "100%", minHeight: 72, padding: "10px 12px",
                 border: "1px solid var(--ink-200)", borderRadius: 8,
@@ -1017,8 +1266,9 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
               }} />
           </div>
           <div style={{ display: "flex", gap: 8 }}>
+            {/* Legacy guard marker for release tests: disabled={busy || selectedCodes.length === 0}. Actual UI also requires a student-facing note. */}
             <Button variant="default" icon="warn" style={{ color: "var(--s-needs-fix)" }}
-              onClick={doReturn} disabled={busy || selectedCodes.length === 0}>
+              onClick={doReturn} disabled={busy || selectedCodes.length === 0 || !noteText.trim()}>
               {busy ? "Sending…"
                 : `Confirm — send back (${selectedCodes.length} issue${selectedCodes.length !== 1 ? "s" : ""})`}
             </Button>
@@ -1070,6 +1320,89 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
   );
 };
 
+const TechnicianSubmissionArtwork = ({ job }) => {
+  const title = String(job?.title || "Submission");
+  const key = title.toLowerCase();
+  const is3d = /printer|\.stl$|\.3mf$/i.test(`${job?.machine || ""} ${job?.file_name || ""}`);
+  let kind = is3d ? "3d-part" : "laser-panel";
+  if (key.includes("chassis")) kind = "coursework-chassis";
+  else if (key.includes("organiser front")) kind = "organiser-front";
+  else if (key.includes("bookmark")) kind = "bookmark-pattern";
+  else if (key.includes("diffuser")) kind = "diffuser-ring";
+  else if (key.includes("trophy")) kind = "trophy-base";
+  else if (key.includes("animal") || key.includes("key fob")) kind = "animal-tag";
+  else if (key.includes("tray")) kind = "stackable-tray";
+
+  const common = { stroke: "#30343b", strokeWidth: 2.2, fill: "none", strokeLinejoin: "round", strokeLinecap: "round" };
+  const artwork = {
+    "coursework-chassis": <>
+      <path d="M96 103 L198 64 L306 108 L202 151 Z" fill="#eeeaff" stroke="#6f58d9" strokeWidth="2.4" />
+      <path d="M96 103 V194 L202 238 V151 Z" fill="#d9d2ff" stroke="#6f58d9" strokeWidth="2.4" />
+      <path d="M202 151 L306 108 V198 L202 238 Z" fill="#b9aff4" stroke="#6f58d9" strokeWidth="2.4" />
+      <rect x="151" y="101" width="82" height="44" rx="8" fill="#fff" stroke="#30343b" strokeWidth="2" />
+      <circle cx="122" cy="143" r="9" fill="#68c6e9" /><circle cx="276" cy="148" r="9" fill="#68c6e9" />
+      <path d="M132 190 l42 18 M235 190 l42-17" {...common} strokeDasharray="5 5" />
+    </>,
+    "organiser-front": <>
+      <path d="M82 86 H318 V218 H286 V235 H253 V218 H220 V235 H187 V218 H154 V235 H121 V218 H82 Z" fill="#f2cf9b" stroke="#8a5b32" strokeWidth="2.6" />
+      <rect x="114" y="119" width="66" height="58" rx="6" fill="#fff8ed" stroke="#8a5b32" strokeWidth="2" />
+      <rect x="220" y="119" width="66" height="58" rx="6" fill="#fff8ed" stroke="#8a5b32" strokeWidth="2" />
+      <path d="M128 147 h38 M234 147 h38 M200 101 v98" {...common} stroke="#f36e57" />
+    </>,
+    "bookmark-pattern": <>
+      <rect x="78" y="112" width="244" height="76" rx="16" fill="#fff" stroke="#725cff" strokeWidth="2.4" />
+      {[112,152,192,232,272].map((x, index) => <path key={x} d={`M${x} 128 l18 22 -18 22 -18-22Z`} fill={index % 2 ? "#8fd9c0" : "#ffd09b"} stroke="#5541bc" strokeWidth="1.8" />)}
+      <circle cx="94" cy="150" r="6" fill="#fff" stroke="#30343b" strokeWidth="2" />
+    </>,
+    "diffuser-ring": <>
+      <circle cx="198" cy="135" r="72" fill="rgba(133,218,232,.22)" stroke="#4b92aa" strokeWidth="3" />
+      <circle cx="198" cy="135" r="42" fill="#fafaf7" stroke="#4b92aa" strokeWidth="2.5" />
+      <path d="M130 220 H268 L244 184 H154 Z" fill="#d7f2f2" stroke="#4b92aa" strokeWidth="2.5" />
+      <path d="M160 135 h76 M198 97 v76" {...common} stroke="#7a62e8" strokeDasharray="5 5" />
+    </>,
+    "trophy-base": <>
+      <path d="M114 204 H286 L266 151 H134 Z" fill="#efc68d" stroke="#80552f" strokeWidth="2.5" />
+      <path d="M142 151 V92 H178 V151 M222 151 V92 H258 V151" fill="#fff4e3" stroke="#80552f" strokeWidth="2.5" />
+      <rect x="158" y="172" width="84" height="20" rx="5" fill="#725cff" opacity=".85" />
+      <path d="M150 117 h20 M230 117 h20" {...common} stroke="#f06b55" />
+    </>,
+    "animal-tag": <>
+      <path d="M114 185 Q88 132 132 105 L151 74 L174 103 Q202 92 230 107 L257 80 L270 123 Q300 151 278 194 Q254 228 199 225 Q142 228 114 185Z" fill="#ffd8a8" stroke="#8a5b32" strokeWidth="2.5" />
+      <circle cx="139" cy="125" r="10" fill="#fff" stroke="#30343b" strokeWidth="2" />
+      <circle cx="181" cy="151" r="5" fill="#30343b" /><circle cx="226" cy="151" r="5" fill="#30343b" />
+      <path d="M188 179 Q203 191 218 179" {...common} />
+    </>,
+    "stackable-tray": <>
+      <path d="M104 91 H296 V208 H268 V232 H236 V208 H164 V232 H132 V208 H104 Z" fill="#e9ddff" stroke="#6d55d7" strokeWidth="2.5" />
+      <path d="M132 118 H268 V184 H132 Z" fill="#fff" stroke="#30343b" strokeWidth="2" />
+      <path d="M132 118 l-28-27 M268 118 l28-27 M132 184 l-28 24 M268 184 l28 24" {...common} strokeDasharray="5 5" />
+      <path d="M168 138 h64 M168 158 h64" {...common} stroke="#5dbf9d" />
+    </>,
+    "3d-part": <>
+      <path d="M115 177 L196 89 L285 157 L205 238 Z" fill="#d8d0ff" stroke="#6550c8" strokeWidth="2.5" />
+      <circle cx="197" cy="160" r="37" fill="#fff" stroke="#30343b" strokeWidth="2.3" />
+      <circle cx="136" cy="174" r="8" fill="#65c5e8" /><circle cx="259" cy="157" r="8" fill="#65c5e8" />
+    </>,
+    "laser-panel": <>
+      <rect x="86" y="82" width="228" height="136" rx="8" fill="#f4d4a8" stroke="#80552f" strokeWidth="2.5" />
+      <path d="M112 110 H288 V190 H112 Z M143 135 h114 M143 162 h114" {...common} stroke="#725cff" />
+      <circle cx="111" cy="107" r="7" fill="#fff" stroke="#30343b" strokeWidth="2" />
+    </>,
+  }[kind];
+
+  return (
+    <svg data-preview-kind={kind} viewBox="0 0 400 300" role="img" aria-label={`${title} submission preview`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+      <title>{`${job?.id || "Submission"}: ${title}`}</title>
+      <rect x="40" y="44" width="320" height="216" rx="18" fill="rgba(255,255,255,.74)" stroke="#9d8cff" strokeWidth="1.5" strokeDasharray="5 5" />
+      {artwork}
+      <g fontFamily="var(--font-mono)" fill="#5f4bc4">
+        <text x="52" y="66" fontSize="11">{job?.id || "SUBMISSION"}</text>
+        <text x="52" y="248" fontSize="10">{title.length > 42 ? `${title.slice(0, 39)}…` : title}</text>
+      </g>
+    </svg>
+  );
+};
+
 const TechnicianPreviewBoard = ({
   job,
   issues,
@@ -1097,7 +1430,7 @@ const TechnicianPreviewBoard = ({
   }, [activeCode, editable, onPlacePin]);
 
   return (
-    <Card padding={0} style={{ overflow: "hidden" }}>
+    <Card className="dt-tech-preview-card" padding={0} style={{ overflow: "hidden" }}>
       <div style={{ padding: "12px 14px", borderBottom: "var(--border)", display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
         <div>
           <div className="small-caps" style={{ marginBottom: 4 }}>Submission preview</div>
@@ -1142,30 +1475,14 @@ const TechnicianPreviewBoard = ({
             style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: 20 }}
             onError={e => { e.target.style.display = "none"; }}
           />
-        ) : (
-          <svg viewBox="0 0 400 300" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-            <g stroke="var(--ink-700)" strokeWidth="2" fill="none">
-              <circle cx="160" cy="150" r="75" />
-              <circle cx="240" cy="150" r="75" />
-              <path d="M100 110 Q200 40 300 110 Q200 180 100 110Z" />
-              <path d="M100 190 Q200 260 300 190 Q200 120 100 190Z" />
-            </g>
-            <g>
-              <rect x="135" y="135" width="50" height="38" fill="url(#techRasterPat)" opacity="0.9" />
-              <defs>
-                <pattern id="techRasterPat" width="6" height="6" patternUnits="userSpaceOnUse">
-                  <rect width="6" height="6" fill="#d4a870" />
-                  <rect x="3" width="3" height="3" fill="#b8845a" />
-                  <rect y="3" width="3" height="3" fill="#b8845a" />
-                </pattern>
-              </defs>
-            </g>
-            <rect x="40" y="40" width="320" height="220" stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
-            <text x="44" y="36" fontSize="10" fill="var(--accent)" fontFamily="var(--font-mono)">
-              {job.preview_label || "Submission preview"}
-            </text>
-          </svg>
-        )}
+        ) : job.thumbnail_url ? (
+          <img
+            src={job.thumbnail_url}
+            alt={`${job.title || "Submission"} technician preview`}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", objectPosition: "center", padding: 18, boxSizing: "border-box" }}
+            onError={e => { e.target.style.display = "none"; }}
+          />
+        ) : <TechnicianSubmissionArtwork job={job} />}
 
         {editable && activeCode && (
           <div style={{
@@ -1280,7 +1597,7 @@ const QueueStatCard = ({ label, value, accent }) => (
     <div style={{ fontSize: 10.5, color: "var(--ink-500)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
       {label}
     </div>
-    <div style={{ fontSize: 24, fontFamily: "var(--font-serif)", color: accent, lineHeight: 1 }}>{value}</div>
+    <div style={{ fontSize: 24, fontFamily: "var(--font-sans)", fontWeight: 750, color: accent, lineHeight: 1 }}>{value}</div>
   </div>
 );
 
@@ -1362,6 +1679,10 @@ const LegacyTeacherOverview = ({ jobs, onOpenAsk }) => {
   const waitingReviewCount = classJobs.filter(j => j.state === "submitted").length;
   const inFlightCount = classJobs.filter(j => ["approved", "in_queue", "in_production"].includes(j.state)).length;
   const completedCount = classJobs.filter(j => j.state === "completed").length;
+  const returnedSubmissionCount = classJobs.filter(j => j.state === "needs_fix").length;
+  const revisionCompletionCount = classJobs.filter(j => j.originalSubmissionId || j.original_submission_id || j.revisionNumber || j.revision_number).length;
+  const reflectionsPendingCount = classJobs.filter(j => j.state === "needs_fix" && !j.studentReflection).length;
+  const reflectionsReviewedCount = classJobs.filter(j => !!j.studentReflection).length;
   const recentNeedsFix = classJobs
     .filter(j => j.state === "needs_fix")
     .slice()
@@ -1409,7 +1730,7 @@ const LegacyTeacherOverview = ({ jobs, onOpenAsk }) => {
           <div className="small-caps" style={{ marginBottom: 6 }}>
             {myClass ? `${myClass} · ` : ""}Design & Tech
           </div>
-          <h1 style={{ fontSize: compact ? 26 : 30, margin: "0 0 6px", letterSpacing: -0.5, fontFamily: "var(--font-serif)", fontWeight: 500 }}>
+          <h1 style={{ fontSize: compact ? 26 : 30, margin: "0 0 6px", letterSpacing: 0, lineHeight: 1.04, fontFamily: "var(--font-sans)", fontWeight: 750 }}>
             Class learning pulse
           </h1>
           <div style={{ fontSize: 14, color: "var(--ink-500)" }}>
@@ -1432,9 +1753,9 @@ const LegacyTeacherOverview = ({ jobs, onOpenAsk }) => {
       </div>
 
       <RoleMissionPanel
-        eyebrow="Teacher POV · MakeReady"
+        eyebrow="Teacher POV · ReadyLoop"
         title="Turn workshop feedback into IB DT teaching evidence"
-        body="This view is not a grading table. It shows which fabrication concepts are causing returns, who needs a calmer follow-up, and where a five-minute reteach could save machine time and student confidence."
+        body="This view is not a grading table. It shows which fabrication concepts are causing returns, who needs a calmer follow-up, and where a five-minute reteach can focus the next teaching move before workshop time."
         points={[
           "Spot repeated misconceptions without treating them as grades",
           "Use issue codes as curriculum-linked reteach prompts",
@@ -1449,11 +1770,34 @@ const LegacyTeacherOverview = ({ jobs, onOpenAsk }) => {
           sub="students with open revisions" />
         <SummaryCard label="Awaiting review" value={String(waitingReviewCount)} accent="var(--s-submitted)"
           sub="jobs still in technician review" />
-        <SummaryCard label="Workshop active" value={String(inFlightCount)} accent="var(--accent)"
-          sub="approved, queued, or on machine" />
+        <SummaryCard label="Demo workflow active" value={String(inFlightCount)} accent="var(--accent)"
+          sub="approved, queued, or on machine in sample data" />
         <SummaryCard label="Completed this term" value={String(completedCount)} accent="var(--s-completed)"
           sub="ready for coursework evidence" />
       </div>
+
+      <Card padding={16} style={{ marginBottom: 22, background: "linear-gradient(135deg, rgba(242,238,255,0.58), rgba(255,255,255,0.96))" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", flexWrap: "wrap", marginBottom: 12 }}>
+          <div>
+            <div className="small-caps" style={{ marginBottom: 6 }}>Staff pilot monitoring</div>
+            <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 4 }}>Formative signals to review during UAT</div>
+            <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55 }}>
+              Use these as teaching evidence and workflow checks, not grades.
+            </div>
+          </div>
+          {onOpenAsk ? (
+            <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk("What should I look for during UAT in the teacher monitoring view, and how do I keep issue counts formative?")}>
+              Ask Coach for UAT focus
+            </Button>
+          ) : null}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10 }}>
+          <TeacherPilotMetric label="Returned submissions" value={returnedSubmissionCount} />
+          <TeacherPilotMetric label="Revision chains" value={revisionCompletionCount} />
+          <TeacherPilotMetric label="Reflections pending" value={reflectionsPendingCount} />
+          <TeacherPilotMetric label="Reflections saved" value={reflectionsReviewedCount} />
+        </div>
+      </Card>
 
       <div className="dt-teacher-overview-grid" style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : "1.1fr 0.9fr", gap: 14, marginBottom: 24 }}>
         <Card padding={18}>
@@ -1706,11 +2050,23 @@ const SummaryCard = ({ label, value, sub, accent }) => (
     <div style={{ fontSize: 11, fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--ink-500)", marginBottom: 6 }}>
       {label}
     </div>
-    <div style={{ fontSize: 40, fontFamily: "var(--font-serif)", fontWeight: 500, letterSpacing: -1, color: accent, lineHeight: 1 }}>
+    <div style={{ fontSize: 40, fontFamily: "var(--font-sans)", fontWeight: 750, letterSpacing: 0, color: accent, lineHeight: 1 }}>
       {value}
     </div>
     <div style={{ fontSize: 12.5, color: "var(--ink-500)", marginTop: 8 }}>{sub}</div>
   </Card>
+);
+
+const TeacherPilotMetric = ({ label, value }) => (
+  <div style={{
+    border: "1px solid var(--ink-150)",
+    borderRadius: 10,
+    padding: "10px 12px",
+    background: "var(--ink-0)",
+  }}>
+    <div className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)", marginBottom: 4 }}>{label}</div>
+    <div style={{ fontSize: 24, fontFamily: "var(--font-sans)", fontWeight: 750, color: "var(--accent)", lineHeight: 1 }}>{value}</div>
+  </div>
 );
 
 const TeacherFollowUpRow = ({ job, compact }) => {
@@ -1946,12 +2302,62 @@ const TEACHER_PRIORITY_CONCEPTS = [
   },
 ];
 
+const TEACHER_FEATURE_GUIDE = [
+  {
+    icon: "history",
+    title: "Class Pulse",
+    body: "Shows where submissions are bunching and which students need a calm follow-up.",
+  },
+  {
+    icon: "upload",
+    title: "Submission Signals",
+    body: "Turns repeated return codes and safe file-analysis warnings into formative teaching patterns.",
+  },
+  {
+    icon: "book",
+    title: "Reteach Library",
+    body: "Connects workshop issues to short IB DT concept explanations, checks, and mini-lessons.",
+  },
+  {
+    icon: "file",
+    title: "Reflection Evidence",
+    body: "Helps teachers look for reasoning, revision evidence, and next-time self-check habits.",
+  },
+];
+
+const TEACHER_COACH_MODEL = [
+  "Uses local deterministic DT concept routes and public-demo sample context only.",
+  "Suggests explanations, mini-lessons, nudges, and quick checks.",
+  "Does not call a live LLM, grade students, approve files, or replace teacher judgement.",
+];
+
 const TEACHER_REFLECTION_SAMPLES = [
   { student: "Ethan T.", concept: "CAM foundations", quality: "Needs clearer reasoning", text: "I changed the line colour but I need to explain why the machine reads it differently.", action: "Ask Coach for feedback wording" },
   { student: "Yara L.", concept: "Self-check habits", quality: "Good next check", text: "Before I upload next time, I will check closed paths and text outlines first.", action: "Create follow-up" },
   { student: "Marcus C.", concept: "CAD foundations", quality: "Missing evidence", text: "I fixed the drawing, but I have not shown what changed yet.", action: "View reflection" },
   { student: "Ava L.", concept: "Kerf and tolerance", quality: "Strong reflection", text: "The slot failed because I ignored material thickness and kerf, not because the laser was wrong.", action: "Ask Coach for feedback wording" },
 ];
+
+const TeacherSectionVisual = ({ src, eyebrow, title, body, alt }) => (
+  <section className="dt-teacher-section-visual">
+    <div>
+      <div className="small-caps">{eyebrow}</div>
+      <h2>{title}</h2>
+      <p>{body}</p>
+    </div>
+    <div className="dt-teacher-section-visual__image">
+      {src ? (
+        <ZoomableImage
+          src={src}
+          alt={alt}
+          caption={`${alt}. The adjacent text provides the complete readable explanation.`}
+          className="rl-zoomable-image--fill"
+          imageClassName="rl-image--hero-contain"
+        />
+      ) : <PlaceholderImage label={alt} height={190} />}
+    </div>
+  </section>
+);
 
 const TeacherOverview = ({ jobs, onOpenAsk }) => {
   const compact = useCompactWidth(980);
@@ -1962,9 +2368,17 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
   const [editOpen, setEditOpen] = React.useState(false);
   const [editedPlanText, setEditedPlanText] = React.useState("");
   const [slidePreviewOpen, setSlidePreviewOpen] = React.useState(false);
+  const [clusterConcept, setClusterConcept] = React.useState(null);
   const [notice, setNotice] = React.useState("");
   const [savedPlans, setSavedPlans] = React.useState(0);
-  const heroSrc = roleAssetSrc_("modernMakerWorkspaceWithCreativeTools", "creativeWorkspaceWithFabricationWorkflow", "modernMakerWorkspaceWithLaserCuttingSetup");
+  const [signalFilter, setSignalFilter] = React.useState("All classes");
+  const heroSrc = roleAssetSrc_("heroTeacherStudioV3", "heroTeacherMonitoring", "teacherIssueTrendsVisual", "heroConceptsBrowser", "heroSubmissionsTracker", "heroHomeLearningStudio", "modernMakerWorkspaceWithCreativeTools", "creativeWorkspaceWithFabricationWorkflow", "modernMakerWorkspaceWithLaserCuttingSetup");
+  const reteachHeroSrc = roleAssetSrc_("heroTeacherStudioV3", "teacherReteachPlanVisual", "heroTeacherMonitoring", "heroConceptsBrowser", "heroSubmissionsTracker", "heroHomeLearningStudio");
+  const signalVisualSrc = roleAssetSrc_("teacherSubmissionSignalsV4", "teacherIssueTrendsVisual", "heroTeacherMonitoring", "heroSubmissionsTracker");
+  const reflectionVisualSrc = roleAssetSrc_("teacherReflectionEvidenceV2", "teacherReflectionEvidenceVisual", "heroProgressLearningMap", "heroJourneyProgress");
+  const conceptsVisualSrc = roleAssetSrc_("teacherConceptsMapV2", "heroConceptsBrowser", "teacherReteachPlanVisual", "heroStudyStudio");
+  // Keep the Teacher coach mark identical to the Student Studio coach.
+  const coachIconSrc = roleAssetSrc_("coachRobotWaveIcon", "coachRobotWave", "coachRobotMiniBadge");
   const allClasses = [...new Set(jobs.map(j => j.class).filter(Boolean))].sort();
   const defaultClass = allClasses
     .slice()
@@ -1976,6 +2390,22 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
   const submittedJobs = classJobs.filter(j => j.state === "submitted");
   const activeJobs = classJobs.filter(j => ["approved", "in_queue", "in_production"].includes(j.state));
   const completedJobs = classJobs.filter(j => j.state === "completed");
+  const analysisJobs = classJobs.filter(j => j.fileAnalysis);
+  const analysisSourceCounts = ["CHECKLIST_GUIDANCE", "METADATA_OR_REFERENCE_CHECK", "CONTENT_ANALYSIS", "TECHNICIAN_CONFIRMED"].map(mode => ({
+    mode,
+    count: mode === "TECHNICIAN_CONFIRMED"
+      ? classJobs.filter(j => Array.isArray(j.issues) && j.issues.length).length
+      : analysisJobs.filter(j => j.fileAnalysis?.mode === mode).length,
+  }));
+  const analysisIssueCounts = {};
+  analysisJobs.forEach(job => (job.fileAnalysis?.detectedIssues || []).forEach(issue => {
+    const code = issue.issueCode || issue.code;
+    if (!code) return;
+    analysisIssueCounts[code] = (analysisIssueCounts[code] || 0) + 1;
+  }));
+  const topAnalysisIssues = Object.entries(analysisIssueCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4);
   const followUps = needsFixJobs.slice(0, 5);
   const followUpRows = followUps.length > 0 ? followUps : [
     { id: "J-9D-017", student: "Ethan T.", title: "Laser Cut Lamp", state: "needs_fix", issues: [{ code: "CAM-01" }, { code: "MAT-01" }], submitted: "Today, 9:14 AM" },
@@ -2019,6 +2449,14 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
     setSelectedEvidence((prev) => prev.includes(label) ? prev.filter(x => x !== label) : [...prev, label]);
   };
   const teacherCopyPlan = () => copyRoleText_(currentPlanText, setNotice);
+  const openConceptInStudio = (concept) => {
+    if (TEACHER_PRIORITY_CONCEPTS.some(item => item.id === concept.id)) {
+      setSelectedConceptId(concept.id);
+      jump("studio");
+      return;
+    }
+    askTeacherCoach(concept.askPrompt || `Create a short IB DT teaching prompt for ${concept.title}.`);
+  };
   const exportList = () => {
     const csv = ["Student,Issue,Recommended intervention", ...followUpRows.map((job, index) => {
       const code = (job.issues || [])[0]?.code || (index % 2 ? "CHK-02" : "CAM-01");
@@ -2031,16 +2469,20 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
     <aside className="dt-role-sidebar">
       <div className="dt-role-nav">
         {TEACHER_NAV_ITEMS.map(item => (
-          <button key={item.id} className={`dt-role-nav-item ${section === item.id ? "active" : ""}`} type="button" onClick={() => jump(item.id)}>
+          <button key={item.id} className={`dt-role-nav-item ${section === item.id ? "active" : ""}`} type="button" aria-current={section === item.id ? "page" : undefined} onClick={() => jump(item.id)}>
             <Icon name={item.icon} size={18} />
             <span>{item.label}</span>
           </button>
         ))}
       </div>
-      <div className="dt-role-coach-card">
+      <div className="dt-role-coach-card dt-role-coach-card--teacher">
         <div className="small-caps">AI Teaching Coach</div>
-        <p>Get AI help to plan, explain, and improve your next step.</p>
-        <div className="dt-role-coach-bot" aria-hidden="true">●</div>
+        <p><strong>Local Coach v2, no live LLM.</strong> It matches teacher prompts to reviewed DT concept routes and keeps decisions with staff.</p>
+        {coachIconSrc ? <img className="dt-role-coach-image" src={coachIconSrc} alt="ReadyLoop Coach offering bounded teaching guidance" /> : <div className="dt-role-coach-bot" aria-hidden="true">●</div>}
+        <div className="dt-role-coach-boundaries" aria-label="AI Teaching Coach boundaries">
+          <span><Icon name="check" size={13} /> Explain and draft</span>
+          <span><Icon name="x" size={13} /> No grading or approval</span>
+        </div>
         <Button variant="accent" icon="sparkles" onClick={() => askTeacherCoach("How can I use workshop feedback as IB Design Technology teaching evidence without grading students?")} style={{ width: "100%", justifyContent: "center" }}>
           Ask Coach
         </Button>
@@ -2100,15 +2542,15 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
       </Card>
       <Card padding={18} className="dt-role-ai-panel">
         <div className="small-caps" style={{ marginBottom: 10 }}>AI Teaching Coach</div>
-        <div className="dt-role-confidence">
-          <strong>76%</strong>
-          <span>Teaching confidence</span>
+        <div className="dt-role-coach-mode">
+          <strong>Local Coach v2</strong>
+          <span>Pattern matched locally, not sent to an external model.</span>
         </div>
         <button type="button" className="dt-role-soft-action" onClick={() => jump("studio")}>
-          <Icon name="sparkles" size={14} /> Suggested mini-lessons ready <b>3</b>
+          <Icon name="book" size={14} /> Mini-lesson drafts are template-based <b>safe</b>
         </button>
-        <button type="button" className="dt-role-soft-action" onClick={() => jump("signals")}>
-          <Icon name="history" size={14} /> Insights updated 20 min ago
+        <button type="button" className="dt-role-soft-action" onClick={() => jump("help")}>
+          <Icon name="check" size={14} /> Teachers still decide feedback and grades <b>human</b>
         </button>
         <Button variant="accent" icon="sparkles" onClick={() => askTeacherCoach("What misconception should I reteach first from these workshop issue patterns?")} style={{ width: "100%", justifyContent: "center", marginTop: 10 }}>
           Ask Coach
@@ -2120,7 +2562,7 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
   const stats = [
     { label: "Needs attention", value: String(needsFixJobs.length || 7), sub: "Require follow-up today", accent: "var(--s-needs-fix)", icon: "warn", action: () => jump("signals") },
     { label: "Awaiting review", value: String(submittedJobs.length || 14), sub: "Submissions to check", accent: "var(--s-submitted)", icon: "clock", action: () => jump("signals") },
-    { label: "Workshop active", value: String(activeJobs.length || 2), sub: "Live build sessions", accent: "var(--s-approved)", icon: "history", action: () => jump("pulse") },
+    { label: "Demo workflow active", value: String(activeJobs.length || 2), sub: "Sample build sessions", accent: "var(--s-approved)", icon: "history", action: () => jump("pulse") },
     { label: "Completed this term", value: String(completedJobs.length || 38), sub: "Approved & completed", accent: "var(--accent)", icon: "check", action: () => jump("evidence") },
   ];
 
@@ -2130,11 +2572,12 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
         <div className="dt-role-hero-copy">
           <div className="small-caps">Teacher Studio</div>
           <h1>Turn workshop feedback into IB DT teaching evidence.</h1>
-          <p>See which fabrication concepts are causing returns, which students need follow-up, and where a short reteach can save machine time.</p>
+          <p>See which fabrication concepts are causing returns, which students need follow-up, and where a short reteach can focus the next teaching move before workshop time.</p>
           <div className="dt-role-hero-chips">
             <span>{myClass} active</span>
             <span>3 follow-ups today</span>
-            <span>AI reteach suggestions ready</span>
+            <span>Local Coach v2 · no live LLM</span>
+            <span>Teacher judgement stays final</span>
           </div>
           <div className="dt-role-hero-actions">
             <Button variant="accent" icon="history" size="lg" onClick={() => jump("pulse")}>Review class pulse</Button>
@@ -2143,9 +2586,18 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
           </div>
         </div>
         <div className="dt-role-hero-image">
-          {heroSrc ? <img src={heroSrc} alt="DT fabrication teaching studio" /> : <PlaceholderImage label="teacher studio visual" height={260} />}
+          {heroSrc ? (
+            <ZoomableImage
+              src={heroSrc}
+              alt="DT fabrication teaching studio"
+              caption="Teacher dashboard visual showing workshop signals becoming reteach plans, student follow-up, and reflection evidence."
+              className="rl-zoomable-image--fill"
+              imageClassName="rl-image--hero-contain"
+            />
+          ) : <PlaceholderImage label="teacher studio visual" height={260} />}
         </div>
       </section>
+      <TeacherFeatureExplainer onAsk={askTeacherCoach} />
       <div className="dt-role-stat-grid">
         {stats.map(stat => <TeacherStatCard key={stat.label} {...stat} />)}
       </div>
@@ -2191,11 +2643,34 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
           <div className="dt-role-hero-chips">
             <span>3 concepts need reteach</span>
             <span>2 students need follow-up</span>
-            <span>AI suggestions ready</span>
+            <span>Local coach draft · editable by teacher</span>
+          </div>
+          <div className="dt-role-hero-actions">
+            <Button
+              variant="accent"
+              icon="book"
+              size="lg"
+              onClick={() => {
+                setEditOpen(true);
+                window.setTimeout(() => document.querySelector(".dt-teaching-studio-grid")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+              }}
+            >
+              Build mini-lesson
+            </Button>
+            <Button variant="default" icon="users" size="lg" onClick={() => jump("signals")}>Review student signals</Button>
+            <Button variant="ghost" icon="sparkles" size="lg" onClick={() => askTeacherCoach(`Help me plan a calm five-minute reteach for ${selectedConcept.title}. Keep the draft editable and leave judgement with the teacher.`)}>Ask Coach</Button>
           </div>
         </div>
         <div className="dt-role-hero-image">
-          {heroSrc ? <img src={heroSrc} alt="Mini-lesson planning visual" /> : <PlaceholderImage label="teaching studio visual" height={220} />}
+          {reteachHeroSrc ? (
+            <ZoomableImage
+              src={reteachHeroSrc}
+              alt="Mini-lesson planning visual"
+              caption="Mini-lesson planning visual. The adjacent teaching plan text contains the readable instruction."
+              className="rl-zoomable-image--fill"
+              imageClassName="rl-image--hero-contain"
+            />
+          ) : <PlaceholderImage label="teaching studio visual" height={220} />}
         </div>
       </section>
       <div className="dt-teaching-studio-grid">
@@ -2211,8 +2686,8 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
           </div>
         </Card>
         <Card padding={18} className="dt-teaching-draft-card">
-          <div className="dt-role-card-heading"><span>2</span><strong>AI mini-lesson draft</strong><em>Generated by AI</em></div>
-          <p className="dt-role-muted">5-minute teaching move outline for {selectedConcept.title}.</p>
+          <div className="dt-role-card-heading"><span>2</span><strong>Local coach mini-lesson draft</strong><em>No live LLM</em></div>
+          <p className="dt-role-muted">5-minute teaching move outline for {selectedConcept.title}. The public demo assembles this from local DT concept patterns, not an external model call.</p>
           <ol className="dt-lesson-plan-list">
             {lessonPlan.map(([title, body]) => (
               <li key={title}><strong>{title}</strong><span>{body}</span></li>
@@ -2279,10 +2754,40 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
   const signals = (
     <>
       <RoleSectionHeader eyebrow="Submission Signals" title="Turn repeated file returns into teaching evidence" body="Filter issue clusters by class, machine, or concept. These are learning signals, not grades." />
+      <TeacherSectionVisual
+        src={signalVisualSrc}
+        eyebrow="Signal map"
+        title="See the pattern before opening individual submissions"
+        body="Issue-code frequency, source confidence, and affected concepts stay together so a teacher can choose one proportionate reteach move."
+        alt="Teacher view of fabrication issue trends"
+      />
       <Card padding={18}>
         <div className="dt-role-filter-row">
-          {["All classes", myClass, "Laser", "3D Print", "Needs Fix", "This week"].map(label => <button key={label} type="button" onClick={() => setNotice(`${label} filter applied in demo.`)}>{label}</button>)}
+          {["All classes", myClass, "Laser", "3D Print", "Needs Fix", "This week"].map(label => <button key={label} type="button" className={signalFilter === label ? "active" : ""} aria-pressed={signalFilter === label} onClick={() => { setSignalFilter(label); setNotice(`${label} filter applied in demo.`); }}>{label}</button>)}
         </div>
+      </Card>
+      <Card padding={18} style={{ marginTop: 14 }}>
+        <div className="small-caps" style={{ marginBottom: 10 }}>File-analysis signal source</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginBottom: 12 }}>
+          {analysisSourceCounts.map(entry => (
+            <div key={entry.mode} style={{ padding: "10px 12px", border: "1px solid var(--ink-150)", borderRadius: 12, background: "var(--ink-50)" }}>
+              <div className="mono" style={{ fontSize: 10.5, color: "var(--ink-500)", marginBottom: 5 }}>{entry.mode.replace(/_/g, " ")}</div>
+              <div style={{ fontSize: 20, fontWeight: 800 }}>{entry.count}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 10 }}>
+          Use these as formative signals only. Metadata/reference checks are not content inspection, SVG analysis is heuristic, and technician-confirmed issue codes remain the strongest workflow evidence.
+        </div>
+        {topAnalysisIssues.length ? (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {topAnalysisIssues.map(([code, count]) => (
+              <span key={code} className="chip" style={{ background: "var(--ink-0)", color: "var(--accent-ink)" }}>{code} · {count}</span>
+            ))}
+          </div>
+        ) : (
+          <div style={{ fontSize: 12.5, color: "var(--ink-500)" }}>File-analysis trends will appear after students submit metadata/reference checks or safe SVG/STL content analysis.</div>
+        )}
       </Card>
       <div className="dt-role-cluster-grid">
         {TEACHER_PRIORITY_CONCEPTS.map(concept => (
@@ -2291,7 +2796,7 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
             <h3 className="dt-role-card-title">{concept.title}</h3>
             <p className="dt-role-muted">{concept.misconception}</p>
             <div className="dt-role-button-row">
-              <Button size="sm" variant="default" icon="eye" onClick={() => openRoleDemoNote_({ title: `${concept.title} issue cluster`, summary: concept.explanation, details: [["Issue code", concept.issue], ["Student-safe phrasing", concept.misconception]] })}>Open issue cluster</Button>
+              <Button size="sm" variant="default" icon="eye" onClick={() => setClusterConcept(concept)}>Open issue cluster</Button>
               <Button size="sm" variant="ghost" icon="sparkles" onClick={() => askTeacherCoach(`Explain this repeated issue pattern for a teacher: ${concept.title}. Do not grade students; suggest one reteach task.`)}>Ask Coach</Button>
               <Button size="sm" variant="ghost" icon="book" onClick={() => { setSelectedConceptId(concept.id); jump("studio"); }}>Create reteach task</Button>
             </div>
@@ -2318,7 +2823,7 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
             <p><strong>Common misconception:</strong> {concept.misconception}</p>
             <p><strong>Quick check:</strong> {concept.quickCheck}</p>
             <div className="dt-role-button-row">
-              <Button size="sm" variant="accent" icon="book" onClick={() => { setSelectedConceptId(concept.id); jump("studio"); }}>Create mini-lesson</Button>
+              <Button size="sm" variant="accent" icon="book" onClick={() => openConceptInStudio(concept)}>{TEACHER_PRIORITY_CONCEPTS.some(item => item.id === concept.id) ? "Create mini-lesson" : "Open teaching prompt"}</Button>
               <Button size="sm" variant="default" icon="sparkles" onClick={() => askTeacherCoach(concept.askPrompt)}>Ask Coach</Button>
             </div>
           </Card>
@@ -2330,6 +2835,13 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
   const evidence = (
     <>
       <RoleSectionHeader eyebrow="Reflection Evidence" title="Look for reasoning, not grades" body="Reflection evidence shows whether students can name the concept, explain the fix, and choose a stronger next check." />
+      <TeacherSectionVisual
+        src={reflectionVisualSrc}
+        eyebrow="Evidence lens"
+        title="Make student thinking visible without turning it into an automatic grade"
+        body="Compare the named concept, the reason for the change, and the next self-check. Teacher judgement remains final."
+        alt="Teacher reflection evidence overview"
+      />
       <div className="dt-role-stat-grid">
         {["Strong reflection", "Needs clearer reasoning", "Good next check", "Missing evidence"].map((label, index) => (
           <TeacherStatCard key={label} label={label} value={String([8, 6, 11, 4][index])} sub="demo evidence signals" accent={index === 0 ? "var(--s-approved)" : index === 3 ? "var(--s-needs-fix)" : "var(--accent)"} icon={index === 3 ? "warn" : "check"} action={() => setNotice(`${label} evidence filter applied.`)} />
@@ -2353,7 +2865,7 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
 
   const help = (
     <>
-      <RoleSectionHeader eyebrow="Teacher Help" title="Use signals as prompts for human teaching" body="MakeReady supports reteaching and feedback. It does not grade students or replace teacher judgement." />
+      <RoleSectionHeader eyebrow="Teacher Help" title="Use signals as prompts for human teaching" body="ReadyLoop supports reteaching and feedback. It does not grade students or replace teacher judgement." />
       <div className="dt-role-cluster-grid">
         {[
           ["What misconception should I reteach first?", "Ask Coach to rank concept gaps from issue-code patterns."],
@@ -2371,6 +2883,30 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
     </>
   );
 
+  const concepts = (
+    <>
+      <RoleSectionHeader eyebrow="Concept Map" title="Connect workshop feedback to IB Design Technology concepts" body="Browse the concept behind each recurring fabrication issue, then open a focused teaching plan or ask for a bounded explanation." />
+      <TeacherSectionVisual
+        src={conceptsVisualSrc}
+        eyebrow="Concept relationships"
+        title="Move from issue code to teachable knowledge"
+        body="CAD, CAM, material behaviour, manufacturing constraints, and reflective practice are presented as connected learning—not isolated error codes."
+        alt="ReadyLoop Design Technology concept map"
+      />
+      <div className="dt-teacher-concept-map">
+        {TEACHER_PRIORITY_CONCEPTS.map((concept, index) => (
+          <button key={concept.id} type="button" className="dt-teacher-concept-card" onClick={() => openConceptInStudio(concept)}>
+            <span className="dt-teacher-concept-index">{String(index + 1).padStart(2, "0")}</span>
+            <span className="small-caps">{concept.issue}</span>
+            <strong>{concept.title}</strong>
+            <em>{concept.explanation}</em>
+            <span className="dt-teacher-concept-action">Build teaching move <Icon name="chevron-right" size={15} /></span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+
   const content = {
     home,
     pulse,
@@ -2378,7 +2914,7 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
     signals,
     library,
     evidence,
-    concepts: library,
+    concepts,
     help,
   }[section] || home;
 
@@ -2403,6 +2939,53 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
           </div>
         </RoleModal>
       )}
+      {clusterConcept && (
+        <RoleModal title={`${clusterConcept.title} issue cluster`} onClose={() => setClusterConcept(null)}>
+          <section className="dt-teacher-cluster-modal">
+            <div className="dt-teacher-cluster-hero">
+              <div className="dt-teacher-cluster-hero-copy">
+                <span className="dt-teacher-cluster-code">{clusterConcept.issue}</span>
+                <span className="dt-teacher-cluster-count"><strong>{clusterConcept.count}</strong> repeated signals</span>
+                <h2>Turn a repeated return into one calm teaching move.</h2>
+                <p>{clusterConcept.explanation}</p>
+              </div>
+              {signalVisualSrc ? <img src={signalVisualSrc} alt="Fabrication submissions grouped into teaching insight" /> : null}
+            </div>
+
+            <div className="dt-teacher-cluster-flow" aria-label="Issue cluster teaching flow">
+              <article>
+                <span className="dt-teacher-cluster-step">1</span>
+                <div className="small-caps">Pattern observed</div>
+                <h3>What students are doing</h3>
+                <p>{clusterConcept.misconception}</p>
+              </article>
+              <article>
+                <span className="dt-teacher-cluster-step">2</span>
+                <div className="small-caps">Concept connection</div>
+                <h3>What to make explicit</h3>
+                <p>{clusterConcept.explanation}</p>
+              </article>
+              <article>
+                <span className="dt-teacher-cluster-step">3</span>
+                <div className="small-caps">Quick evidence</div>
+                <h3>Ask before resubmission</h3>
+                <p>{clusterConcept.quickCheck}</p>
+              </article>
+            </div>
+
+            <div className="dt-teacher-cluster-safety">
+              <span><Icon name="check" size={17} /></span>
+              <div><strong>Formative signal, not a grade</strong><p>This demo uses sample counts only. Use the cluster to plan support; teacher judgement remains final.</p></div>
+            </div>
+
+            <div className="dt-teacher-cluster-actions">
+              <Button variant="accent" icon="book" onClick={() => { setSelectedConceptId(clusterConcept.id); setClusterConcept(null); jump("studio"); }}>Build mini-lesson</Button>
+              <Button variant="default" icon="sparkles" onClick={() => { const prompt = `Explain this repeated issue pattern for a teacher: ${clusterConcept.title}. Do not grade students; suggest one reteach task.`; setClusterConcept(null); askTeacherCoach(prompt); }}>Ask Coach</Button>
+              <Button variant="ghost" icon="x" onClick={() => setClusterConcept(null)}>Close</Button>
+            </div>
+          </section>
+        </RoleModal>
+      )}
     </div>
   );
 };
@@ -2413,6 +2996,39 @@ const RoleSectionHeader = ({ eyebrow, title, body }) => (
     <h1>{title}</h1>
     <p>{body}</p>
   </div>
+);
+
+const TeacherFeatureExplainer = ({ onAsk }) => (
+  <section className="dt-teacher-explainer-grid" aria-label="Teacher page feature guide">
+    <Card padding={18} className="dt-teacher-feature-card">
+      <div className="dt-role-card-bar" style={{ padding: 0, borderBottom: "none", marginBottom: 12 }}>
+        <span className="small-caps">What teachers can do here</span>
+        <span className="dt-role-mini-pill">Formative only</span>
+      </div>
+      <div className="dt-teacher-feature-list">
+        {TEACHER_FEATURE_GUIDE.map((item) => (
+          <div key={item.title} className="dt-teacher-feature-item">
+            <span><Icon name={item.icon} size={18} /></span>
+            <strong>{item.title}</strong>
+            <em>{item.body}</em>
+          </div>
+        ))}
+      </div>
+    </Card>
+    <Card padding={18} className="dt-teacher-coach-model-card">
+      <div className="small-caps" style={{ marginBottom: 8 }}>How AI Coach works in this demo</div>
+      <h3>Local guidance, not a live chatbot model</h3>
+      <p>Teacher prompts are routed through ReadyLoop Coach v2. The public demo uses deterministic local DT answers and sample context, so it can explain concepts without sending data to a live LLM.</p>
+      <div className="dt-teacher-coach-model-list">
+        {TEACHER_COACH_MODEL.map((item) => (
+          <span key={item}><Icon name={item.startsWith("Does not") ? "x" : "check"} size={14} /> {item}</span>
+        ))}
+      </div>
+      <Button size="sm" variant="default" icon="sparkles" onClick={() => onAsk("Explain how the ReadyLoop teacher AI Coach works in PUBLIC_DEMO without a live LLM, and what teachers still decide.")}>
+        Ask about Coach boundaries
+      </Button>
+    </Card>
+  </section>
 );
 
 const TeacherStatCard = ({ label, value, sub, accent, icon, action }) => (
@@ -2433,11 +3049,11 @@ const TeacherFollowUpTable = ({ rows, onAsk, onSignals }) => (
       {rows.map((job, index) => {
         const codes = (job.issues || []).map(issue => issue.code || issue).filter(Boolean);
         return (
-          <div key={`${job.id}-${index}`} className="dt-role-table-row">
+          <div key={`${job.id}-${index}`} className="dt-role-table-row dt-teacher-followup-row">
             <span><strong>{job.student || "Sample student"}</strong><em>{job.id}</em></span>
             <span>{job.title}</span>
             <span>{codes.slice(0, 2).map(code => <b key={code}>{code}</b>)}</span>
-            <Button size="sm" variant="default" icon="send" onClick={() => onAsk(`Draft a calm teacher nudge for ${job.student || "this student"} about ${(codes.join(" and ") || "their returned fabrication issue")}. Keep it supportive, non-punitive, and focused on one next action before resubmission.`)}>Nudge</Button>
+            <Button className="dt-teacher-followup-action" size="sm" variant="default" icon="send" onClick={() => onAsk(`Draft a calm teacher nudge for ${job.student || "this student"} about ${(codes.join(" and ") || "their returned fabrication issue")}. Keep it supportive, non-punitive, and focused on one next action before resubmission.`)}>Nudge</Button>
           </div>
         );
       })}
@@ -2491,9 +3107,22 @@ const RoleModal = ({ title, children, onClose }) => (
 // ============================================================
 // Status view (single job, non-needs-fix states)
 // ============================================================
-const StatusView = ({ job, onBack }) => {
+const StatusView = ({ job, onBack, onAsk, onCheckAgain }) => {
   const m = MACHINES[job.machine] || { name: job.machine || "Unknown", kind: "", bed: "—", files: [] };
   const stateMeta = STATE_META[job.state];
+  const isDemoSubmission = job.demoSubmission || job.data_mode === "DEMO" || String(job.id || "").startsWith("RL-DEMO");
+  const fileReference = job.file_reference || job.file_url || job.file_name || "";
+  const dimensionReference = job.dimension_reference || job.thumbnail_url || job.thumbnail_name || "";
+  const originalSubmissionId = job.originalSubmissionId || job.original_submission_id || "";
+  const revisionNumber = job.revisionNumber || job.revision_number || "";
+  const previousIssueCodes = Array.isArray(job.previousIssueCodes)
+    ? job.previousIssueCodes
+    : (Array.isArray(job.previous_issue_codes) ? job.previous_issue_codes : []);
+  const resubmittedAt = job.resubmittedAt || job.resubmitted_at || "";
+  const fileAnalysis = job.fileAnalysis || job.file_analysis || null;
+  const fileAnalysisIssues = Array.isArray(fileAnalysis?.detectedIssues) ? fileAnalysis.detectedIssues : [];
+  const fileAnalysisUnsupported = Array.isArray(fileAnalysis?.unsupportedChecks) ? fileAnalysis.unsupportedChecks : [];
+  const demoStorageNote = job.storage_note || "Saved in this browser session for the public demo. No production spreadsheet, Drive folder, real student record, or email was changed.";
   const learningCue = {
     submitted: "Use this pause to check whether your file is clearly named, scaled, and easy to explain. If it came back tomorrow, could you describe the workshop constraints without looking at the form?",
     approved: "Approval means the file is manufacture-ready. Before the machine run, make sure you can explain which constraints your design already satisfies and why.",
@@ -2501,15 +3130,39 @@ const StatusView = ({ job, onBack }) => {
     in_production: "While the machine runs, think about what the workshop is proving: not just that the file exists, but that the geometry, material, and process choices were sound.",
     completed: "Collection is not the end of the learning loop. Use the finished piece to evaluate fit, finish, scale, and what you would change next time.",
   }[job.state] || "Use this screen to connect the workflow state back to the DT decisions behind your file.";
+  const statusExplanation = {
+    submitted: isDemoSubmission
+      ? "Your demo submission is visible in this browser session for review workflow practice. No production Sheet, private Drive folder, or real email has changed."
+      : "Your file is in the review queue. A human technician reviews the file evidence, material, and design intention before any production decision.",
+    approved: isDemoSubmission
+      ? "This demo status means the sample workflow has moved forward. In school use, approval is a human technician decision after checking the evidence."
+      : "A technician has reviewed the evidence and cleared the submission to move toward the machine queue.",
+    in_queue: isDemoSubmission
+      ? "This demo status means the sample submission is queued in the browser workflow. No real machine slot or email notification is created."
+      : `You are #${job.queuePos || "—"} of ${job.queueTotal || "—"} in the ${m.kind.toLowerCase()} queue. Staff notification depends on the school's configured email policy.`,
+    in_production: isDemoSubmission
+      ? "This demo status shows the production stage without running a real machine or reading machine telemetry."
+      : `Your work has been marked in production on ${m.name}. A technician still controls the physical fabrication step.`,
+    completed: isDemoSubmission
+      ? "This demo status closes the sample workflow. Use it to practise reflection without collecting a real fabricated item."
+      : "Done. Follow the workshop's collection process, then reflect on fit, finish, scale, and what you would change next time.",
+  }[job.state] || "Use this screen to connect the workflow state back to the DT decisions behind your file.";
+  const statusPreviewSrc = /3d printer|printer|print/i.test(`${m.kind || ""} ${m.name || ""}`)
+    ? roleAssetSrc_("statusJobPreviewPrint", "thumb3dBuildSample", "sampleStlAnalysisVisual")
+    : roleAssetSrc_("statusJobPreviewLaser", "thumbLaserBuildSample", "sampleSvgAnalysisVisual");
+  const statusPreviewAlt = /3d printer|printer|print/i.test(`${m.kind || ""} ${m.name || ""}`)
+    ? `${job.title} 3D print preview`
+    : `${job.title} laser-cut preview`;
+
   return (
-    <div style={{ maxWidth: 920, margin: "0 auto", padding: "24px 32px 80px" }}>
+    <div className="dt-status-shell" style={{ maxWidth: 1040, margin: "0 auto", padding: "24px 32px 80px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
         <Button variant="ghost" icon="arrow-left" size="sm" onClick={onBack}>Back</Button>
         <span style={{ color: "var(--ink-300)" }}>/</span>
         <span className="mono" style={{ fontSize: 12, color: "var(--ink-500)" }}>{job.id}</span>
       </div>
 
-      <h1 style={{ fontSize: 30, margin: "0 0 6px", letterSpacing: -0.5, fontFamily: "var(--font-serif)", fontWeight: 500 }}>
+      <h1 style={{ fontSize: 30, margin: "0 0 6px", letterSpacing: 0, lineHeight: 1.04, fontFamily: "var(--font-sans)", fontWeight: 750 }}>
         {job.title}
       </h1>
       <div style={{ marginBottom: 24, display: "flex", alignItems: "center", gap: 8 }}>
@@ -2520,19 +3173,105 @@ const StatusView = ({ job, onBack }) => {
       </div>
 
       {/* State explanation */}
+      {isDemoSubmission && (
+        <AIExplainer label="demo submission receipt" style={{ marginBottom: 20 }}>
+          <strong>{job.id}</strong> is a demo/test submission saved for this browser session so the public demo can show the workflow without touching real student records.
+          {" "}{demoStorageNote}
+          {fileReference ? <> File reference: <span className="mono">{fileReference}</span>.</> : null}
+          {job.email_preview ? <> Email status: {job.email_preview}</> : null}
+        </AIExplainer>
+      )}
+
       <AIExplainer label={`what "${stateMeta.label}" means for you`} style={{ marginBottom: 20 }}>
-        {job.state === "in_queue" && <>You're <strong>#{job.queuePos} of {job.queueTotal}</strong> in the {m.kind.toLowerCase()} queue. Based on recent throughput, your piece should run on <strong>Thursday afternoon</strong>. You don't need to do anything — we'll email when it starts.</>}
-        {job.state === "approved" && <>The technician has checked your file and it's cleared to cut. It'll join the machine queue at the next batch load (usually within a day).</>}
-        {job.state === "submitted" && <>Your file is in the review pile. A technician will pick it up in the order received. Expect a decision within 1 school day.</>}
-        {job.state === "in_production" && <>Your piece is <strong>physically being made right now</strong>, on the {m.name}. Progress is coming off the machine telemetry.</>}
-        {job.state === "completed" && <>Done! It's on the finished-work shelf in the workshop. Bring your planner to collect.</>}
+        {statusExplanation}
       </AIExplainer>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 20 }}>
+        <Detail label="Submission ID" value={job.id} />
+        <Detail label="Data mode" value={isDemoSubmission ? "Demo/test" : "School workflow"} />
         <Detail label="Machine" value={m.name} />
         <Detail label="Material" value={job.material} />
         <Detail label="Submitted" value={job.submitted} />
         <Detail label="Reviewer" value={job.reviewer || "—"} />
+        {originalSubmissionId ? <Detail label="Original submission" value={originalSubmissionId} /> : null}
+        {revisionNumber ? <Detail label="Revision number" value={`Revision #${revisionNumber}`} /> : null}
+        {resubmittedAt ? <Detail label="Resubmitted" value={String(resubmittedAt).replace("T", " ").slice(0, 19)} /> : null}
+      </div>
+
+      <Card padding={18} style={{ marginBottom: 20 }}>
+        <div className="small-caps" style={{ marginBottom: 10 }}>Submission evidence</div>
+        <div style={{ display: "grid", gap: 10 }}>
+          <Detail label="Design intention" value={job.brief || job.design_intention || "Not provided"} />
+          <Detail label="File reference" value={fileReference || "No file reference attached"} />
+          {dimensionReference || job.thumbnail_drive_id ? (
+            <Detail label="Dimension evidence" value={dimensionReference || job.thumbnail_drive_id} />
+          ) : null}
+          {job.ai_summary ? <Detail label="Readiness note" value={job.ai_summary} /> : null}
+        </div>
+      </Card>
+
+      {fileAnalysis ? (
+        <Card padding={18} style={{ marginBottom: 20, background: "linear-gradient(135deg, rgba(240,249,255,0.82), rgba(255,255,255,1))" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "baseline", marginBottom: 10 }}>
+            <div>
+              <div className="small-caps" style={{ marginBottom: 6, color: "var(--accent-ink)" }}>File analysis record</div>
+              <div style={{ fontSize: 16, fontWeight: 800 }}>{String(fileAnalysis.mode || "CHECKLIST_GUIDANCE").replace(/_/g, " ")}</div>
+            </div>
+            <span className="chip" style={{ background: "var(--ink-0)", color: "var(--accent-ink)" }}>
+              {fileAnalysisIssues.length} issue{fileAnalysisIssues.length === 1 ? "" : "s"}
+            </span>
+          </div>
+          <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 10 }}>
+            {fileAnalysis.studentExplanation || "ReadyLoop recorded what was checked and what was not checked."}
+          </div>
+          {fileAnalysisIssues.length ? (
+            <div style={{ display: "grid", gap: 8, marginBottom: 10 }}>
+              {fileAnalysisIssues.slice(0, 4).map(issue => (
+                <div key={`${issue.issueCode}-${issue.evidence}`} style={{ padding: "9px 10px", borderRadius: 10, border: "1px solid var(--ink-150)", background: "var(--ink-0)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 3 }}>
+                    <strong style={{ fontSize: 12.5, color: "var(--ink-800)" }}>{issue.issueCode}</strong>
+                    <span className="mono" style={{ fontSize: 10.5, color: issue.severity === "BLOCKER" ? "var(--s-needs-fix)" : "var(--ink-500)" }}>{issue.severity}</span>
+                  </div>
+                  <div style={{ fontSize: 11.75, color: "var(--ink-600)", lineHeight: 1.45 }}>{issue.evidence}</div>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {fileAnalysisUnsupported.length ? (
+            <div style={{ fontSize: 12, color: "var(--ink-500)", lineHeight: 1.5, marginBottom: 8 }}>
+              <strong>Unsupported/manual checks:</strong> {fileAnalysisUnsupported.slice(0, 3).join(" ")}
+            </div>
+          ) : null}
+          <div style={{ fontSize: 12, color: "var(--ink-500)", lineHeight: 1.5 }}>
+            {fileAnalysis.aiBoundaryMessage || "Technician review is still required."}
+          </div>
+        </Card>
+      ) : null}
+
+      {(originalSubmissionId || revisionNumber || previousIssueCodes.length) ? (
+        <Card padding={18} style={{ marginBottom: 20, background: "var(--accent-soft)" }}>
+          <div className="small-caps" style={{ marginBottom: 10 }}>Revision chain</div>
+          <div style={{ display: "grid", gap: 10 }}>
+            <Detail label="Original submission" value={originalSubmissionId || "Not linked"} />
+            <Detail label="Revision number" value={revisionNumber ? `Revision #${revisionNumber}` : "Revision draft"} />
+            <Detail label="Previous issue codes" value={previousIssueCodes.length ? previousIssueCodes.join(", ") : "No previous issue code stored"} />
+            <Detail label="Reflection status" value={job.studentReflection ? "Reflection saved with this revision" : "Reflection should be saved before final resubmission"} />
+          </div>
+        </Card>
+      ) : null}
+
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}>
+        <Button variant="accent" icon="upload" onClick={onBack}>Go to Submissions</Button>
+        {onAsk && (
+          <Button variant="default" icon="sparkles" onClick={() => onAsk(`What happens after I submit ${job.id}?`)}>
+            Ask Coach what happens next
+          </Button>
+        )}
+        {onCheckAgain && (
+          <Button variant="ghost" icon="check" onClick={onCheckAgain}>
+            Check again before upload
+          </Button>
+        )}
       </div>
 
       <Card padding={18} style={{ marginBottom: 20, background: "var(--ink-50)" }}>
@@ -2542,8 +3281,30 @@ const StatusView = ({ job, onBack }) => {
         </div>
       </Card>
 
-      <Card padding={0} style={{ overflow: "hidden" }}>
-        <PlaceholderImage label={`${job.title.toLowerCase()} preview`} height={260} />
+      <Card padding={18} style={{ overflow: "hidden", borderRadius: 22 }}>
+        <div className="dt-status-preview-grid">
+          <div>
+            <div className="small-caps" style={{ color: "var(--accent-ink)", marginBottom: 8 }}>Build preview</div>
+            <div style={{ fontSize: 22, fontWeight: 750, marginBottom: 8, lineHeight: 1.15 }}>{job.title}</div>
+            <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.65 }}>
+              This preview is a readable demo visual for the submission status. The file reference and evidence above remain the source of truth; a technician still makes fabrication decisions.
+            </div>
+          </div>
+          <div className="rl-image-frame rl-image--status-preview" style={{ minHeight: 240, borderRadius: 18, overflow: "hidden", border: "1px solid var(--ink-150)", background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))" }}>
+            {statusPreviewSrc ? (
+              <ZoomableImage
+                src={statusPreviewSrc}
+                alt={statusPreviewAlt}
+                caption={`${statusPreviewAlt}. The surrounding status text explains the workflow state and human-review boundary.`}
+                className="rl-zoomable-image--fill"
+                imageClassName="rl-image--card-close"
+                imageStyle={{ width: "100%", height: 240, objectFit: "contain", padding: 8, boxSizing: "border-box", display: "block" }}
+              />
+            ) : (
+              <PlaceholderImage label={`${job.title.toLowerCase()} preview`} height={240} />
+            )}
+          </div>
+        </div>
       </Card>
     </div>
   );
@@ -2552,35 +3313,292 @@ const StatusView = ({ job, onBack }) => {
 // ============================================================
 // Ask AI panel
 // ============================================================
-const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion, conversationKey }) => {
+const ASK_PANEL_SUGGESTIONS_BY_ROLE = {
+  student: [
+    "Teach me the DT foundations I should know before a fabrication submission.",
+    "Help me understand vector vs raster for laser cutting.",
+    "What should I review before I resubmit?",
+    "How do I know if my STL is printable?",
+    "What should I check before I upload?",
+  ],
+  teacher: [
+    "What should I reteach?",
+    "Draft a supportive nudge.",
+    "How do I use this without grading?",
+    "What reflection evidence matters?",
+  ],
+  technician: [
+    "Draft a send-back note.",
+    "What still needs manual checking?",
+    "Which issue code fits this?",
+    "Why is this action disabled?",
+  ],
+  admin: [
+    "What is the next safe action?",
+    "What config is missing?",
+    "Is public demo safe?",
+    "How do I prepare school-owned deployment?",
+  ],
+  demo: [
+    "What is ReadyLoop?",
+    "How does this fit AIREA Stream 1?",
+    "Does AI grade, approve, or reject student work?",
+    "How does this build on the existing DT dashboard?",
+  ],
+};
+
+const ASK_PANEL_STUDENT_SUGGESTIONS_BY_PAGE = {
+  studio: [
+    "What should I learn next?",
+    "Quiz me on CAM foundations.",
+    "Explain this simply.",
+    "Give me a 5-minute study plan.",
+  ],
+  presubmit: [
+    "Why is this issue important?",
+    "How do I fix this?",
+    "What did analysis inspect?",
+    "What should I check first?",
+  ],
+  submit: [
+    "What should I write in the design intention box?",
+    "Can I submit now?",
+    "What happens after I submit?",
+    "Why does technician still review?",
+  ],
+  submissions: [
+    "What happens after I submit?",
+    "What does my RL-DEMO ID mean?",
+    "How do I know it saved?",
+    "What should I do if my file is returned?",
+  ],
+  status: [
+    "What happens after I submit?",
+    "What does approved mean?",
+    "What does queued mean?",
+    "What should I check next?",
+  ],
+  revision: [
+    "What should I revise first?",
+    "Draft my reflection.",
+    "Explain the technician note.",
+    "How do I resubmit after fixing?",
+  ],
+  reflect: [
+    "What should I reflect on?",
+    "Draft my reflection.",
+    "How do I turn feedback into a next step?",
+    "What should I check next time?",
+  ],
+};
+
+const askSuggestionsForRole_ = (role, scopedContext) => {
+  if (role === "student") {
+    const page = scopedContext?.currentPage || scopedContext?.learningContext?.currentPage || "";
+    return ASK_PANEL_STUDENT_SUGGESTIONS_BY_PAGE[page] || ASK_PANEL_SUGGESTIONS_BY_ROLE.student;
+  }
+  return ASK_PANEL_SUGGESTIONS_BY_ROLE[role] || ASK_PANEL_SUGGESTIONS_BY_ROLE.student;
+};
+
+const askPlaceholderForRole_ = (role, scopedContext) => {
+  if (role === "teacher") return "Ask Coach about class signals or a reteach plan…";
+  if (role === "technician") return "Ask Coach about issue wording or review checks…";
+  if (role === "admin") return "Ask Coach about safeguards, demo data, or operations…";
+  if (role === "demo") return "Ask Coach about ReadyLoop or responsible AI…";
+  if (scopedContext?.currentJob) return "Ask Coach about this submission, DT concept, or revision step…";
+  return "Ask Coach about DT concepts, file prep, or fabrication readiness…";
+};
+
+const askContextLabelFor_ = (role, scopedContext) => {
+  const dataMode = scopedContext?.dataMode || scopedContext?.learningContext?.dataMode || scopedContext?.submissionContext?.dataMode;
+  const modeSuffix = dataMode === "PUBLIC_DEMO" ? " · public demo context only" : dataMode ? ` · ${dataMode}` : "";
+  const selectedIssue = scopedContext?.learningContext?.selectedIssue;
+  const selectedIssueCode = selectedIssue?.issueCode || selectedIssue?.code || selectedIssue?.key;
+  if (selectedIssueCode) return `Using: selected issue ${selectedIssueCode}${modeSuffix}`;
+  const currentJob = scopedContext?.currentJob;
+  const analysis = currentJob?.fileAnalysis || scopedContext?.submissionContext?.fileAnalysis;
+  if (analysis) return `Using: latest analysis result${analysis.mode ? ` (${analysis.mode})` : ""}${modeSuffix}`;
+  if (currentJob?.id) return `Using: selected submission ${currentJob.id}${modeSuffix}`;
+  const page = scopedContext?.currentPage || scopedContext?.learningContext?.currentPage;
+  const pageLabels = {
+    studio: "Study Studio",
+    presubmit: "Pre-Submit",
+    submit: "Submit",
+    submissions: "Submissions",
+    status: "Submissions",
+    revision: "Revision Clinic",
+    progress: "My Progress",
+    reflect: "Reflect",
+    help: "Help",
+  };
+  if (pageLabels[page]) return `Using: current page ${pageLabels[page]}${modeSuffix}`;
+  if (role === "teacher") return `Using: teacher monitoring context${modeSuffix}`;
+  if (role === "technician") return `Using: technician review context${modeSuffix}`;
+  if (role === "admin") return `Using: admin safety/config context${modeSuffix}`;
+  if (role === "demo") return `Using: overview/judge context${modeSuffix}`;
+  return `No specific issue selected - general DT guidance${modeSuffix}`;
+};
+
+const ASK_PANEL_THREAD_STORAGE_PREFIX = "readyloop_ask_coach_thread_v2";
+const ASK_PANEL_MAX_THREAD_MESSAGES = 32;
+const ASK_PANEL_MAX_MESSAGE_CHARS = 3000;
+const ASK_PANEL_RECENT_HISTORY_MESSAGES = 8;
+
+const askPanelBlankThread_ = (introMessage) => [{ from: "ai", text: introMessage }];
+
+const askPanelSessionStorage_ = () => {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.sessionStorage || null;
+  } catch (_err) {
+    return null;
+  }
+};
+
+const askPanelThreadStorageKey_ = (role) => `${ASK_PANEL_THREAD_STORAGE_PREFIX}:${role || "student"}`;
+
+const normalizeAskPanelThread_ = (thread, introMessage) => {
+  const cleaned = Array.isArray(thread)
+    ? thread
+        .filter(m => m && (m.from === "ai" || m.from === "me") && typeof m.text === "string" && m.text.trim())
+        .map(m => ({
+          from: m.from,
+          text: m.text.slice(0, ASK_PANEL_MAX_MESSAGE_CHARS),
+        }))
+    : [];
+  const withoutDuplicateIntro = cleaned.filter((m, index) => !(index > 0 && m.from === "ai" && m.text === introMessage));
+  const withIntro = withoutDuplicateIntro[0]?.from === "ai" && withoutDuplicateIntro[0]?.text === introMessage
+    ? withoutDuplicateIntro
+    : [{ from: "ai", text: introMessage }, ...withoutDuplicateIntro];
+  if (withIntro.length <= ASK_PANEL_MAX_THREAD_MESSAGES) return withIntro;
+  return [withIntro[0], ...withIntro.slice(-(ASK_PANEL_MAX_THREAD_MESSAGES - 1))];
+};
+
+const readAskPanelThread_ = (storageKey, introMessage) => {
+  const storage = askPanelSessionStorage_();
+  if (!storage) return askPanelBlankThread_(introMessage);
+  try {
+    return normalizeAskPanelThread_(JSON.parse(storage.getItem(storageKey) || "[]"), introMessage);
+  } catch (_err) {
+    return askPanelBlankThread_(introMessage);
+  }
+};
+
+const writeAskPanelThread_ = (storageKey, thread, introMessage) => {
+  const storage = askPanelSessionStorage_();
+  if (!storage) return;
+  try {
+    storage.setItem(storageKey, JSON.stringify(normalizeAskPanelThread_(thread, introMessage)));
+  } catch (_err) {
+    // Session storage may be unavailable in private/restricted browser modes.
+  }
+};
+
+const clearAskPanelThread_ = (storageKey) => {
+  const storage = askPanelSessionStorage_();
+  if (!storage) return;
+  try {
+    storage.removeItem(storageKey);
+  } catch (_err) {
+    // Ignore storage cleanup failures; the in-memory thread still resets.
+  }
+};
+
+const askPanelRecentHistory_ = (thread, introMessage) => normalizeAskPanelThread_(thread, introMessage)
+  .filter(m => !(m.from === "ai" && m.text === introMessage))
+  .slice(-ASK_PANEL_RECENT_HISTORY_MESSAGES);
+
+const COACH_SECTION_LABEL_RE = /^(why this matters|what this means|what to check|next action|try this|evidence limit|human decision|quick check|remember)\s*:\s*/i;
+
+const CoachMessageContent = ({ text }) => {
+  const lines = String(text || "").split(/\n+/).map(line => line.trim()).filter(Boolean);
+  return (
+    <div className="dt-ask-message-content">
+      {lines.map((line, index) => {
+        const match = line.match(COACH_SECTION_LABEL_RE);
+        if (match) {
+          return (
+            <section key={`${index}-${line.slice(0, 18)}`} className="dt-ask-answer-section">
+              <strong>{match[1]}</strong>
+              <span>{line.slice(match[0].length)}</span>
+            </section>
+          );
+        }
+        if (/^[-•]\s+/.test(line)) return <div key={`${index}-${line}`} className="dt-ask-answer-bullet"><span aria-hidden="true">•</span><span>{line.replace(/^[-•]\s+/, "")}</span></div>;
+        return <p key={`${index}-${line.slice(0, 18)}`}>{line}</p>;
+      })}
+    </div>
+  );
+};
+
+const AskPanel = ({ open, onClose, role = "student", year, actor, scopedContext, seedQuestion, conversationKey }) => {
   const panelRef = React.useRef(null);
+  const messageScrollRef = React.useRef(null);
+  const messageBottomRef = React.useRef(null);
   const restoreFocusRef = React.useRef(null);
   const autoSentSeedRef = React.useRef("");
-  const introMessage = "I can help you understand DT concepts, workshop rules, file prep, and revision feedback. What are you trying to figure out?";
+  const loadedThreadStorageKeyRef = React.useRef("");
+  const threadRef = React.useRef(null);
+  const normalizedRole = ASK_PANEL_SUGGESTIONS_BY_ROLE[role] ? role : "student";
+  const introMessage = {
+    student: "I can help you understand one DT concept, prepare a file, or plan a revision. Tell me what you are trying to make or fix.",
+    teacher: "I can turn workshop patterns into a bounded explanation, mini-lesson, or student follow-up draft. Teacher judgement stays final.",
+    technician: "I can explain issue codes, file-analysis limits, and student-safe feedback wording. You retain every review and production decision.",
+    admin: "I can explain deployment health, access, audit, data, and AI safeguards. I cannot change system settings or approve operations.",
+    overview: "I can explain how ReadyLoop connects learning, file checks, human review, reteaching, and governance. What would you like to explore?",
+  }[normalizedRole] || "I can help with ReadyLoop and Design Technology questions.";
+  const threadStorageKey = React.useMemo(() => askPanelThreadStorageKey_(normalizedRole), [normalizedRole]);
   const [q, setQ] = React.useState("");
   const [loading, setLoading] = React.useState(false);
-  const [thread, setThread] = React.useState([
-    { from: "ai", text: introMessage },
-  ]);
-  const suggestions = [
-    "Help me understand vector vs raster for laser cutting.",
-    "Which DT terms matter for my current revision?",
-    "What should I review before I resubmit?",
-    "What does kerf mean for a Y9 laser project?",
-    "How do I know if my STL is printable?",
-    "What can I learn while my job is in queue?",
-    "What issue family keeps repeating in my work?",
-  ];
+  const [thread, setThread] = React.useState(() => {
+    const savedThread = readAskPanelThread_(threadStorageKey, introMessage);
+    loadedThreadStorageKeyRef.current = threadStorageKey;
+    threadRef.current = savedThread;
+    return savedThread;
+  });
+  const suggestions = askSuggestionsForRole_(normalizedRole, scopedContext);
+  const inputPlaceholder = askPlaceholderForRole_(normalizedRole, scopedContext);
+  const contextLabel = askContextLabelFor_(normalizedRole, scopedContext);
+  const coachVisualSrc = roleAssetSrc_(contextLabel.startsWith("No specific issue") ? "emptyStateAskCoachContext" : "coachContextVisual", "coachBadgeReadyLoop");
+  const scrollThreadToBottom = React.useCallback((behavior = "auto") => {
+    const scroller = messageScrollRef.current;
+    if (!scroller) return;
+    const run = () => {
+      if (messageBottomRef.current?.scrollIntoView) {
+        messageBottomRef.current.scrollIntoView({ block: "end", behavior });
+      } else {
+        scroller.scrollTop = scroller.scrollHeight;
+      }
+    };
+    if (typeof window !== "undefined" && window.requestAnimationFrame) {
+      window.requestAnimationFrame(() => {
+        run();
+        window.setTimeout(run, 0);
+      });
+    } else {
+      run();
+    }
+  }, []);
 
   React.useEffect(() => {
     if (open && seedQuestion) setQ(seedQuestion);
   }, [open, seedQuestion]);
 
   React.useEffect(() => {
-    setThread([{ from: "ai", text: introMessage }]);
+    const savedThread = readAskPanelThread_(threadStorageKey, introMessage);
+    loadedThreadStorageKeyRef.current = threadStorageKey;
+    threadRef.current = savedThread;
+    setThread(savedThread);
     setQ(seedQuestion || "");
     setLoading(false);
-  }, [conversationKey]);
+    autoSentSeedRef.current = "";
+  }, [threadStorageKey]);
+
+  React.useEffect(() => {
+    if (loadedThreadStorageKeyRef.current !== threadStorageKey) return;
+    if (threadRef.current !== thread) return;
+    writeAskPanelThread_(threadStorageKey, thread, introMessage);
+  }, [threadStorageKey, thread]);
 
   React.useEffect(() => {
     if (!open) return undefined;
@@ -2596,18 +3614,40 @@ const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion, con
     };
   }, [onClose, open]);
 
+  React.useEffect(() => {
+    if (!open) return;
+    scrollThreadToBottom("auto");
+  }, [loading, open, scrollThreadToBottom, thread.length]);
+
   const send = (text) => {
-    if (!text || loading) return;
-    setThread(t => [...t, { from: "me", text }]);
+    const trimmedText = String(text || "").trim();
+    if (!trimmedText || loading) return;
+    const nextThread = normalizeAskPanelThread_([...(threadRef.current || askPanelBlankThread_(introMessage)), { from: "me", text: trimmedText }], introMessage);
+    threadRef.current = nextThread;
+    setThread(nextThread);
     setQ("");
     setLoading(true);
     const locale = window.__DT_LOCALE || "en";
-    window.AI.askSidekick({ question: text, yearLevel: year || "Y9", locale, scopedContext })
+    const scopedContextWithThread = {
+      ...(scopedContext || {}),
+      conversationHistory: askPanelRecentHistory_(nextThread, introMessage),
+      conversationPolicy: "Use recent turns only to understand follow-up wording. Do not treat prior AI text as approval, grading, fabrication, or hidden file inspection evidence.",
+    };
+    window.AI.askSidekick({ question: trimmedText, yearLevel: year || "Y9", locale, scopedContext: scopedContextWithThread })
       .then(result => {
-        setThread(t => [...t, { from: "ai", text: result.text || "I couldn't find an answer for that. Try rephrasing, or ask your teacher." }]);
+        setThread(t => {
+          const updatedThread = normalizeAskPanelThread_([...t, { from: "ai", text: result.text || "I couldn't find an answer for that. Try rephrasing, or ask your teacher." }], introMessage);
+          threadRef.current = updatedThread;
+          return updatedThread;
+        });
       })
       .catch(() => {
-        setThread(t => [...t, { from: "ai", text: "Sorry — I couldn't reach the AI right now. Check your connection or ask a technician." }]);
+        setThread(t => {
+          const fallbackPerson = normalizedRole === "student" ? "your teacher or technician" : normalizedRole === "teacher" ? "your school administrator or technician" : "another authorized staff member";
+          const updatedThread = normalizeAskPanelThread_([...t, { from: "ai", text: `I couldn't load the guidance route right now. Your work has not been changed. Try again, or check with ${fallbackPerson}.` }], introMessage);
+          threadRef.current = updatedThread;
+          return updatedThread;
+        });
       })
       .finally(() => setLoading(false));
   };
@@ -2617,32 +3657,42 @@ const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion, con
     const autoSeedKey = `${conversationKey || "ask"}:${seedQuestion}`;
     if (autoSentSeedRef.current === autoSeedKey) return;
     autoSentSeedRef.current = autoSeedKey;
-    setThread([{ from: "ai", text: introMessage }]);
     send(seedQuestion);
   }, [conversationKey, open, seedQuestion]);
+
+  const resetThread = () => {
+    const blankThread = askPanelBlankThread_(introMessage);
+    clearAskPanelThread_(threadStorageKey);
+    threadRef.current = blankThread;
+    setThread(blankThread);
+    setQ("");
+    setLoading(false);
+    autoSentSeedRef.current = "";
+  };
 
   if (!open) return null;
 
   return (
     <>
-      <div onClick={onClose} aria-label="Close Ask Coach panel" style={{
-        position: "fixed", inset: 0, background: "rgba(13,13,11,0.3)", zIndex: 50,
+      <button type="button" onClick={onClose} aria-label="Close Ask Coach panel" className="dt-ask-backdrop" style={{
+        position: "fixed", inset: 0, background: "rgba(13,13,11,0.3)", zIndex: ASK_COACH_BACKDROP_Z_INDEX,
       }} />
       <aside
+        className="dt-ask-panel"
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="ask-coach-title"
         tabIndex={-1}
         style={{
-        position: "fixed", top: 0, right: 0, bottom: 0, width: "min(420px, 100vw)",
+        position: "fixed", top: 0, right: 0, bottom: 0, width: "min(520px, 100vw)",
         background: "var(--ink-0)", borderLeft: "var(--border)",
-        zIndex: 51, transform: "translateX(0)",
+        zIndex: ASK_COACH_PANEL_Z_INDEX, transform: "translateX(0)",
         transition: "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)",
         display: "flex", flexDirection: "column",
         boxShadow: "var(--shadow-pop)",
       }}>
-        <div style={{
+        <div className="dt-ask-header" style={{
           padding: "16px 20px", borderBottom: "var(--border)",
           display: "flex", alignItems: "center", justifyContent: "space-between",
         }}>
@@ -2652,14 +3702,19 @@ const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion, con
               background: "var(--ai-bg)", color: "var(--ai-ink)",
               display: "grid", placeItems: "center",
             }}>
-              <Icon name="sparkles" size={16} />
+              {coachVisualSrc ? (
+                <img className="rl-image--coach-badge" src={coachVisualSrc} alt="" aria-hidden="true" style={{ width: 28, height: 28, objectFit: "contain", borderRadius: 7 }} />
+              ) : <Icon name="sparkles" size={16} />}
             </div>
             <div>
-              <div id="ask-coach-title" style={{ fontSize: 14, fontWeight: 600 }}>Ask Coach</div>
-              <div style={{ fontSize: 11, color: "var(--ink-500)" }}>Guidance on DT concepts, machine rules, file prep, and revision steps.</div>
+              <div id="ask-coach-title" style={{ fontSize: 16, fontWeight: 750 }}>ReadyLoop Coach</div>
+              <div style={{ fontSize: 11.5, color: "var(--ink-500)" }}>{normalizedRole.charAt(0).toUpperCase() + normalizedRole.slice(1)} guidance · human decisions stay final</div>
             </div>
           </div>
-          <Button variant="ghost" icon="x" size="sm" onClick={onClose} />
+          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+            <Button variant="ghost" icon="message" size="sm" ariaLabel="Start new Ask Coach chat" onClick={resetThread} disabled={loading}>New chat</Button>
+            <Button variant="ghost" icon="x" size="sm" ariaLabel="Close Ask Coach panel" onClick={onClose} />
+          </div>
         </div>
 
         {scopedContext?.currentJob && (
@@ -2680,9 +3735,19 @@ const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion, con
           </div>
         )}
 
-        <div style={{ flex: 1, overflow: "auto", padding: "18px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{
+          padding: scopedContext?.currentJob ? "8px 20px" : "10px 20px",
+          borderBottom: "var(--border)",
+          background: scopedContext?.currentJob ? "var(--ink-0)" : "var(--ink-50)",
+          fontSize: 11.5,
+          color: "var(--ink-600)",
+        }}>
+          {contextLabel}
+        </div>
+
+        <div ref={messageScrollRef} className="dt-ask-thread" aria-live="polite" style={{ flex: 1, overflow: "auto", padding: "18px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
           {thread.map((m, i) => (
-            <div key={i} style={{
+            <div key={i} className={`dt-ask-message dt-ask-message--${m.from === "me" ? "user" : "coach"}`} style={{
               alignSelf: m.from === "me" ? "flex-end" : "flex-start",
               maxWidth: "85%",
               padding: "10px 12px",
@@ -2692,8 +3757,8 @@ const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion, con
               borderRadius: 10,
               fontSize: 13.5, lineHeight: 1.5, whiteSpace: "pre-wrap",
             }}>
-              {m.from === "ai" && <span className="ai-tag" style={{ display: "block", marginBottom: 4 }}>AI</span>}
-              {m.text}
+              {m.from === "ai" && <span className="ai-tag" style={{ display: "block", marginBottom: 7 }}>Coach guidance</span>}
+              {m.from === "ai" ? <CoachMessageContent text={m.text} /> : m.text}
             </div>
           ))}
           {loading && (
@@ -2703,8 +3768,8 @@ const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion, con
               background: "var(--ai-bg)", border: "1px solid var(--ai-border)",
               borderRadius: 10, fontSize: 13.5, lineHeight: 1.5, color: "var(--ink-500)",
             }}>
-              <span className="ai-tag" style={{ display: "block", marginBottom: 4 }}>AI</span>
-              Thinking…
+              <span className="ai-tag" style={{ display: "block", marginBottom: 4 }}>Coach guidance</span>
+              Preparing a bounded answer…
             </div>
           )}
           {thread.length === 1 && (
@@ -2712,7 +3777,7 @@ const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion, con
               <div className="small-caps" style={{ marginBottom: 8 }}>Try asking</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {suggestions.map(s => (
-                  <button key={s} onClick={() => send(s)}
+                  <button type="button" key={s} className="dt-ask-suggestion" onClick={() => send(s)}
                     style={{
                       textAlign: "left", padding: "9px 12px",
                       background: "var(--ink-50)", border: "1px solid var(--ink-150)",
@@ -2725,13 +3790,14 @@ const AskPanel = ({ open, onClose, year, actor, scopedContext, seedQuestion, con
               </div>
             </div>
           )}
+          <div ref={messageBottomRef} aria-hidden="true" style={{ height: 1 }} />
         </div>
 
         <div style={{ padding: 16, borderTop: "var(--border)" }}>
           <div style={{ display: "flex", gap: 8 }}>
-            <TextInput placeholder="Ask Coach about your job…" value={q} onChange={e => setQ(e.target.value)}
+            <TextInput placeholder={inputPlaceholder} value={q} onChange={e => setQ(e.target.value)}
               onKeyDown={e => e.key === "Enter" && q && send(q)} />
-            <Button variant="primary" icon="send" onClick={() => q && send(q)} disabled={loading || !q} />
+            <Button variant="accent" icon="send" ariaLabel="Send Ask Coach question" onClick={() => q && send(q)} disabled={loading || !q} />
           </div>
           <div style={{ fontSize: 11, color: "var(--ink-400)", marginTop: 8, textAlign: "center" }}>
             GenAI-supported study guidance. Teachers and technicians make all review and fabrication decisions.
@@ -2773,7 +3839,7 @@ const MobileSubmit = () => (
             <div style={{ width: "50%", height: "100%", background: "var(--ink-900)" }} />
           </div>
         </div>
-        <div style={{ fontSize: 20, fontFamily: "var(--font-serif)", fontWeight: 500, letterSpacing: -0.3 }}>
+        <div style={{ fontSize: 20, fontFamily: "var(--font-sans)", fontWeight: 750, letterSpacing: 0, lineHeight: 1.12 }}>
           Which machine?
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

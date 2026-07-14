@@ -1,7 +1,11 @@
 {
+  "name": "readyloop",
+  "private": true,
   "scripts": {
     "test": "node tests/run.mjs",
     "sync": "node scripts/sync-to-appsscript.mjs",
+    "coach:eval": "node scripts/evaluate-readyloop-ai-coach-v2.mjs",
+    "coach:eval:write": "node scripts/evaluate-readyloop-ai-coach-v2.mjs --write",
     "push": "node scripts/sync-to-appsscript.mjs && cd appsscript && npx clasp push -f",
     "live:setup": "node scripts/live-setup.mjs",
     "live:preflight": "node scripts/live-preflight.mjs",

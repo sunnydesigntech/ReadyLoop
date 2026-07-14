@@ -8,8 +8,11 @@ function Files_upload(base64, name, actor) {
   if (!actor || actor === 'anonymous@public') {
     throw new Error('You must be signed in to upload files.');
   }
-  var folderId = getConfig_('DRIVE_FOLDER_ID', '');
-  if (!folderId) throw new Error('DRIVE_FOLDER_ID script property is not set.');
+  if (typeof ReadyLoop_mode_ === 'function' && ReadyLoop_mode_() !== 'SCHOOL_INTERNAL') {
+    throw new Error('Drive upload is only available in SCHOOL_INTERNAL mode. Public demo uses file references only.');
+  }
+  var folderId = getConfig_('READYLOOP_DRIVE_FOLDER_ID', getConfig_('DRIVE_FOLDER_ID', ''));
+  if (!folderId) throw new Error('READYLOOP_DRIVE_FOLDER_ID or DRIVE_FOLDER_ID script property is not set.');
   var root = DriveApp.getFolderById(folderId);
 
   // Organise uploads by year-month then student email for easy bulk management.

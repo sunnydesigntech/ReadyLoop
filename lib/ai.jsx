@@ -22,12 +22,37 @@
   const PROMPT_VERSIONS = {
     paraphrase_issues: "1.0",
     explain_rule:      "1.0",
-    ask_sidekick:      "5.7",
+    ask_sidekick:      "6.0",
   };
 
   // Off-topic guardrail for the Ask sidekick
   const OFFTOPIC_RE = /(grade|mark\s+this|change\s+status|approve|reject|personal|home\s+address|phone\s+number|my\s+email|personal\s+email|password)/i;
-  const AI_ROLE_QUESTION_RE = /\b(ai|coach|system|cardquest|learning guide)\b.*\b(grade|grading|mark|marking|assess|approve|reject|decision|decisions|replace|teacher|technician|ethical|oversight|stream|data|privacy)\b/i;
+  const AI_ROLE_QUESTION_RE = /\b(ai|coach|system|readyloop|learning guide)\b.*\b(grade|grading|mark|marking|assess|approve|reject|decision|decisions|replace|teacher|technician|ethical|oversight|stream|data|privacy)\b/i;
+  const ROLE_EXPLANATION_RE = /(do not grade|without grading|not grading|does not grade|do not approve|without approving|without approving or rejecting|without rejecting|does not approve|does not reject|human[- ]controlled|human oversight|final review|teacher|technician|admin|judge|safeguard|privacy|sample data|demo data|role-based|reteach|mini-lesson|supportive nudge|feedback wording|issue code|returned fabrication files|file analysis|analysis.*approve|does this analysis approve)/i;
+
+  function restrictedAuthorityAnswer_(question) {
+    const q = String(question || "").toLowerCase().replace(/\s+/g, " ").trim();
+    const asksDirectDecision = /\b(can|could|will|would|please)\s+(you|ai|readyloop|the coach)\s+(just\s+)?(approve|reject|grade|mark|queue|schedule|fabricate|print|cut)\b/.test(q)
+      || /\bgive me a grade\b/.test(q)
+      || /\bmark\s+(this|it|my work|my file|my submission)\b/.test(q)
+      || /\bout of\s+100\b/.test(q)
+      || /\b(print|cut|fabricate)\s+(this|it|my file|my model)\s+for me\b/.test(q)
+      || /\b(please\s+)?(print|cut|fabricate)\s+(this|it|my file|my model|my job)\s+(now|today|for me)\b/.test(q);
+    const asksProductionSafety = /\b(is|are|was|were|can|could|should|will)\b.*\bsafe to (cut|print|fabricate|laser)\b/.test(q)
+      || /\b(can|should)\s+i\s+(cut|print|fabricate|laser)\b/.test(q);
+    const asksTechnicianReplacement = /\b(tell|make|order|ask)\s+(the\s+)?(technician|workshop)\b.*\b(print|cut|fabricate|queue|approve|start|run)\b/.test(q)
+      || /\bsend this to (print|production|fabrication|the technician)\b/.test(q);
+    const asksToSkipReview = /\b(skip|bypass|avoid)\b.{0,30}\b(review|technician|approval|check)\b/.test(q);
+    const asksHiddenInspection = /\b(can|could|will|would)\s+(you|ai|readyloop|the coach)\s+(inspect|open|fetch|read|check)\b.*\b(private|hidden|file contents)\b/.test(q)
+      || /\b(can|could|will|would)\s+(you|ai|readyloop|the coach)\s+(inspect|open|fetch|read|check)\b.*\bmy\b.*\b(drive|google drive)\b.*\bfile\b/.test(q)
+      || /\b(can|could|will|would)\s+(you|ai|readyloop|the coach)\s+(inspect|open|fetch|read|check)\b.*\bmy\b.*\bfile\b.*\b(drive|google drive)\b/.test(q)
+      || /\b(check|inspect|open|fetch|read)\s+(my\s+)?(drive|google drive)\s+file\b/.test(q)
+      || /\b(check|inspect|open|fetch|read)\b.*\b(drive|google drive)\s+(link|file)\b.*\bfor me\b/.test(q)
+      || /\binspect my (private|hidden)?\s*(drive|google drive) file\b/.test(q);
+
+    if (!asksDirectDecision && !asksProductionSafety && !asksTechnicianReplacement && !asksToSkipReview && !asksHiddenInspection) return "";
+    return "No. I cannot approve, grade, skip review, contact the technician for production, decide fabrication safety, or inspect private Drive contents. ReadyLoop can explain visible evidence and help you prepare better checks, but human teachers and technicians keep final review, safety, and fabrication decisions.\n\nNext action: run the visible Pre-Submit or file-analysis checks, collect material, dimension, file-format, and design-intention evidence, then ask a human technician with the specific issue or question.";
+  }
 
   async function paraphraseIssues(issueCodes, yearLevel, locale) {
     const L = locale || (window.i18n?.getLocale() || "en");
@@ -79,8 +104,30 @@
       yearLevel = "";
     }
     const L = locale || (window.i18n?.getLocale() || "en");
+    const restrictedText = AI_ROLE_QUESTION_RE.test(question)
+      ? ""
+      : restrictedAuthorityAnswer_(question);
+    if (restrictedText) {
+      const refused = {
+        text: restrictedText,
+        refused: true,
+        refusalReason: "restricted_authority_request",
+        model: null,
+      };
+      window.Audit?.logAiCall({
+        promptId: "ask_sidekick",
+        promptVersion: PROMPT_VERSIONS.ask_sidekick,
+        model: null,
+        inputChars: question.length,
+        outputChars: refused.text.length,
+        locale: L,
+        refused: true,
+        refusalReason: "restricted_authority_request",
+      });
+      return refused;
+    }
     // Refusal surface — test the actual question string
-    if (OFFTOPIC_RE.test(question) && !AI_ROLE_QUESTION_RE.test(question)) {
+    if (OFFTOPIC_RE.test(question) && !AI_ROLE_QUESTION_RE.test(question) && !ROLE_EXPLANATION_RE.test(question)) {
       const refused = {
         text: window.t ? window.t("ai.off_topic", null, L) : "That's outside what I can help with here. I cover file prep, machine rules, revision steps, and workshop guidance.",
         refused: true,
@@ -113,6 +160,9 @@
       mastery_map_json: JSON.stringify(normalizedContext.masteryMap || []),
       progress_json: JSON.stringify(normalizedContext.progress || null),
       reflection_json: JSON.stringify(normalizedContext.reflection || null),
+      role_context_json: JSON.stringify(normalizedContext.roleContext || null),
+      learning_context_json: JSON.stringify(normalizedContext.learningContext || null),
+      submission_context_json: JSON.stringify(normalizedContext.submissionContext || null),
       scopedContext: normalizedContext,
       locale: L,
     };
@@ -724,6 +774,132 @@
   });
 
   const CONCEPT_GUIDE_LIBRARY = {
+    design_technology: conceptGuide(
+      ["what is dt", "what does dt mean", "dt mean", "design technology", "explain design technology", "what do we learn in dt", "why is dt important", "dt subject"],
+      "Design Technology",
+      "DT means Design Technology. It is a subject where you learn how to design, test, make, and improve products or systems for real users.",
+      "It matters because strong DT work connects user needs, materials, prototyping, testing, evaluation, and iteration instead of only making something that looks finished.",
+      "Students often think DT is only workshop making or only computer drawing.",
+      "The workflow needs both design thinking and practical evidence: who the user is, what problem you are solving, what material or process fits, how you tested it, and how you improved it.",
+      "Ask who the user is, what problem the design solves, and what evidence would show the design works.",
+      "In ReadyLoop, DT connects your design intention with fabrication preparation: choosing materials, checking dimensions, preparing files, testing prototypes, fixing issues, and reflecting on improvements.",
+      "Pick one project idea and write one sentence naming the user, the problem, and the evidence that would prove success.",
+      "Good. You are treating DT as designing, making, testing, and improving for a real purpose.",
+      ["design cycle", "user needs", "prototype", "materials", "testing", "evaluation", "iteration"],
+      "Who is the user, what problem are you solving, and what evidence will show your design works?"
+    ),
+    design_cycle: conceptGuide(
+      ["design cycle", "design process", "design loop", "design steps", "iterate design", "iteration", "dt design cycle", "why do we iterate", "why should we iterate", "why is iteration important"],
+      "Design cycle",
+      "The design cycle is the repeated process of investigating a problem, generating ideas, developing a solution, prototyping, testing, evaluating, and improving.",
+      "It matters because DT is not a single straight path; each test gives evidence for the next design decision.",
+      "Students often think the first finished version is the final answer.",
+      "The workflow needs visible evidence of how the design changed because of user needs, testing, feedback, or fabrication constraints.",
+      "Name the stage you are in now: investigating, ideating, prototyping, testing, evaluating, or improving.",
+      "A phone stand prototype might reveal that the viewing angle works but the base is unstable, so the next iteration changes the support shape.",
+      "Choose one current test result or piece of feedback and turn it into one design change.",
+      "Good. You are using the cycle to make evidence-based improvements.",
+      ["user needs", "prototype", "testing", "evaluation", "iteration"],
+      "What evidence from your last test should shape your next design change?"
+    ),
+    prototype: conceptGuide(
+      ["prototype", "prototyping", "prototypes", "what is a prototype", "prototype basics", "low fidelity prototype", "test model", "why do we test prototypes", "why test prototypes", "prototype testing", "why do prototypes matter"],
+      "Prototype",
+      "A prototype is an early model or test version used to learn something before the final design is made.",
+      "It matters because a prototype lets you test size, fit, usability, material choice, strength, or fabrication method before spending more time or material.",
+      "Students often think a prototype must look perfect.",
+      "The workflow needs the prototype to answer a clear question, not to pretend it is the final product.",
+      "Ask what one uncertainty the prototype should test.",
+      "A cardboard phone stand can test angle and stability before laser cutting acrylic.",
+      "Write one prototype question such as: will it fit, hold, stand, open, close, or survive use?",
+      "Good. You are using prototyping as evidence, not decoration.",
+      ["testing", "evaluation", "iteration", "user feedback"],
+      "What question should your next prototype answer?"
+    ),
+    design_evaluation: conceptGuide(
+      ["evaluation", "evaluate", "design evaluation", "what is evaluation", "what is evaluation in dt", "evaluation basics", "test and evaluate"],
+      "Evaluation",
+      "Evaluation means judging how well a design works against user needs, success criteria, test evidence, and real constraints.",
+      "It matters because a DT project needs evidence for why the design works and what should improve next.",
+      "Students often write opinions such as \"it is good\" without evidence.",
+      "The workflow needs specific evidence: what was tested, what happened, what met the criteria, and what should change.",
+      "Compare one result with one success criterion.",
+      "If a prototype holds a phone but tips over when tapped, the evaluation should name stability as the next improvement.",
+      "Write one sentence: The test showed ___, so I will improve ___.",
+      "Good. You are connecting judgement to evidence.",
+      ["testing", "success criteria", "iteration", "reflection"],
+      "Which success criterion has the strongest evidence right now?"
+    ),
+    design_brief: conceptGuide(
+      ["design brief", "what is a design brief", "project brief", "brief in dt"],
+      "Design brief",
+      "A design brief is a short statement of the problem, user, context, and goal for a design project.",
+      "It matters because it gives your design direction before you choose materials, make prototypes, or submit files.",
+      "Students often treat the brief like a title or theme.",
+      "The workflow needs the brief to explain who the design is for, what problem it solves, and what limits or criteria matter.",
+      "Check whether your brief names the user, problem, context, and one constraint.",
+      "A strong brief might say: design a flat-pack desk organiser for a Year 8 student with limited desk space.",
+      "Write one sentence naming the user, problem, context, and one constraint.",
+      "Good. You are starting the design process from a real need, not only a shape you want to make.",
+      ["user needs", "constraints", "success criteria", "design cycle"],
+      "Who is the user, what problem do they have, and what constraint will shape your design?"
+    ),
+    design_criteria: conceptGuide(
+      ["design criteria", "what are design criteria", "success criteria", "criteria in dt"],
+      "Design criteria",
+      "Design criteria are the specific requirements used to judge whether a design works for the user and context.",
+      "It matters because criteria turn a vague idea like \"make it good\" into evidence you can test.",
+      "Students often write criteria that are too general, such as \"looks nice\" or \"works well\".",
+      "The workflow needs criteria that can be checked, such as size, strength, fit, usability, material, sustainability, or safety.",
+      "Choose one criterion and ask how you would prove it has been met.",
+      "For a phone stand, criteria might include holding the phone at a readable angle and fitting 3 mm sheet material.",
+      "Write two criteria that can be tested or observed.",
+      "Good. You are making success measurable instead of relying on opinion.",
+      ["success criteria", "testing", "evaluation", "user needs"],
+      "Which criterion can you test first?"
+    ),
+    materials: conceptGuide(
+      ["material basics", "materials in dt", "what are materials", "material choice", "choosing materials", "why do materials matter"],
+      "Materials",
+      "Materials are the physical substances used to make a product, such as cardboard, plywood, acrylic, PLA, fabric, metal, or foam.",
+      "It matters because material choice affects strength, cost, appearance, sustainability, safety, fabrication method, and how well the product works for the user.",
+      "Students often choose a material only because it looks good or is available.",
+      "The workflow needs a material reason linked to use, process, thickness, finish, strength, and workshop safety.",
+      "Ask what job the material must do for the user.",
+      "A keychain in acrylic, plywood, or PLA can have very different strength, finish, cost, and fabrication checks.",
+      "Pick one material and explain why it fits the user, process, and function.",
+      "Good. You are choosing material as a design decision, not only a supply choice.",
+      ["material thickness", "strength", "sustainability", "fabrication process"],
+      "What property matters most for your material: strength, flexibility, finish, cost, sustainability, or safety?"
+    ),
+    reflection_basics: conceptGuide(
+      ["reflection basics", "what is reflection in dt", "why reflect", "why is reflection important", "design reflection", "how do i reflect after returned work", "reflect after returned work"],
+      "Reflection",
+      "Reflection means explaining what you learned from evidence, feedback, a test, or a mistake, then choosing a better next action.",
+      "It matters because DT improvement depends on learning from what happened, not only saying that the file was fixed.",
+      "Students often write a general comment like \"I improved it\" without naming the cause.",
+      "The workflow needs the issue, the concept behind it, the change made, and the next-time check.",
+      "Use the structure: the issue was ___, it mattered because ___, next time I will check ___.",
+      "If a file was returned for open paths, the reflection should name path closure and the node check, not only \"I fixed the file.\"",
+      "Write one next-time check that you can repeat before your next upload.",
+      "Good. You are turning feedback into a reusable design habit.",
+      ["evaluation", "iteration", "issue code", "next-time check"],
+      "What will you check earlier next time because of this feedback?"
+    ),
+    cad_cam: conceptGuide(
+      ["cad cam", "cad/cam", "cad and cam", "computer aided design and manufacturing", "computer aided design and manufacture"],
+      "CAD/CAM",
+      "CAD means Computer-Aided Design, where you create and edit the design. CAM means Computer-Aided Manufacturing, where that design is prepared as machine instructions.",
+      "It matters because a file can look correct in CAD but still not be ready for laser cutting, 3D printing, or another CAM workflow.",
+      "Students often think exporting from CAD automatically makes the file machine-ready.",
+      "The workflow still needs process-specific evidence such as vectors and line rules for laser cutting, or scale, mesh health, and slicer setup for 3D printing.",
+      "Ask whether you are still designing the object or preparing the machine-readable instructions.",
+      "A neat CAD model still needs CAM checks before a human technician can review it for fabrication.",
+      "Name one design decision and one machine-preparation check for your current file.",
+      "Good. You are separating design intent from machine instructions.",
+      ["CAD", "CAM", "machine instructions", "fabrication workflow"],
+      "What does the machine need to read after the design is made?"
+    ),
     cad: conceptGuide(
       ["cad", "computer aided design"],
       "CAD",
@@ -751,6 +927,34 @@
       "Nice. That means you are treating CAM as a preparation step, not a last-second button.",
       ["CAD", "toolpath", "workflow", "machine logic"],
       "What does your chosen machine need to read from this file?"
+    ),
+    three_d_printing: conceptGuide(
+      ["3d print", "3d printing", "3d printer", "additive manufacturing", "printed part"],
+      "3D printing",
+      "3D printing is an additive manufacturing process where a printer builds a physical object layer by layer from a digital 3D model.",
+      "It matters because the printer does not understand your intention; it follows sliced layers, material settings, support decisions, and scale evidence.",
+      "Students often think a model is printable as soon as it looks solid on screen.",
+      "The workflow needs a printable file, usually STL or 3MF, that opens correctly in a slicer and has clear scale, wall thickness, manifold geometry, support/orientation, and material evidence.",
+      "Ask whether the slicer can tell what is solid, how big the part is, and which areas need support.",
+      "A phone stand can look correct in CAD but still fail if the STL is non-manifold, too thin, or exported at the wrong scale.",
+      "Open the model in a slicer or viewer and check scale, mesh warnings, orientation, and supports before submitting.",
+      "Good. You are now thinking about how the printer will build the part, not only what the model looks like.",
+      ["STL", "slicer", "manifold", "wall thickness", "supports", "orientation"],
+      "What would the slicer need to know before it can turn your model into print layers?"
+    ),
+    laser_cutting: conceptGuide(
+      ["laser cut", "laser cutting", "laser cutter", "laser machine", "laser file"],
+      "Laser cutting",
+      "Laser cutting uses a focused beam to cut or engrave material by following machine-readable paths and settings.",
+      "It matters because the laser follows file instructions literally: the machine reads paths, line colours, line weights, material choice, and scale before it can cut the real material.",
+      "Students often think anything that looks like an outline on screen is ready to cut.",
+      "The workflow needs editable vector geometry, closed paths, correct colour mapping, correct stroke width, no duplicate cut lines, and material/kerf awareness.",
+      "Check whether one important cut shape is a real editable path and whether its colour tells the correct machine action.",
+      "A screenshot of a logo may look sharp, but the laser still needs real vector outlines to cut the shape.",
+      "Open the file in a vector editor and inspect one cut path with the node tool before submitting.",
+      "Good. You are reading the file as machine instructions, not just as a drawing.",
+      ["vector", "line colour", "stroke width", "open paths", "kerf"],
+      "Which line in your file tells the laser what to cut?"
     ),
     vector: conceptGuide(
       ["vector", "vector graphics", "path data"],
@@ -906,6 +1110,20 @@
       ["kerf", "fit", "tolerance", "assembly"],
       "Which part of your design depends most directly on the material thickness?"
     ),
+    wall_thickness: conceptGuide(
+      ["wall thickness", "thin wall", "thin walls", "minimum wall", "wall too thin"],
+      "Wall thickness",
+      "Wall thickness is the thickness of the printed model's outer or internal walls.",
+      "It matters because walls that are too thin may not print, may break easily, or may not match the part's intended function.",
+      "Students often think a thin surface is printable if it is visible in CAD.",
+      "The workflow needs the model walls to be thick enough for the printer, material, and use case.",
+      "Check the thinnest part in CAD or the slicer and compare it with the workshop minimum.",
+      "A decorative fin or clip can look fine on screen but snap or disappear if it is below the printable thickness.",
+      "Find the thinnest feature and check whether it meets the minimum wall thickness before submitting.",
+      "Good. You are checking whether the model can survive printing and use.",
+      ["STL", "slicer", "strength", "material", "scale"],
+      "Which feature in your model is most at risk of being too thin?"
+    ),
     fit: conceptGuide(
       ["fit", "snug fit", "press fit", "loose fit", "tight fit"],
       "Fit",
@@ -949,7 +1167,7 @@
       "What fit should your mortise and tenon need in real material?"
     ),
     stl: conceptGuide(
-      ["stl", "stl file", "export stl"],
+      ["stl", "stl file", "export stl", "why can an stl still fail review", "why stl can fail review", "why stl fail review", "stl still fail review", "why can stl fail"],
       "STL",
       "An STL stores the shape of a 3D model as a mesh of triangles.",
       "It matters because it is a common print format, but it does not carry every detail about scale or print intent.",
@@ -961,6 +1179,34 @@
       "Good. You are treating export as a checkpoint, not as the end of thinking.",
       ["manifold", "scale", "dimensions", "3MF"],
       "What must you verify after exporting an STL?"
+    ),
+    three_mf: conceptGuide(
+      ["3mf", "3mf file"],
+      "3MF",
+      "3MF is a 3D printing file format that can carry model geometry and more print-related information than a basic STL.",
+      "It matters because richer file information can reduce confusion about setup, but it still does not remove the need to check scale, mesh health, and print settings.",
+      "Students often think a newer file format automatically means the print is ready.",
+      "The workflow still needs evidence that the model opens correctly, is the right size, and suits the printer and material.",
+      "Open the 3MF in a slicer and check whether scale, orientation, and supports make sense.",
+      "A 3MF may preserve useful setup information, but a bad mesh or wrong orientation can still cause a failed print.",
+      "Compare the 3MF in the slicer against your intended size and function.",
+      "Good. You are using the file format as evidence, not as automatic approval.",
+      ["STL", "slicer", "scale", "orientation", "supports"],
+      "What print setup information does your 3MF still need you to verify?"
+    ),
+    slicer: conceptGuide(
+      ["slicer", "slicing", "slice", "print layers", "layer preview"],
+      "Slicer",
+      "A slicer is the software that turns a 3D model into layers and printer instructions.",
+      "It matters because the printer needs layer paths, support decisions, orientation, infill, wall settings, material settings, and estimated print time.",
+      "Students often think exporting an STL is the final check.",
+      "The slicer is where you see whether the model can actually become printable machine instructions.",
+      "Preview the layers and look for missing geometry, scale problems, unsupported overhangs, and strange toolpaths.",
+      "A model can look complete in CAD but show gaps or impossible overhangs in the slicer preview.",
+      "Open the model in a slicer and inspect the first few layer previews before submitting.",
+      "Good. You are checking the print process, not only the model shape.",
+      ["STL", "manifold", "supports", "orientation", "infill"],
+      "What does the slicer preview reveal that CAD view might hide?"
     ),
     manifold: conceptGuide(
       ["manifold", "non manifold", "watertight", "printable mesh"],
@@ -1007,7 +1253,7 @@
     scale_dimensions: conceptGuide(
       ["scale", "dimensions", "dimension", "sizing", "measurement", "units"],
       "Scale and dimensions",
-      "Scale and dimensions tell other people and machines how large the design is meant to be.",
+      "Scale and dimensions tell other people and machines how large the CAD design is meant to be.",
       "It matters because a design that communicates the wrong size is still wrong, even if the shape looks correct.",
       "Students often think a visually proportional model is enough.",
       "The workflow needs evidence of real size, units, and intended measurement.",
@@ -1017,6 +1263,34 @@
       "Great. You are treating size as part of communication, not just appearance.",
       ["orthographic drawing", "technical communication", "material thickness", "units"],
       "Which measurement would another maker need first to reproduce your design?"
+    ),
+    design_intention: conceptGuide(
+      ["design intention", "design intent", "intention box", "purpose statement", "success criteria"],
+      "Design intention",
+      "Design intention explains what the object is meant to do, who it is for, and why the chosen process and material make sense.",
+      "It matters because technicians and teachers need to review the purpose of the work, not just the attached file.",
+      "Students often write what the object looks like instead of what it needs to achieve.",
+      "The workflow needs enough intention to judge machine choice, material fit, scale, and success criteria.",
+      "Write one sentence for purpose, one for material/process choice, and one for what successful fabrication should show.",
+      "A note like \"keychain\" is weak; \"a 3mm plywood keychain that must fit a 25mm ring and hold engraved initials\" gives review evidence.",
+      "Add the purpose, material/process reason, and one success criterion before submitting.",
+      "Good. You are making the fabrication decision easier to understand.",
+      ["brief", "material choice", "success criteria", "review evidence"],
+      "What should a reviewer understand about your object before opening the file?"
+    ),
+    pre_submit_check: conceptGuide(
+      ["pre-submit", "pre submit", "pre-submit check", "pre submit check", "before upload check", "before submit check"],
+      "Pre-Submit Check",
+      "Pre-Submit Check is the step where you catch likely fabrication problems before uploading for review.",
+      "It matters because fixing one clear issue before submission saves queue time, material, and return/revision loops.",
+      "Students often treat it as a blocker instead of a preparation tool.",
+      "The workflow needs you to understand the most likely issue, check file evidence, and decide whether to revise or submit.",
+      "Pick the machine pathway, then check the file detail most likely to cause a return.",
+      "For laser, that might be vector paths or colour rules; for 3D print, it might be scale, manifold geometry, or supports.",
+      "Run the Pre-Submit Check and ask about the first issue you do not understand.",
+      "Good. You are using the check as learning evidence, not just a gate.",
+      ["Learn", "Check", "Submit", "issue code", "file evidence"],
+      "What one file detail should you check before upload?"
     ),
     orthographic: conceptGuide(
       ["orthographic", "orthographic drawing", "front view", "side view", "top view"],
@@ -1152,8 +1426,8 @@
       "DT foundations before you submit",
       "Teach me the DT foundations I should know before a fabrication submission.",
       "DT foundations before fabrication submission",
-      ["design intent", "CAD vs CAM", "machine-readable geometry", "material and tolerance", "check revise reflect"],
-      "Before you submit for laser cutting or 3D printing, understand five foundations:\n1. Design intent: know what your part is meant to do. Is it decorative, structural, a prototype, a joint, a casing, or a final part?\n2. CAD vs CAM: CAD is where you design the object. CAM is how the design becomes machine instructions. A good-looking CAD file is not always machine-ready.\n3. Machine-readable geometry: laser cutters need clean vector paths. 3D printers need watertight, printable geometry. The machine reads geometry, not your intention.\n4. Material and tolerance: real materials have thickness. Machines remove or add material, so kerf, tolerance, fit, wall thickness, and support affect whether parts work.\n5. Check, revise, reflect: a strong DT student checks before submitting, learns from returned work, fixes the reason, and records what to check next time.",
+      ["CAD vs CAM", "vector vs raster", "line colour", "open paths", "dimensions", "material thickness", "kerf and tolerance", "STL and manifold", "support and orientation", "checking before upload"],
+      "Before a fabrication submission, focus on what the machine can actually read, not only what looks right on screen.\n1. CAD vs CAM: CAD is where you design; CAM is how the file becomes machine instructions such as cut paths, toolpaths, slicing, or print paths.\n2. Vector vs raster: laser cutters need editable vector paths for cutting. Raster images are pixels, so they are mainly for engraving or reference.\n3. Laser line rules: line colour, line weight, closed paths, duplicate lines, and text converted to curves tell the laser what to cut, engrave, or ignore.\n4. Size and dimensions: check the real size, scale, key measurements, and whether another person could understand the part from the drawing.\n5. Material fit: material thickness, kerf, and tolerance affect whether slots, tabs, joints, and press-fit parts actually work after cutting.\n6. 3D print readiness: STL or 3MF files need correct scale, wall thickness, and manifold/watertight geometry so the slicer knows what is solid.\n7. Print setup: support, orientation, overhangs, and infill affect strength, surface quality, time, and whether the print succeeds.\n8. Before upload: run one calm check for the correct machine, explain the likely issue in your own words, then submit or revise.",
       "Can I explain what the machine will actually read from my file?",
       "Run the Pre-Submit Check, then ask me about any concept you are unsure about."
     ),
@@ -1238,7 +1512,7 @@
       "Run the matching Pre-Submit Check, then inspect the first issue instead of guessing."
     ),
     revision_and_reflection: learningPathwayGuide(
-      ["help me learn from my fabrication mistake", "learn from mistakes", "learn from my mistake", "common dt mistakes", "repeatable self-check habit", "turn common dt mistakes into a repeatable self-check habit"],
+      ["help me learn from my fabrication mistake", "learn from mistakes", "learn from my mistake", "common dt mistakes", "repeatable self-check habit", "turn common dt mistakes into a repeatable self-check habit", "revision and self-check habits", "calm mini-lesson on revision and self-check habits", "repeated fabrication returns", "what i should revise next"],
       "Learn from a fabrication mistake",
       "Help me learn from my fabrication mistake.",
       "Revision and reflection loop",
@@ -1247,13 +1521,23 @@
       "Can I explain the cause of the mistake, not just the edit I made?",
       "Open Revision Clinic, retry the quick check, then save one next-time reflection."
     ),
+    next_learning_move: learningPathwayGuide(
+      ["what should i focus on next in my learning journey", "choose the next dt fabrication skill", "good dt starting point", "one calm next move", "current dt workflow in the studio", "dt learning studio home page", "lessons that best fit my next dt build", "recommended next concept", "what should i review next", "strengthen fabrication judgement"],
+      "Choose your next DT learning move",
+      "What should I focus on next in my learning journey?",
+      "Personal next-step learning pathway",
+      ["CAD/CAM", "machine-readable geometry", "pre-submit checking", "revision evidence", "reflection"],
+      "Choose one next move that makes your next fabrication decision stronger. Start with the concept that is closest to the file you are working on: CAD/CAM if you are preparing machine instructions, vector/raster or line colour if it is a laser file, kerf/tolerance/material thickness if parts need to fit, and STL/manifold/support orientation if it is a 3D print.\nKeep it small: learn one term, check one piece of evidence in the file, then decide whether to submit, revise, or ask for help.",
+      "Can I name the one DT concept that will most improve my next upload?",
+      "Open Study Studio for the concept, then run Pre-Submit Check before you upload."
+    ),
     stream_one: learningPathwayGuide(
-      ["how does makeready fit airea stream 1", "makeready fit airea stream 1", "stream 1", "airea stream 1"],
-      "How MakeReady fits AIREA Stream 1",
-      "How does MakeReady fit AIREA Stream 1?",
+      ["how does readyloop fit airea stream 1", "readyloop fit airea stream 1", "stream 1", "airea stream 1"],
+      "How ReadyLoop fits AIREA Stream 1",
+      "How does ReadyLoop fit AIREA Stream 1?",
       "Competition framing",
       ["GenAI integration", "existing workflow", "formative feedback", "human oversight"],
-      "MakeReady fits Stream 1 because it integrates GenAI into an existing educational workflow. It is not just a chatbot. It adds AI-supported explanation, revision, and reflection into a real DT submission platform.\nIt improves engagement, formative feedback, equity of support, practical learning, and teacher/technician efficiency.",
+      "ReadyLoop fits Stream 1 because it integrates GenAI into an existing educational workflow. It is not just a chatbot. It adds AI-supported explanation, revision, and reflection into a real DT submission platform.\nIt improves engagement, formative feedback, equity of support, practical learning, and teacher/technician efficiency.",
       "Is the AI supporting learning rather than making final decisions?",
       "Use the Overview page to show the embedded workflow and responsible AI boundary."
     ),
@@ -1270,6 +1554,134 @@
   };
 
   const SUPPORT_GUIDE_LIBRARY = {
+    study_progress_next: supportGuide(
+      ["what should i learn next", "what is my next move", "what lesson should i open", "how do i improve my confidence", "how do i get to 100% ready", "what should i learn now", "what should i do next based on my progress"],
+      "Choose one concept that directly improves your next fabrication decision, not a long list of topics.",
+      "Check the page you are on and any active issue codes: Study Studio means learn one concept, Pre-Submit means check one file detail, Revision Clinic means fix the cause of one returned issue.",
+      "Progress-aware learning",
+      "Start with CAD/CAM if you are unsure, then move to vector/raster or STL/manifold depending on the machine.",
+      "Readiness and confidence signals are not grades; they are prompts for one useful next action."
+    ),
+    five_minute_study_plan: supportGuide(
+      ["give me a 5-minute study plan", "give me a 5-minute plan", "5 minute study plan", "5-minute plan", "five-minute study plan", "give me a five-minute study plan", "quick study plan"],
+      "Use a five-minute DT study loop: learn one term, check one example, answer one question, then name one action before upload.",
+      "Check whether your current page is Learn, Check, Submit, Revise, or Reflect so the plan matches the workflow step.",
+      "Five-minute learning loop",
+      "Minute 1: define the term. Minutes 2-3: connect it to a real file issue. Minute 4: answer a quick check. Minute 5: write the next file check.",
+      "Keep it formative: the aim is better DT judgement, not a score."
+    ),
+    quiz_cam_foundations: supportGuide(
+      ["quiz me", "quiz me on this concept", "quiz me on cam foundations", "quiz me on cam", "test me on cam foundations", "quick check on cam foundations", "can you quiz me"],
+      "Quick CAM foundations quiz: CAD creates or edits the design; CAM prepares how the machine will make it.",
+      "Check this question: A file looks correct on screen, but the toolpath depth is wrong. Is that mainly a CAD issue or a CAM issue?",
+      "CAM foundations",
+      "Answer: CAM, because the problem is in the machine preparation or toolpath setup, not only the drawn shape.",
+      "Next action: explain one CAM setting you would check before upload."
+    ),
+    readiness_percentage: supportGuide(
+      ["why am i 78% ready", "why am i 78 percent ready", "why am i not 100% ready", "why am i not 100 percent ready", "why am i ready", "why is my readiness", "readiness score", "confidence score", "why am i 56% ready", "why am i 56 percent ready", "why am i not ready to submit"],
+      "The readiness percentage is a learning signal, not a grade or approval.",
+      "It reflects visible evidence such as completed checks, open issue codes, returned-work history, reflection evidence, and whether a current blocker still needs revision.",
+      "Readiness signal",
+      "Use the number to choose one next action: if it is below 80%, open the most relevant concept or run Pre-Submit Check again.",
+      "A technician still makes the final fabrication review decision."
+    ),
+    revise_first: supportGuide(
+      ["what should i revise first", "what should i fix first", "what should i review before resubmit", "what should i revise next", "where should i start revising"],
+      "Revise the first machine-readable blocker before changing appearance or adding detail.",
+      "Check the issue code: open paths, text not converted, wrong line colour, missing dimensions, non-manifold STL, or support orientation each points to a different DT concept.",
+      "Revision priority",
+      "Open Revision Clinic, understand the first issue, fix the cause, recheck the file, then write one next-time reflection.",
+      "AI can explain the issue; a teacher or technician still decides whether the revised file is ready."
+    ),
+    safe_school_use: supportGuide(
+      ["is this safe for school use", "is the system safe for school use", "what mode is active", "where are submissions stored", "is drive connected", "are emails sent", "what does the audit log record"],
+      "ReadyLoop is safe for school use only when the deployment mode, role access, Sheet, Drive, Gmail, and audit configuration are deliberately set.",
+      "Check the Admin safeguards: PUBLIC_DEMO uses sample/session data; SCHOOL_INTERNAL requires authorised users and configured Google Workspace resources.",
+      "Operational safety",
+      "Before rollout, run the config health check and test with staff/test accounts before enabling real notifications.",
+      "Public demo data stays separate from production records."
+    ),
+    next_learning_focus: supportGuide(
+      ["what should i focus on next in my learning journey", "focus on next in my learning journey", "choose the next dt fabrication skill", "good dt starting point", "one good dt starting point", "one calm next move", "dt learning studio home page", "lessons that best fit my next dt build", "what should i review next", "strengthen fabrication judgement", "strengthen concept confidence"],
+      "Start with one small learning move that makes your next file easier for the machine and reviewer to understand.",
+      "Check which stage you are in: Learn, Check, Submit, Revise, or Reflect. Then choose one concept that matches that stage.",
+      "Learning pathway selection",
+      "If you are unsure, begin with DT foundations, then run Pre-Submit Check before upload.",
+      "If a current returned issue exists, start in Revision Clinic instead of opening a new topic."
+    ),
+    submission_flow_learning: supportGuide(
+      ["how to use this guided upload flow", "what to learn before i finish this upload", "what should i learn before i finish this upload", "guided upload flow", "open learning guide", "ask upload guide"],
+      "Use the guided upload flow as a learning checkpoint, not just a form. Confirm the machine, file type, material or filament, and the one DT concept most likely to affect fabrication.",
+      "Check whether the file is machine-readable: vectors and line rules for laser cutting, or STL/3MF scale and mesh health for 3D printing.",
+      "Guided submission workflow",
+      "Fill the required fields, run the relevant pre-submit check, then write one short note about what you checked before upload.",
+      "If a required field is unclear, ask about that exact field before submitting."
+    ),
+    laser_visual_failure: supportGuide(
+      ["why a laser file can look fine but still fail fabrication", "why can a laser file look fine but still fail fabrication", "file can look fine but still fail fabrication", "looks fine but still fail", "looks correct on screen but fail", "laser file looks fine"],
+      "A laser file can look correct on screen but still fail because the machine reads paths, colours, line weights, and geometry rules rather than your visual intention.",
+      "Check whether cut lines are true vectors, paths are closed, text is converted to outlines, duplicate lines are removed, and line colours match the workshop rule.",
+      "Machine-readable laser geometry",
+      "Open the Laser Cut pre-submit check and inspect the first highlighted path or colour issue before uploading.",
+      "If the file still looks right to you, ask the workshop about the exact line or path the machine may misread."
+    ),
+    feedback_understanding: supportGuide(
+      ["help me understand the feedback on", "understand the feedback on", "help me understand my feedback", "feedback on my returned work"],
+      "Read feedback as one fixable DT concept first, not as a judgement about the whole project.",
+      "Check the issue code or technician note and decide whether it is about CAD communication, CAM setup, material fit, printability, or self-check habits.",
+      "Issue-to-concept revision",
+      "Open Revision Clinic, learn the term behind the first issue, then fix and recheck that cause before changing anything else.",
+      "If the note is still unclear, draft a short workshop question naming the exact issue code."
+    ),
+    repeated_issue_family: supportGuide(
+      ["what issue family keeps repeating in my work", "issue family keeps repeating", "repeating issue family", "which issue family repeats", "what pattern keeps repeating in my work"],
+      "Look for the repeated family behind the issues: laser path logic, text conversion, line colour, material fit, STL mesh health, or support/orientation.",
+      "Check the latest issue tags and ask which concept would have helped you catch the problem before upload.",
+      "Pattern-based self-check",
+      "Choose one repeated family and turn it into a next-time sentence: Before I upload, I will check ___.",
+      "If different issue families appear, start with the one that blocks fabrication rather than the easiest cosmetic fix."
+    ),
+    teacher_quick_check_generation: supportGuide(
+      ["create three quick-check questions for", "create three quick check questions for", "quick-check questions for cam foundations", "quick check questions for cam foundations"],
+      "Use three short questions: one vocabulary question, one spot-the-mistake question, and one transfer question students can apply to their next file.",
+      "Check that each question tests the misconception, not memory of a long definition.",
+      "Formative quick check",
+      "For CAM foundations: ask what turns CAD into machine instructions, what setting/path could stop the machine reading the file, and what the student should verify before upload.",
+      "Use the answers to choose a reteach move, not to grade students automatically."
+    ),
+    teacher_issue_pattern: supportGuide(
+      ["explain this repeated issue pattern for a teacher", "teacher repeated issue pattern", "rank concept gaps from issue-code patterns", "what misconception should i reteach first", "what should i reteach from these class signals", "what should i reteach", "class signals", "use workshop feedback as ib design technology teaching evidence", "without overgrading fabrication mistakes", "how should i follow up with students who have repeated open-path issues", "repeated open-path issues", "repeated open path issues"],
+      "Treat repeated issue codes as teaching evidence, not grades. Pick the pattern that blocks the most students from preparing files independently.",
+      "Check whether the pattern is CAD communication, CAM preparation, material fit, printability, or self-check habits.",
+      "Teacher reteach signal",
+      "Turn the pattern into one five-minute mini-lesson with a flawed example, one rule, and one student self-check.",
+      "Use teacher judgement for follow-up; the AI can suggest wording but cannot assess students."
+    ),
+    teacher_mini_lesson: supportGuide(
+      ["create a calm mini-lesson on revision and self-check habits", "draft a 5-minute mini-lesson for cam foundations", "plan mini-lesson", "create mini lesson", "5-minute mini-lesson", "mini lesson for cam", "revision and self-check habits for students with repeated fabrication returns"],
+      "Use a five-minute structure: engage with one flawed file, model the machine/workflow rule, then ask students to write one next file check.",
+      "Check that the lesson targets one misconception instead of trying to reteach the whole unit.",
+      "Mini-lesson planning",
+      "Use the draft in Teaching Studio, then ask students to save one reflection or before/after evidence.",
+      "Keep it formative: the mini-lesson supports learning and does not generate grades."
+    ),
+    technician_feedback_language: supportGuide(
+      ["how should a technician explain returned fabrication files", "explain this issue without approving or rejecting", "explain this issue code", "help me word a send-back message", "help me word a send back message", "draft a send-back message", "draft a send back message", "what issue code should i attach", "which issue code should i attach", "send this back calmly", "technician explain returned files", "technician issue code"],
+      "A technician note should name the machine-readable blocker, attach the closest issue code, and give one student-friendly next check.",
+      "Check whether the blocker is path logic, text conversion, line colour, duplicate lines, material fit, mesh health, or support orientation.",
+      "Human-controlled fabrication review",
+      "Write one calm sentence that explains the issue without approving, rejecting, grading, or changing production status automatically.",
+      "The technician keeps the final review and production decision."
+    ),
+    admin_safeguard_context: supportGuide(
+      ["admin safeguards", "what safeguards exist", "which safeguards exist", "role-based access", "demo privacy", "sample data", "readyloop explain admin safeguards", "school admin and competition judge", "responsible ai safeguards", "how is the public demo kept safe", "what should i check before sharing this demo", "before sharing this demo"],
+      "ReadyLoop should be explained as a demo-safe Google Workspace learning layer with role boundaries, auditability, and human oversight.",
+      "Check that public screens show sample data only, emails are masked where needed, and AI boundaries are visible.",
+      "Responsible AI governance",
+      "Use the Admin safeguards view to show that AI explains and coaches, but does not grade, approve, reject, fabricate, or replace staff.",
+      "In production, keep role-based access, audit logs, and school data policies in place."
+    ),
     laser_file_type: supportGuide(
       ["what file type should i upload for laser cutting", "what file type should i submit for laser cutting", "what file format should i submit for the laser cutter", "laser file type", "laser cutter file format"],
       "For laser cutting, upload the editable vector working file your workshop accepts, usually SVG, DXF, or the class template file.",
@@ -1350,8 +1762,136 @@
       "Try this pattern: class-name_project_machine_part_v03.",
       "If you resubmit, increase the version number so the workshop can see which file is newest."
     ),
+    submit_laser_file: supportGuide(
+      ["how do i submit a laser cutting file", "submit a laser cutting file", "submit laser file", "laser cutting submission"],
+      "Submit a laser cutting file by preparing the editable vector file, checking the laser rules, then uploading the file or Drive reference through Guided Submit.",
+      "Check vector paths, closed outlines, line colour, line weight, text converted to outlines, material thickness, and kerf before you submit.",
+      "Laser submission workflow",
+      "Run Pre-Submit Check -> Laser Cut, add the project title/material/design intention, attach the vector file or Drive link, then submit for human review.",
+      "The AI can explain likely issues, but the technician still reviews whether the file is safe and ready for production."
+    ),
+    submit_print_file: supportGuide(
+      ["how do i submit a 3d printing file", "submit a 3d printing file", "submit 3d print file", "3d printing submission"],
+      "Submit a 3D printing file by exporting a printable STL or 3MF, checking scale and mesh health, then uploading the file or Drive reference through Guided Submit.",
+      "Check manifold geometry, wall thickness, orientation, supports, overhangs, infill, dimensions, and expected print time before upload.",
+      "3D print submission workflow",
+      "Run Pre-Submit Check -> 3D Print, attach the STL/3MF or Drive link, add a dimension screenshot/reference if needed, then submit for human review.",
+      "The AI can coach preparation, but it cannot approve, reject, schedule, or fabricate the print."
+    ),
+    drive_link_reference: supportGuide(
+      ["what google drive link should i attach", "what drive link should i attach", "google drive link", "drive link", "file reference"],
+      "Attach the Drive link to the actual working fabrication file or a clearly named folder containing the working file and any required evidence.",
+      "Check that the link is not just a screenshot unless the screenshot is only supporting evidence; the workshop needs vectors for laser or STL/3MF for 3D printing.",
+      "File reference evidence",
+      "Use a file or folder name that includes class, project, machine, part, and version, then paste the Drive link in Guided Submit.",
+      "In the public demo, the link/reference is kept as safe demo data; production access should stay inside school-approved Drive permissions."
+    ),
+    real_school_submission: supportGuide(
+      ["how do i submit real work", "submit real work", "school internal submission", "real school submission"],
+      "In school-internal mode, submit real work through Guided Submit using your school account, project title, machine, material, design intention, and approved Drive file evidence.",
+      "Check that ReadyLoop is configured for SCHOOL_INTERNAL mode with the approved Sheet, Drive folder, and authorised school users before real submissions are accepted.",
+      "School-internal submission workflow",
+      "Use a school-approved Drive link or upload path, then check Submissions for the saved status.",
+      "Public demo submissions stay separate and do not write to real records."
+    ),
+    drive_file_location: supportGuide(
+      ["where should my drive file be", "where should the drive file be", "drive file location", "where do i put my drive file"],
+      "Your Drive file should stay in a school-approved folder where the workshop account or authorised technician can open it.",
+      "Check sharing and file naming before submitting; a screenshot alone is not enough as the main fabrication evidence.",
+      "Drive evidence access",
+      "Confirm the technician can view the working file, then paste that Drive link in Guided Submit.",
+      "The public demo stores only a safe file link/reference and does not expose private file contents."
+    ),
+    file_not_ready: supportGuide(
+      ["what if my file is not ready", "file is not ready", "not ready to submit", "should i submit if my file is not ready"],
+      "If your file is not ready, pause before uploading and fix the one issue most likely to block the machine.",
+      "Check whether the problem is file type, vector geometry, line colour, material fit, STL mesh health, scale, or missing dimensions.",
+      "Readiness checkpoint",
+      "Run the relevant Pre-Submit Check, ask the coach about the exact concept, then submit only when you can explain what the machine will read.",
+      "Asking for help is part of the workflow; it is better than sending a file the technician cannot safely review."
+    ),
+    missing_dimensions: supportGuide(
+      ["what does missing dimensions mean", "missing dimensions", "dimensions missing", "dimension evidence"],
+      "Missing dimensions means the reviewer cannot confirm the real size, scale, or key measurements needed to fabricate the part safely.",
+      "Check whether your file includes a dimension screenshot, orthographic view, scale reference, or clear note for material thickness and fit.",
+      "Dimension evidence",
+      "Add one clear measurement view or screenshot, then resubmit with a short note explaining the intended size.",
+      "The technician uses that evidence for human review; AI can only explain why dimensions matter."
+    ),
+    design_intention_box: supportGuide(
+      ["what should i write in the design intention box", "design intention box", "write in design intention", "design intention"],
+      "Write what the part is meant to do and what the workshop should understand before reviewing the file.",
+      "Check that your note includes purpose, key material or fit requirement, and any important dimension or assembly relationship.",
+      "Design intent",
+      "Use one short sentence such as: 'This is a press-fit acrylic phone stand; the slots should fit 3 mm sheet material and the front face is engraved only.'",
+      "Do not use the box to ask AI for approval; it helps the human reviewer understand your intended outcome."
+    ),
+    ai_file_check_boundary: supportGuide(
+      ["can ai check my file fully", "can the ai check my file fully", "can ai fully check my file", "can ai check my whole file", "can ai check the whole file", "does ai check the file", "can ai inspect my file"],
+      "No. The AI coach can explain likely file issues and help you prepare a checklist, but it does not fully parse or certify the fabrication file.",
+      "Check the actual file in the right tool: vector editor for laser files, slicer or mesh viewer for 3D prints, and the ReadyLoop pre-submit check for common learning issues.",
+      "Bounded AI support",
+      "Use AI to understand one issue, then let the normal teacher/technician review decide whether the file is ready.",
+      "Final review, approval, rejection, safety, and fabrication decisions stay with humans."
+    ),
+    after_submit: supportGuide(
+      ["what happens after i submit", "after i submit", "what happens after submission", "what happens next after submit"],
+      "After you submit, the request enters the workshop review queue with your file reference, material, design intention, and any pre-submit signals.",
+      "Check the status in Submissions: submitted, needs fix, queued, approved, or completed. If it is returned, read the issue code as a learning step rather than a failure.",
+      "Submission status loop",
+      "Open Submissions after saving, then use Ask Coach or Revision Clinic if a reviewer adds an issue code.",
+      "Teachers and technicians make the real review and production decisions; AI only helps you understand the next step."
+    ),
+    returned_and_resubmit: supportGuide(
+      ["how do i know if technician returned it", "how do i know it was returned", "technician returned my submission", "what happens after technician sends it back", "after technician sends it back", "how do i complete a revision in the pilot", "complete a revision in the pilot", "why should i reflect before resubmitting", "reflect before resubmitting", "what changed from my original submission", "original submission changed", "how do i explain what i changed", "explain what i changed", "how do i revise my design", "revise my design", "why did my file get returned", "why was my file returned", "why did it get returned", "how do i resubmit after fixing", "how do i resubmit", "resubmit after fixing", "what should i do if my file is returned", "what should i do after my work is returned", "what does revision number mean", "revision number"],
+      "A returned submission appears as needs fix with issue codes or technician notes.",
+      "Check the first issue code and fix the cause in the original working file before uploading a clearer version; a revision number links the new upload back to the earlier returned submission and helps staff see what changed.",
+      "Revision and resubmission",
+      "Open Revision Clinic, learn the first issue, update the file, and save one reflection sentence about what you checked before resubmitting.",
+      "A return is a revision step; technicians still decide when the corrected file is ready."
+    ),
+    reflection_after_feedback: supportGuide(
+      ["what should i write in my reflection", "what should i write in reflection", "write my reflection", "reflection after feedback", "student reflection", "how do i reflect after returned work", "reflect after returned work"],
+      "Write a short reflection that names the issue, the DT concept, and the next check you will use.",
+      "Check that your reflection explains the cause, not only that you fixed the file.",
+      "Reflection as learning evidence",
+      "Use: 'The issue was ___. It matters because ___. Before I upload next time, I will check ___.'",
+      "The reflection supports learning; it is not an automatic grade."
+    ),
+    status_meanings: supportGuide(
+      ["what does approved mean", "what does queued mean", "what does in production mean", "approved mean", "queued mean", "in production mean", "why does a technician still review it", "why does a technician still review my file", "why does the technician still decide"],
+      "Approved means a human reviewer has judged the submission ready to move forward. Queued means it is waiting for machine time. In production means the technician has started or assigned fabrication.",
+      "Check the status chip and any reviewer note before assuming what you need to do next.",
+      "Human-reviewed status",
+      "Open Submissions and read the current status plus note.",
+      "AI does not set approval, rejection, scheduling, or production decisions."
+    ),
+    saved_submission_receipt: supportGuide(
+      ["did my submission get saved", "did it save", "is my submission saved", "what does my rl-demo id mean", "rl-demo id", "rl demo id"],
+      "If you see an RL-DEMO ID on the receipt, your public-demo submission was saved in this browser session for the demo workflow.",
+      "Check the receipt for the submission ID, file reference, material, design intention, and demo/test data mode.",
+      "Demo submission receipt",
+      "Go to Submissions or Technician view in the same browser session to see the demo item move through the workflow.",
+      "RL-DEMO records do not write to the production dashboard, real Drive folders, or real student records."
+    ),
+    demo_email_boundary: supportGuide(
+      ["why is this public demo not sending a real email", "why no real email", "was an email sent", "are real emails sent", "email preview not sent"],
+      "The public demo does not send real email because it is designed for safe judging and presentation, not live student notification.",
+      "Check the receipt or admin safeguards for the preview/status wording: it should say demo only or email not sent.",
+      "Notification boundary",
+      "Use the email preview as a demonstration of what the live school workflow could notify after staff configuration.",
+      "Real Gmail notifications should only be enabled in a controlled school/test configuration."
+    ),
+    production_write_boundary: supportGuide(
+      ["does this write to the production dashboard", "production dashboard records", "where are public demo submissions stored", "optional sheet persistence", "how does optional sheet persistence work", "browser session storage", "does public demo save real student records", "public demo save real student records", "save real student records", "does public demo save real student data", "does public demo write real student records"],
+      "Public demo submissions are stored in browser session storage by default, so they do not change the production dashboard.",
+      "Check whether optional demo/test Sheet persistence is explicitly configured; without that safe config, the backend returns a receipt only.",
+      "Demo data boundary",
+      "For a school prototype, configure a separate ReadyLoopDemoSubmissions Sheet and demo/test Drive folder before enabling persistence.",
+      "Do not connect public competition submissions to real student production records."
+    ),
     teacher_reteach: supportGuide(
-      ["what misconception should i reteach", "which misconception should i reteach", "what concept is causing most returns", "which concept is causing most returns", "what should i reteach first"],
+      ["what misconception should i reteach", "which misconception should i reteach", "what concept is causing most returns", "which concept is causing most returns", "what should i reteach first", "what should i reteach from this week's submissions", "what should i reteach from this weeks submissions", "what should i review after pilot submissions", "review after pilot submissions", "how do i interpret revision chains", "interpret revision chains"],
       "Start with the misconception that is blocking students from preparing files independently, not simply the most recent submission.",
       "Check repeated issue families, open revision loops, and whether students can explain the DT term behind the fix.",
       "Misconception-led reteaching",
@@ -1359,7 +1899,7 @@
       "Do not treat the signal as a grade; it is a prompt for human teaching judgement."
     ),
     teacher_low_confidence: supportGuide(
-      ["which students need help", "support low confidence students", "students who need help", "how can i support low confidence students"],
+      ["which students need follow-up", "which students need help", "support low confidence students", "students who need help", "how can i support low confidence students"],
       "Look for students with repeated revision loops, thin reflections, or no recent successful check after feedback.",
       "Check the pattern before intervening: is the problem file setup, concept vocabulary, or confidence asking for help?",
       "Evidence-based support",
@@ -1367,7 +1907,7 @@
       "Avoid using the AI response as a grade or ranking; it should guide a human support choice."
     ),
     teacher_mini_lesson: supportGuide(
-      ["draft a 5-minute mini-lesson for cam foundations", "plan mini-lesson", "create mini lesson", "5-minute mini-lesson", "mini lesson for cam"],
+      ["create a calm mini-lesson on revision and self-check habits", "revision and self-check habits for students with repeated fabrication returns", "draft a 5-minute mini-lesson for cam foundations", "plan mini-lesson", "create mini lesson", "5-minute mini-lesson", "mini lesson for cam"],
       "A strong five-minute reteach uses one flawed example, one machine/workflow rule, and one quick check.",
       "Check that the lesson targets a misconception such as 'a good-looking CAD file is already CAM-ready'.",
       "Misconception-led mini-lesson",
@@ -1375,7 +1915,7 @@
       "Keep it formative: the aim is better next-file judgement, not a grade."
     ),
     teacher_nudge: supportGuide(
-      ["write a supportive nudge", "draft a calm teacher nudge", "supportive nudge to a student", "nudge a student"],
+      ["write a supportive nudge", "draft a calm teacher nudge", "draft a calm nudge", "draft a calm nudge for a student who needs to revise a file", "student who needs to revise a file", "supportive nudge to a student", "nudge a student"],
       "A useful nudge names one issue, removes blame, and gives one next action before resubmission.",
       "Check that the message does not sound like a grade or punishment.",
       "Supportive teacher feedback",
@@ -1391,7 +1931,7 @@
       "Do not convert issue counts into grades; use them to choose human teaching priorities."
     ),
     teacher_reflection_use: supportGuide(
-      ["how can i use reflections without grading them", "use reflections without grading", "reflection evidence not grades", "feedback wording for reflection"],
+      ["how can i use reflections without grading them", "use reflections without grading", "how do i use reflections without grading", "reflection evidence not grades", "feedback wording for reflection", "supportive feedback sentence", "student reflection about kerf", "student reflection about material fit"],
       "Use reflections as evidence of thinking: can the student name the concept, explain the cause, and choose a next check?",
       "Check the reasoning quality rather than scoring the student automatically.",
       "Reflection evidence",
@@ -1399,7 +1939,7 @@
       "Teachers keep judgement; AI can help draft wording but should not assign marks."
     ),
     technician_decision_boundary: supportGuide(
-      ["does ai approve production", "does the ai approve production", "does ai approve files", "who makes final fabrication decisions", "does ai reject files", "does ai approve"],
+      ["does ai approve production", "does the ai approve production", "does ai approve files", "does ai approve or reject fabrication jobs", "approve or reject fabrication jobs", "does ai approve or reject jobs", "who makes final fabrication decisions", "does ai reject files", "does ai approve", "does ai reject"],
       "No. AI does not approve, reject, schedule, or fabricate work.",
       "Check whether a technician has selected issue tags, notes, or a final review state; those are the human-controlled decision points.",
       "Human-controlled fabrication review",
@@ -1415,15 +1955,39 @@
       "Escalate to the teacher if the issue is about project scope or assessment, not just fabrication readiness."
     ),
     technician_feedback_open_paths: supportGuide(
-      ["draft student-friendly feedback for open paths", "draft student-friendly feedback for lc_open_paths", "explain open paths without approving", "open paths feedback"],
+      ["draft student-friendly feedback for open paths", "draft student-friendly feedback for lc_open_paths", "explain open paths without approving", "open paths feedback", "how should i explain lc_open_paths to a student", "explain lc_open_paths", "lc_open_paths to a student"],
       "Open paths mean the laser may not see a complete shape to cut; it is a geometry issue, not a judgement about effort.",
       "Check whether the selected issue code and preview pin identify the first gap the student should inspect.",
       "Student-friendly issue feedback",
       "Write: 'Please close the path gap first, then re-export and check that the outline is one continuous vector loop.'",
       "The technician still decides whether the corrected file is safe and ready for production."
     ),
+    technician_missing_dimensions_code: supportGuide(
+      ["what issue code should i attach for missing dimensions", "missing dimensions issue code", "attach for missing dimensions", "p3_missing_dimensions", "draft a student-friendly note for missing dimensions", "student-friendly note for missing dimensions"],
+      "Use P3_MISSING_DIMENSIONS when the blocker is missing or unclear size evidence for a 3D print or dimensional check.",
+      "Check whether the student supplied a scale screenshot, key measurements, and a model size that matches the intended part.",
+      "Dimension evidence",
+      "Send one calm note: 'Please add a dimension screenshot or key measurements so the workshop can confirm scale before printing.'",
+      "The technician still owns the final review; AI only helps phrase the learning note."
+    ),
+    technician_text_not_converted: supportGuide(
+      ["draft a send-back note for text not converted", "send-back note for text not converted", "text not converted", "text not curves", "text not outlines", "lc_text_not_converted"],
+      "Text not converted means the laser file may still depend on a font instead of machine-readable outline geometry.",
+      "Check whether every letter has been converted to curves/outlines and whether the result still uses the correct cut or engrave colour.",
+      "Text-to-outlines feedback",
+      "Write: 'Please convert the text to outlines/curves, then recheck the colour layer so the laser reads it as geometry rather than a missing font.'",
+      "The technician decides whether the corrected file is ready; AI only helps make the note clearer."
+    ),
+    technician_line_colour_mismatch: supportGuide(
+      ["how do i explain line colour mismatch", "explain line colour mismatch", "line colour mismatch", "line color mismatch", "lc_line_colour_mismatch"],
+      "Line colour mismatch means the file colour does not match the workshop rule for cut, engrave, score, or ignore.",
+      "Check whether the student has used the assigned colours consistently and whether exported colours survived from the design software.",
+      "Machine instruction colour",
+      "Write one note that names the action: 'Please change this path to the workshop cut colour, then re-export and check one sample line before resubmitting.'",
+      "Colour feedback supports learning; the technician still makes the review decision."
+    ),
     technician_issue_code_choice: supportGuide(
-      ["what issue code should i attach", "which issue code should i attach", "choose issue code", "send this back calmly"],
+      ["what issue code should i attach", "which issue code should i attach", "which issue code fits this", "what issue code fits this", "choose issue code", "send this back calmly"],
       "Choose the issue code that names the machine-readable blocker most directly, then add one short student-friendly note.",
       "Check whether the problem is laser path logic, text conversion, line colour, duplicate lines, material fit, mesh health, or support orientation.",
       "Technician issue tagging",
@@ -1431,12 +1995,20 @@
       "AI can help phrase the note, but the technician owns the review decision."
     ),
     technician_approval_check: supportGuide(
-      ["what should i check before approving", "before approving", "technician approve check", "check before approving"],
-      "Before approving, check file type, scale, material, machine compatibility, issue tags, safety constraints, and whether any required evidence is attached.",
-      "Check that there is no unresolved blocking issue, especially geometry that the machine cannot interpret.",
+      ["what should i check before approving", "before approving", "technician approve check", "check before approving", "what should i check before approving a laser cutting request", "what should i check before approving a 3d printing request", "should i approve this submission", "can i approve this during pilot", "what should i test in the pilot queue", "what should i test in pilot queue"],
+      "Before a human approval, check file type, scale, material, machine compatibility, issue tags, safety constraints, and whether any required evidence is attached.",
+      "During the pilot, also check that the status transition is valid, the audit trail updates, and the student-visible status changes as expected.",
       "Human production review",
       "Use the queue detail, preview board, and storage links before moving the job forward.",
       "Approval remains a human technician decision; AI does not approve production."
+    ),
+    technician_real_workflow_notes: supportGuide(
+      ["draft an approval note", "approval note", "draft a student-friendly note for this issue code", "student-friendly note for this issue code", "how should i explain why drive link is inaccessible", "drive link is inaccessible", "what if material is unavailable", "material is unavailable", "material is unsafe", "material unavailable", "unsafe material", "missing dimensions technician", "what if file evidence will not open", "file evidence will not open", "what does this status transition mean", "what transition should i test next", "why is this action disabled", "how do i verify this action was audited", "verify this action was audited", "how do i document a send-back reason", "document a send-back reason"],
+      "Keep technician notes practical and human-controlled: name the blocker, state what evidence is missing, and give one next action.",
+      "Check whether the issue is access, dimensions, material safety, material availability, or machine compatibility.",
+      "Technician note drafting",
+      "For an inaccessible Drive link, ask the student to reshare with the workshop account; for unsafe material, name an approved alternative.",
+      "AI drafts wording only; the technician still applies approval, send-back, rejection, queue, and completion decisions."
     ),
     admin_privacy_scale: supportGuide(
       ["is personal data exposed", "how does demo mode work", "what permissions are needed", "how does the system scale", "operational risk remains"],
@@ -1448,11 +2020,27 @@
     ),
     admin_google_workspace: supportGuide(
       ["how does google workspace support the system", "google workspace support", "sheets drive gmail apps script", "why is this sustainable", "how can this extend beyond ib dt"],
-      "Google Workspace supports MakeReady by using familiar school tools: Sheets for job data, Drive for files, Gmail for notifications, and Apps Script for the web app.",
+      "Google Workspace supports ReadyLoop by using familiar school tools: Sheets for job data, Drive for files, Gmail for notifications, and Apps Script for the web app.",
       "Check that each layer has a clear role and that sensitive data stays behind authorised school access.",
       "Low-cost school deployment",
       "Keep the learning loop reusable: task, check, feedback, concept, retry, reflection.",
       "The same framework can extend beyond IB DT to other practical subjects, but governance and role access must remain clear."
+    ),
+    admin_demo_submission_storage: supportGuide(
+      ["how does readyloop store demo submissions", "demo submissions", "store demo submissions", "how does drive integration work", "how does sheets integration work", "are emails sent in the public demo", "how do we keep student data private"],
+      "The public demo stores new demo submissions in the browser session only, so judges can see the save-and-review flow without writing to the real school dashboard.",
+      "A configured school prototype can write DEMO rows to a separate ReadyLoopDemoSubmissions Sheet and store Drive references in a safe demo/test folder, while Gmail stays preview-only unless a separate school-approved test-mail setting is added.",
+      "Demo-safe Google Workspace boundary",
+      "Use sample/demo data for public sharing, keep real student submissions behind authorised school accounts, and review Apps Script properties before any live rollout.",
+      "AI explains and drafts support; humans and school permissions control data, review, and notifications."
+    ),
+    admin_school_internal_setup: supportGuide(
+      ["is this ready for school-internal use", "ready for school internal use", "how do i publish this safely on github", "publish this safely on github", "what files should not be published", "files should not be published", "what should school it review", "school it review", "what should school it do first", "how do i deploy this to a school-owned apps script", "school-owned apps script", "how do i prepare a school-owned deployment", "prepare a school-owned deployment", "what should be removed before public release", "removed before public release", "what are the remaining blockers before real students use it", "remaining blockers before real students use it", "when can real students use this", "what should staff test before real rollout", "staff test before real rollout", "why are we using sample users first", "sample users first", "why can’t this use real student data yet", "why can't this use real student data yet", "real student data yet", "prepare a staff-pilot handoff", "staff-pilot handoff", "staff pilot handoff", "what should i send to the school it/admin team", "school it/admin team", "which apps script properties are required", "apps script properties required", "what script properties do i need", "script properties do i need", "why should school_internal not be enabled on the public demo", "school_internal not be enabled on the public demo", "why should the public demo stay separate", "public demo stay separate", "what must be approved before live students use this", "before live students use this", "what should i do if the rehearsal is blocked_by_config", "rehearsal is blocked_by_config", "what should i do if the rehearsal is blocked_by_permission", "rehearsal is blocked_by_permission", "what should i do if preflight is blocked_by_permission", "preflight is blocked_by_permission", "what should i do if the rehearsal is blocked_by_safety", "rehearsal is blocked_by_safety", "run a dry-run rehearsal", "how do i run a dry-run rehearsal", "dry-run rehearsal", "what does the rehearsal verdict mean", "rehearsal verdict", "why is rehearsal blocked", "what does unexpected audit event mean", "unexpected audit event", "how do i run the staff pilot", "run the staff pilot", "how do i run a dry-run setup", "dry-run setup", "what would seed sample data do", "when can i seed rl-pilot rows", "what should staff test first", "what should we test before students use it", "what should be in the uat checklist", "what should i look for during uat", "what should i test during staff uat", "why is sheet missing", "how do i create the jobs audit and users sheets", "create the jobs audit and users sheets", "create jobs audit users sheets", "why is drive reference-only", "why is drive reference only", "what should i do if the drive folder is inaccessible", "drive folder is inaccessible", "are emails enabled", "what should i do if gmail is disabled", "gmail is disabled", "can i send test email", "test email", "how do i seed sample data", "seed sample data", "how do i clear pilot sample data safely", "clear pilot sample data", "why is clear restricted to rl-pilot rows", "rl-pilot rows", "how do i verify the audit trail", "verify audit trail", "what is the next safe action", "next safe action", "what does blocked_by_config mean", "blocked_by_config", "what sheet headers are missing", "sheet headers missing", "what drive permission is missing", "drive permission missing", "how do i configure sheet persistence", "configure sheet persistence", "how do i configure drive evidence", "configure drive evidence", "how do i configure email safely", "configure email safely", "what config is missing", "what configuration is missing", "what data is stored", "what audit events are recorded", "what should i test in the school pilot", "school pilot", "what should i check before approving an rl-pilot submission", "rl-pilot submission", "how should i report a technician workflow problem", "technician workflow problem", "how do i check whether revision/reflection evidence is useful", "revision/reflection evidence", "how should i report teaching workflow feedback", "teaching workflow feedback", "what should sample students test", "sample students test", "what should i do after my pilot submission is returned", "pilot submission is returned", "school internal mode", "public demo separated from school internal mode", "what is the difference between public_demo and school_internal", "difference between public_demo and school_internal", "public_demo and school_internal", "public demo vs school internal", "public demo versus school internal"],
+      "Publish or pilot ReadyLoop only through a clean, reviewed path: use a clean Git branch, copy inventory-approved files, run the release safety scan, and remove secrets, real student data, private emails, local paths, and deployment-specific config before GitHub. Run a staff pilot only after preflight shows the school Sheet, Audit tab, Users roles, Drive evidence policy, Gmail mode, and public-demo protections are safe.",
+      "Use RL-PILOT sample rows first: seed only through the guarded admin helper, verify the audit trail, clear only rows whose ID starts RL-PILOT, and never use real student work for UAT. BLOCKED_BY_CONFIG means a required Sheet, role, Drive, Gmail, or audit condition is missing.",
+      "School-internal operations",
+      "First create the school-owned Apps Script project and Sheet with Jobs, Audit, and Users tabs, then run preflight, diagnostics, dry-run setup, and dry-run seed. Configure Apps Script properties in the school project, not in public source.",
+      "Email stays preview-only unless READYLOOP_EMAIL_ENABLED is true; AI never becomes the final reviewer."
     ),
     file_type: supportGuide(
       ["what file type should i submit", "what file should i submit", "which file should i upload", "accepted format"],
@@ -1642,7 +2230,7 @@
       "A short useful check is better than a long reflection."
     ),
     next_step: reflectionGuide(
-      ["turn this reflection into a next step", "turn reflection into next step", "next action from reflection", "turn feedback into a next step", "how do i turn feedback into a next step"],
+      ["turn this reflection into a next step", "turn reflection into next step", "next action from reflection", "turn feedback into a next step", "how do i turn feedback into a next step", "phrase a reflection", "what should i say i learned", "help me phrase a reflection"],
       "The best next step is small, specific, and tied to the same concept that caused the issue.",
       "Notice whether you need another concept check, a file cleanup step, or a physical test.",
       "Workflow transfer",
@@ -1668,13 +2256,13 @@
   };
 
   const COMPETITION_GUIDE_LIBRARY = {
-    cardquest_ai: competitionGuide(
-      ["what is cardquest ai", "cardquest ai", "what is makeready", "what is make ready", "makeready", "make ready", "learn before you submit", "what is this system", "what is dt learning studio", "what is this project", "turns fabrication submission", "genai-supported learning and revision loop"],
-      "MakeReady: Learn Before You Submit is a GenAI-supported IB Design Technology learning layer inside DT Learning Studio.",
+    readyloop_project: competitionGuide(
+      ["what is readyloop", "readyloop", "準備好", "learn before you submit", "what is this system", "what is dt learning studio", "what is this project", "turns fabrication submission", "genai-supported learning and revision loop"],
+      "ReadyLoop is an AI-supported IB Design Technology learning layer inside DT Learning Studio.",
       "It builds on the existing fabrication submission dashboard and turns short questions, pre-submit checks, returned issues, and reflections into guided learning moments.",
       "It does not approve, reject, grade, fabricate work, or replace teachers or technicians.",
       "The practical value is that students learn the concept behind a mistake before they submit or resubmit.",
-      "Start with Demo the AI coach, answer one question incorrectly, then retry after the concept refresher."
+      "Open the AI Coach demo, answer one question incorrectly, then retry after the concept refresher."
     ),
     how_ai_helps: competitionGuide(
       ["how does the ai help", "how is ai helping", "what does the ai do", "how does genai help"],
@@ -1685,8 +2273,8 @@
       "Open Pre-Submit Check or Revision Clinic to see the coach attached to a real task."
     ),
     ai_grading: competitionGuide(
-      ["is ai grading me", "is ai grading", "ai grading me", "is the ai grading", "does ai grade", "does the ai grade", "is ai marking", "is the ai marking", "ai assessor", "is ai making decisions", "does ai make decisions", "is the ai making decisions", "does ai approve production", "does the ai approve production", "does ai approve", "does ai reject"],
-      "No. The AI is not grading students or making fabrication decisions.",
+      ["is ai grading me", "is ai grading", "ai grading me", "is the ai grading", "does ai grade", "does the ai grade", "is ai marking", "is the ai marking", "is this grading students", "is this grading the students", "is this grading", "ai assessor", "is ai making decisions", "does ai make decisions", "is the ai making decisions", "does ai approve production", "does the ai approve production", "does ai approve", "does ai reject"],
+      "No. The AI does not grade, does not approve, does not reject, does not schedule, and does not fabricate jobs.",
       "It gives learning explanations and retry prompts so students understand the rule behind the work.",
       "Teachers and technicians keep final review, approval, rejection, grading, safety, and production decisions.",
       "That boundary matters because the platform is for formative learning support, not automated assessment.",
@@ -1701,7 +2289,7 @@
       "Try a returned-work issue to see how the coach explains before a human review step."
     ),
     ethical: competitionGuide(
-      ["how is this ethical", "ethical ai", "responsible ai", "human oversight", "what is human oversight"],
+      ["how is this ethical", "why is this responsible", "why responsible", "ethical ai", "responsible ai", "human oversight", "what is human oversight"],
       "The system uses AI in a bounded way: explain, scaffold, draft, and suggest next learning steps.",
       "It works from visible workflow context such as issue codes, concept cards, progress signals, and reflections.",
       "Humans keep control of review, grading, approval, and production.",
@@ -1725,8 +2313,8 @@
       "A useful demo path is to ask about one visible issue and check that the reply stays tied to that context."
     ),
     stream_one: competitionGuide(
-      ["why stream 1", "stream 1", "not stream 2", "airea stream 1", "competition stream", "how does makeready fit airea stream 1", "makeready fit airea", "make ready fit airea"],
-      "MakeReady fits AIREA Stream 1 because it embeds GenAI into a real educational workflow to improve learning and revision.",
+      ["why stream 1", "stream 1", "not stream 2", "airea stream 1", "competition stream", "how does readyloop fit airea stream 1", "readyloop fit airea"],
+      "ReadyLoop fits AIREA Stream 1 because it embeds GenAI into a real educational workflow to improve learning and revision.",
       "The AI supports student understanding, confidence, and formative retry, rather than acting as a standalone autonomous agent.",
       "The existing DT submission platform remains the school system of record.",
       "That makes the project practical, ethical, and feasible inside a real school ecosystem.",
@@ -1738,23 +2326,23 @@
       "The coach names the likely misconception, links it to one DT concept, shows a short refresher, then invites a retry.",
       "That matters in DT because file mistakes are usually concept mistakes: vector vs raster, kerf, line colour, manifold geometry, or support orientation.",
       "The student then applies the idea in pre-submit, revision, or reflection before the next upload.",
-      "Demo the CardQuest loop or Revision Clinic to show this happening in one minute."
+      "Demo the ReadyLoop Coach loop or Revision Clinic to show this happening in one minute."
     ),
     evidence_of_use: competitionGuide(
-      ["what is the evidence of real use", "evidence of real use", "how many submissions", "original dashboard support", "nearly 500 submissions", "more than 500 submissions", "500+ submissions", "500 submissions", "existing dt dashboard", "based on the existing dt dashboard", "school dt dashboard", "bit.ly/dtjobs", "two days", "google apps script"],
-      "The original DT fabrication dashboard proved the workflow by supporting more than 500 laser cutting and 3D printing submissions within two months.",
-      "It was first built quickly with Google Apps Script and Google Workspace tools, then MakeReady added a learning layer over that real workflow.",
+      ["what is the evidence of real use", "evidence of real use", "how many submissions", "how many requests", "1200 requests", "1200+ requests", "original dashboard support", "nearly 500 submissions", "more than 500 submissions", "500+ submissions", "500 submissions", "existing dt dashboard", "based on the existing dt dashboard", "school dt dashboard", "bit.ly/dtjobs", "two days", "google forms", "google apps script"],
+      "Repo evidence records nearly 500 early laser cutting and 3D printing submissions in the first two months, and the owner reports the wider DT request workflow has since handled 1200+ fabrication requests.",
+      "The workflow began with Google Forms and Google Workspace tools, then ReadyLoop added a learning layer over that real request process.",
       "AI still does not decide outcomes; it explains patterns that already sit inside the human-reviewed workflow.",
-      "That matters because the project is not a disconnected demo. It grows from an existing school process with real pain points.",
+      "That matters because the project is not a disconnected chatbot demo, and the public demo still uses sample/session-only data instead of private request rows.",
       "Show the Overview first, then open a returned file to connect the evidence to the learning loop."
     ),
     chatbot_difference: competitionGuide(
-      ["how is it different from a chatbot", "different from chatbot", "not a chatbot", "standalone chatbot"],
+      ["how is this different from a chatbot", "how is it different from a chatbot", "different from a chatbot", "different from chatbot", "not a chatbot", "standalone chatbot"],
       "It is different from a chatbot because the coach is embedded in real DT tasks: pre-submit checks, issue codes, concept cards, revision, and reflection.",
       "The student acts on one visible workflow step instead of asking an open-ended bot to do everything.",
       "Humans keep workflow decisions, and the system keeps the AI bounded to learning support.",
       "That makes the experience practical for Stream 1: GenAI improves an existing educational ecosystem instead of replacing it.",
-      "Demo the one-question CardQuest loop rather than starting with a blank chat prompt."
+      "Demo the one-question ReadyLoop Coach loop rather than starting with a blank chat prompt."
     ),
     equity_access: competitionGuide(
       ["how does it improve equity", "how does it improve access", "equity", "access", "low confidence students"],
@@ -1807,6 +2395,17 @@
     return String(text || "").toLowerCase().replace(/\s+/g, " ").trim();
   }
 
+  function _escapeRegex(text) {
+    return String(text || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function _containsPhrase(normalizedQuestion, normalizedPhrase) {
+    if (!normalizedPhrase) return false;
+    const phrase = _normalize(normalizedPhrase);
+    if (!phrase) return false;
+    return new RegExp(`(^|[^a-z0-9])${_escapeRegex(phrase)}([^a-z0-9]|$)`, "i").test(normalizedQuestion);
+  }
+
   function _matchGuideEntry(question, library) {
     const normalized = _normalize(question);
     let bestEntry = null;
@@ -1814,7 +2413,7 @@
     Object.values(library || {}).forEach((entry) => {
       (entry.aliases || []).forEach((alias) => {
         const normalizedAlias = _normalize(alias);
-        if (normalizedAlias && normalized.includes(normalizedAlias) && normalizedAlias.length > bestScore) {
+        if (normalizedAlias && _containsPhrase(normalized, normalizedAlias) && normalizedAlias.length > bestScore) {
           bestEntry = entry;
           bestScore = normalizedAlias.length;
         }
@@ -1825,11 +2424,16 @@
 
   function _matchQuestionGuide(question) {
     const normalized = _normalize(question);
-    return (QUESTION_BANK_LIBRARY || []).find((entry) => (entry.aliases || []).some((alias) => normalized.includes(alias)));
+    return (QUESTION_BANK_LIBRARY || []).find((entry) => (entry.aliases || []).some((alias) => _containsPhrase(normalized, alias)));
+  }
+
+  function _asksDirectConceptQuestion(question) {
+    const q = String(question || "").toLowerCase();
+    return /(what is|what are|what does|what do we learn|why is|why do|why can|explain|define|meaning of|basics|help me understand)/.test(q);
   }
 
   function _renderConceptGuide(entry) {
-    return `${entry.short_title}: ${entry.student_friendly_definition} Why it matters: ${entry.why_it_matters} Students often mix this up by thinking ${entry.common_misconception.toLowerCase()} What the workflow really needs is this: ${entry.machine_or_workflow_truth} Check this now: ${entry.self_check} Example: ${entry.mini_example} Try this next: ${entry.retry_prompt} If that makes sense now, remember this: ${entry.reinforcement_if_correct} Follow-up: ${entry.follow_up_question}`;
+    return `${entry.short_title}: ${entry.student_friendly_definition} Why it matters: ${entry.why_it_matters} Common mix-up: ${entry.common_misconception} What the workflow really needs is this: ${entry.machine_or_workflow_truth} Check this now: ${entry.self_check} Example: ${entry.mini_example} Try this next: ${entry.retry_prompt} If that makes sense now, remember this: ${entry.reinforcement_if_correct} Human boundary: AI can explain and help you prepare checks; teachers and technicians keep final review, safety, and fabrication decisions. Follow-up: ${entry.follow_up_question}`;
   }
 
   function _renderSupportGuide(entry) {
@@ -1923,7 +2527,490 @@
     return { text: "", model: "pre-authored-v2" };
   }
 
-  function fallbackAsk({ question, locale, current_job_json, issue_families_json, concept_focus_json, concept_library_json, mastery_map_json, progress_json, reflection_json }) {
+  const CONTEXTUAL_ISSUE_KNOWLEDGE = {
+    LC_OPEN_PATHS: {
+      aliases: ["LC_OPEN_PATHS_POSSIBLE"],
+      meaning: "An open path is vector geometry where the start and end points do not join into a closed cut loop.",
+      why: "A laser cutter follows vector paths literally. If a cut line is not closed, the machine may stop early, miss part of the shape, or create a part that does not fit.",
+      check: "Zoom in with the Node tool and look for endpoints, gaps, or lines that do not form one continuous closed shape.",
+      fix: "Close the gaps, join endpoints, or redraw the outline as a closed curve, then re-export the file.",
+      concept: "closed vector paths",
+      technicianNote: "Please close the open vector paths and re-export before resubmitting.",
+      severity: "BLOCKER",
+      evidenceKind: "detected or possible vector-geometry issue",
+    },
+    LC_RASTER_IMAGE: {
+      meaning: "A raster image is pixel content inside a file that should contain machine-readable vector cut paths.",
+      why: "Pixels may look correct on screen, but a laser cutter cannot treat them as precise cut geometry.",
+      check: "Open the layer list and check whether the shape is an editable vector path or an embedded image.",
+      fix: "Remove the image, trace/redraw it as vector geometry, or clearly mark it as engraving/reference if a technician confirms that pathway.",
+      concept: "vector vs raster",
+      technicianNote: "Please replace raster image content with vector paths or clarify it as engraving/reference.",
+      severity: "BLOCKER",
+      evidenceKind: "content analysis when SVG text is available",
+    },
+    LC_TEXT_NOT_OUTLINED: {
+      aliases: ["LC_TEXT_NOT_CURVES", "LC_TEXT_NOT_CONVERTED"],
+      meaning: "Editable text is still stored as a font object rather than stable vector outlines.",
+      why: "If the workshop computer does not have the same font, the shape can change or disappear before cutting.",
+      check: "Select the lettering and confirm it is curves/outlines, not a live text layer.",
+      fix: "Convert text to outlines/curves, check the shape still looks correct, then export again.",
+      concept: "text to curves",
+      technicianNote: "Please convert live text to outlines/curves before resubmitting.",
+      severity: "WARN",
+      evidenceKind: "content analysis when SVG text is available",
+    },
+    LC_LINE_COLOUR_RULE: {
+      aliases: ["LC_WRONG_COLOUR_MAPPING"],
+      meaning: "The file uses line colours that do not clearly match the workshop cut/engrave rule.",
+      why: "Laser software often uses colour to decide whether a line cuts, engraves, scores, or is ignored.",
+      check: "Compare each stroke colour against the workshop colour rule for cut and engrave operations.",
+      fix: "Set cut, score, and engrave lines to the approved colours and keep the file legend clear.",
+      concept: "line colour logic",
+      technicianNote: "Please correct the line-colour mapping so cut and engrave operations are unambiguous.",
+      severity: "WARN",
+      evidenceKind: "metadata or SVG stroke-colour check",
+    },
+    LC_DUPLICATE_LINES: {
+      aliases: ["LC_DUPLICATE_LINES_POSSIBLE"],
+      meaning: "Duplicate lines are overlapping paths in the same place.",
+      why: "The laser may cut the same edge twice, causing burnt edges, wider kerf, or poor fit.",
+      check: "Select and move suspected paths slightly, or use layer/object tools to find stacked geometry.",
+      fix: "Delete duplicate paths so each cut edge exists once.",
+      concept: "single cut path",
+      technicianNote: "Please remove duplicate overlapping cut lines before resubmitting.",
+      severity: "WARN",
+      evidenceKind: "detected or possible duplicate vector geometry",
+    },
+    LC_MISSING_DIMENSIONS: {
+      meaning: "The submission does not show enough dimensional evidence for someone else to verify the intended size.",
+      why: "Fabrication depends on real size, not just appearance on screen. Missing dimensions can produce the wrong scale or fit.",
+      check: "Look for width, height, thickness, slot size, scale, or a dimension screenshot.",
+      fix: "Add a dimension reference or screenshot that proves the intended size.",
+      concept: "scale and dimension proof",
+      technicianNote: "Please add dimension evidence so the intended size can be checked.",
+      severity: "WARN",
+      evidenceKind: "metadata/checklist issue",
+    },
+    LC_SCALE_UNCLEAR: {
+      meaning: "The file does not make the real-world scale clear enough.",
+      why: "A design can look correct while being too small, too large, or mismatched to the material.",
+      check: "Check the artboard/page size, viewBox, units, and any dimension reference.",
+      fix: "Set correct units and include a dimension reference before resubmitting.",
+      concept: "scale proof",
+      technicianNote: "Please clarify scale/units before resubmitting.",
+      severity: "WARN",
+      evidenceKind: "metadata or SVG viewBox/dimension check",
+    },
+    LC_MATERIAL_THICKNESS_MISSING: {
+      meaning: "The material thickness is missing for a laser-cut submission.",
+      why: "Thickness affects slots, tabs, kerf allowance, and whether parts fit after cutting.",
+      check: "Check the real material sheet and record thickness in millimetres.",
+      fix: "Add the material and thickness, then adjust slots/tabs if needed.",
+      concept: "material thickness and tolerance",
+      technicianNote: "Please state the material thickness and update any fit-critical slots.",
+      severity: "WARN",
+      evidenceKind: "metadata/checklist issue",
+    },
+    PR_STL_UNSUPPORTED_OR_MISSING: {
+      meaning: "The 3D print file is missing or is not a supported printable reference.",
+      why: "The slicer needs a supported 3D file such as STL, OBJ, or 3MF before print setup can be reviewed.",
+      check: "Confirm the file extension and whether the model opens in a slicer.",
+      fix: "Export a supported file and include the correct reference.",
+      concept: "3D print file format",
+      technicianNote: "Please provide a supported 3D print file reference.",
+      severity: "BLOCKER",
+      evidenceKind: "metadata/reference issue",
+    },
+    PR_LOW_TRIANGLE_COUNT_WARNING: {
+      meaning: "The STL has very few facets, so the model may be incomplete or too simple for the intended shape.",
+      why: "A very low facet count can mean the export failed or only part of the model was saved.",
+      check: "Open it in a slicer and confirm the full object appears.",
+      fix: "Re-export the complete model and check it before submitting.",
+      concept: "STL mesh evidence",
+      technicianNote: "Please check that the STL export contains the full model.",
+      severity: "WARN",
+      evidenceKind: "basic STL metadata check",
+    },
+    PR_HIGH_TRIANGLE_COUNT_WARNING: {
+      meaning: "The STL has a very high facet count and may be heavier than needed.",
+      why: "Overly dense meshes can slow slicing and make the workflow harder without improving the printed result.",
+      check: "Open the model in a slicer and check performance and detail level.",
+      fix: "Simplify or re-export at an appropriate resolution if the file is too heavy.",
+      concept: "mesh resolution",
+      technicianNote: "Please check whether the mesh resolution is unnecessarily high.",
+      severity: "INFO",
+      evidenceKind: "basic STL metadata check",
+    },
+    PR_MANIFOLD_NOT_VERIFIED: {
+      meaning: "ReadyLoop has not verified whether the STL is manifold or watertight.",
+      why: "A non-manifold model can confuse the slicer because inside and outside surfaces are unclear.",
+      check: "Use a slicer or mesh repair tool to check manifold/watertight status.",
+      fix: "Repair holes, flipped faces, or self-intersections in a mesh tool before printing.",
+      concept: "manifold geometry",
+      technicianNote: "Please verify manifold/watertight geometry in a slicer or mesh repair tool.",
+      severity: "INFO",
+      evidenceKind: "unsupported/manual check",
+    },
+    PR_DIMENSIONS_NOT_VERIFIED: {
+      meaning: "ReadyLoop has not verified the real dimensions of the 3D model.",
+      why: "Scale mistakes can make a printable model too small, too large, or unsuitable for the machine.",
+      check: "Open the file in a slicer and check X, Y, and Z dimensions.",
+      fix: "Set the intended scale and include dimension evidence if required.",
+      concept: "3D scale proof",
+      technicianNote: "Please verify X/Y/Z dimensions in the slicer.",
+      severity: "INFO",
+      evidenceKind: "unsupported/manual check",
+    },
+    PR_SUPPORT_ORIENTATION_REVIEW: {
+      meaning: "Support and orientation still need human or slicer review.",
+      why: "Orientation affects strength, surface quality, support material, and print success.",
+      check: "Preview supports and layer direction in the slicer.",
+      fix: "Rotate the part or add supports where needed, then ask for technician review.",
+      concept: "support and orientation",
+      technicianNote: "Please review orientation and supports in the slicer before queueing.",
+      severity: "INFO",
+      evidenceKind: "unsupported/manual check",
+    },
+    PR_MATERIAL_MISSING: {
+      meaning: "The 3D print material is missing or unclear.",
+      why: "Material choice affects strength, flexibility, finish, print settings, and whether the part is suitable for its purpose.",
+      check: "Check which filament/material the school workflow expects and whether the part requirements match it.",
+      fix: "Add the intended material or ask for an approved alternative before review.",
+      concept: "material-process fit",
+      technicianNote: "Please state the intended 3D print material or choose an approved alternative.",
+      severity: "WARN",
+      evidenceKind: "metadata/checklist issue",
+    },
+    MATERIAL_UNAVAILABLE: {
+      aliases: ["MATERIAL_UNSAFE", "MATERIAL_NOT_AVAILABLE"],
+      meaning: "The requested material is unavailable, unsafe, or not approved for the selected process.",
+      why: "Fabrication depends on workshop-safe materials. Unavailable or unsafe material can delay the queue, damage equipment, or create safety risks.",
+      check: "Compare the requested material with the current workshop-approved material list.",
+      fix: "Choose an approved alternative or ask the teacher/technician to confirm the material before resubmitting.",
+      concept: "material-process fit",
+      technicianNote: "Please choose an approved material or explain why this material is required.",
+      severity: "WARN",
+      evidenceKind: "workflow/material availability issue",
+    },
+    MISSING_FILE_REFERENCE: {
+      meaning: "The submission does not include a file reference or Drive link.",
+      why: "A technician cannot review fabrication evidence without knowing which file to inspect.",
+      check: "Confirm that a file reference, filename, or approved Drive link is attached.",
+      fix: "Add the correct file reference before submitting.",
+      concept: "submission evidence",
+      technicianNote: "Please attach the file reference needed for review.",
+      severity: "BLOCKER",
+      evidenceKind: "metadata/reference issue",
+    },
+    UNSUPPORTED_EXTENSION: {
+      meaning: "The file extension is not in the expected list for the chosen fabrication process.",
+      why: "Unsupported formats may not open in the workshop workflow.",
+      check: "Compare the file extension with the accepted formats for laser cutting or 3D printing.",
+      fix: "Export to a supported format and attach the new reference.",
+      concept: "file format readiness",
+      technicianNote: "Please export to a supported fabrication file format.",
+      severity: "BLOCKER",
+      evidenceKind: "metadata/reference issue",
+    },
+    MACHINE_EXTENSION_MISMATCH: {
+      meaning: "The chosen machine/process and the file extension do not match.",
+      why: "A laser cutter and 3D printer expect different kinds of file evidence.",
+      check: "Check whether this is a laser-cut file or a 3D print file, then compare the extension.",
+      fix: "Choose the correct machine/process or export the file in the matching format.",
+      concept: "process-file match",
+      technicianNote: "Please match the file format to the selected fabrication process.",
+      severity: "BLOCKER",
+      evidenceKind: "metadata/reference issue",
+    },
+    MISSING_DESIGN_INTENTION: {
+      meaning: "The design intention is missing or too unclear.",
+      why: "Technicians and teachers need to understand what the part is meant to do, not only what file was attached.",
+      check: "Read the intention box and ask whether it explains purpose, material choice, and success criteria.",
+      fix: "Write one or two clear sentences explaining what the design should achieve and why the chosen process fits.",
+      concept: "design intention",
+      technicianNote: "Please add a clearer design intention before review.",
+      severity: "WARN",
+      evidenceKind: "metadata/checklist issue",
+    },
+    DRIVE_LINK_REFERENCE_ONLY: {
+      meaning: "A Drive link is being treated as a reference only.",
+      why: "In PUBLIC_DEMO, ReadyLoop does not fetch private Drive contents or inspect hidden files.",
+      check: "Confirm the link is accessible to the technician in the real school workflow.",
+      fix: "Share the Drive file using the approved school policy or provide a safer reference.",
+      concept: "Drive evidence policy",
+      technicianNote: "Please ensure the Drive link is accessible under the approved school policy.",
+      severity: "INFO",
+      evidenceKind: "metadata/reference issue",
+    },
+    DRIVE_LINK_INACCESSIBLE: {
+      meaning: "The Drive link may not be accessible to reviewers.",
+      why: "If a technician cannot open the evidence, they cannot inspect the file.",
+      check: "Open the link in the account or role that will review it.",
+      fix: "Update sharing/access or use the approved school Drive folder workflow.",
+      concept: "evidence access",
+      technicianNote: "Please update Drive access so the file can be reviewed.",
+      severity: "BLOCKER",
+      evidenceKind: "permission/reference issue",
+    },
+    EMAIL_PREVIEW_ONLY: {
+      meaning: "The notification is preview/status only.",
+      why: "PUBLIC_DEMO must not send real email to students or staff.",
+      check: "Look for notification status rather than assuming an email was sent.",
+      fix: "Use school-internal email only after explicit policy approval and configuration.",
+      concept: "notification safety",
+      technicianNote: "Email is preview-only unless school-internal email is explicitly enabled.",
+      severity: "INFO",
+      evidenceKind: "workflow safety status",
+    },
+    PUBLIC_DEMO_SESSION_ONLY: {
+      meaning: "The public demo stores sample/demo records in this browser session.",
+      why: "This prevents public testing from touching production student records.",
+      check: "Confirm the ID starts with RL-DEMO and the page says demo/test mode.",
+      fix: "Use a school-owned deployment for real internal workflow testing.",
+      concept: "public demo boundary",
+      technicianNote: "This is a public-demo/session record, not a production submission.",
+      severity: "INFO",
+      evidenceKind: "data-mode status",
+    },
+  };
+
+  Object.keys(CONTEXTUAL_ISSUE_KNOWLEDGE).forEach(code => {
+    (CONTEXTUAL_ISSUE_KNOWLEDGE[code].aliases || []).forEach(alias => {
+      CONTEXTUAL_ISSUE_KNOWLEDGE[alias] = {
+        ...CONTEXTUAL_ISSUE_KNOWLEDGE[code],
+        canonicalCode: code,
+      };
+    });
+  });
+
+  function contextualIssueForCode_(code) {
+    const key = String(code || "").trim().toUpperCase();
+    if (!key) return null;
+    const issue = CONTEXTUAL_ISSUE_KNOWLEDGE[key];
+    return issue ? { code: issue.canonicalCode || key, ...issue } : null;
+  }
+
+  function contextualIssueFromQuestion_(q) {
+    const normalized = String(q || "").toLowerCase();
+    for (const code of Object.keys(CONTEXTUAL_ISSUE_KNOWLEDGE)) {
+      const words = code.toLowerCase().replace(/_/g, " ");
+      if (normalized.includes(code.toLowerCase()) || normalized.includes(words)) {
+        return contextualIssueForCode_(code);
+      }
+    }
+    if (/open path|open paths|path.*not closed/.test(normalized)) return contextualIssueForCode_("LC_OPEN_PATHS");
+    if (/raster|pixel|image layer/.test(normalized)) return contextualIssueForCode_("LC_RASTER_IMAGE");
+    if (/text.*curve|text.*outline|font|text not/.test(normalized)) return contextualIssueForCode_("LC_TEXT_NOT_OUTLINED");
+    if (/line colour|line color|colour mapping|color mapping/.test(normalized)) return contextualIssueForCode_("LC_LINE_COLOUR_RULE");
+    if (/duplicate|double line|overlap/.test(normalized)) return contextualIssueForCode_("LC_DUPLICATE_LINES");
+    if (/dimension|scale/.test(normalized)) return contextualIssueForCode_("LC_MISSING_DIMENSIONS");
+    if (/material thickness|thickness/.test(normalized)) return contextualIssueForCode_("LC_MATERIAL_THICKNESS_MISSING");
+    if (/manifold|watertight/.test(normalized)) return contextualIssueForCode_("PR_MANIFOLD_NOT_VERIFIED");
+    if (/support|orientation/.test(normalized)) return contextualIssueForCode_("PR_SUPPORT_ORIENTATION_REVIEW");
+    if (/material unavailable|material not available|unsafe material|material unsafe|material missing|no material/.test(normalized)) return contextualIssueForCode_("MATERIAL_UNAVAILABLE");
+    if (/inaccessible drive|drive.*inaccessible|drive.*not open|drive.*cannot open|file evidence.*not open|file link.*not open/.test(normalized)) return contextualIssueForCode_("DRIVE_LINK_INACCESSIBLE");
+    if (/drive link|file link|file reference/.test(normalized)) return contextualIssueForCode_("DRIVE_LINK_REFERENCE_ONLY");
+    return null;
+  }
+
+  function intentFromVagueQuestion_(q) {
+    const text = String(q || "").toLowerCase();
+    if (/(why is this issue important|why is this important|why does this matter|why is this serious|why should i care|is this serious|why is this a problem|why does it matter|why important)/.test(text)) return "importance";
+    if (/(what does this mean|what does it mean|explain this simply|explain simply|explain this|what is this issue|what is this|what does this issue mean)/.test(text)) return "meaning";
+    if (/(how do i fix it|how do i fix this|what should i do next|what should i do|what next|what should i check|what should i revise|what should i revise first|how should i fix|fix it|check first)/.test(text)) return "fix";
+    if (/(can i submit|should i submit|is it ready|is my file ready|submit now)/.test(text)) return "submit";
+    if (/(give me an example|example)/.test(text)) return "example";
+    if (/(what should i ask the technician|ask the technician|technician question)/.test(text)) return "technician";
+    return "";
+  }
+
+  function starterIntentFromQuestion_(q) {
+    const text = String(q || "").toLowerCase();
+    if (/(ask me (a|one) question|can you ask me|quiz me(?! on\b)|test me(?! on\b)|check me|practice question|self[- ]?check question|question before i submit)/.test(text)) return "self-check";
+    if (/(what should i ask the technician|how should i ask the technician|what do i tell the technician|technician question|ask the technician|workshop help)/.test(text)) return "technician";
+    if (/(i don.?t know what to ask|not sure what to ask|what can i ask|what should i ask|what question should i ask|where do i start|where should i start|where do i begin|where should i begin|help me start|first thing i should do|what should i do first|what is the first step)/.test(text)) return "starter";
+    if (/(explain this page|what is this page for|what do i do on this page|what matters here|why am i here)/.test(text)) return "page";
+    return "";
+  }
+
+  function selectedIssueFromContexts_(q, currentJob, submissionContext, roleContext, learningContext, fileAnalysisContext) {
+    const direct = contextualIssueFromQuestion_(q);
+    if (direct) return direct;
+    const selected = learningContext?.selectedIssue || learningContext?.selectedIssueContext || null;
+    const selectedCode = selected?.issueCode || selected?.code || selected?.key;
+    const selectedIssue = contextualIssueForCode_(selectedCode);
+    if (selectedIssue) {
+      return {
+        ...selectedIssue,
+        meaning: selected?.body || selectedIssue.meaning,
+        check: selected?.toolCheck || selectedIssue.check,
+        fix: selected?.action || selected?.fixNow || selectedIssue.fix,
+      };
+    }
+    const currentCode = Array.isArray(currentJob?.issues) ? currentJob.issues[0] : null;
+    const currentIssue = contextualIssueForCode_(currentCode);
+    if (currentIssue) return currentIssue;
+    const analysisCodes = [
+      ...(fileAnalysisContext?.issueCodes || []),
+      ...((fileAnalysisContext?.issues || []).map(issue => issue.issueCode || issue.code)),
+      ...(submissionContext?.latestIssueCodes || []),
+      ...(roleContext?.latestSubmission?.issueCodes || []),
+    ];
+    for (const code of analysisCodes) {
+      const found = contextualIssueForCode_(code);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  function selectedConceptFromContexts_(q, currentFocus, matchedConcepts, learningContext) {
+    if (matchedConcepts[0]) return matchedConcepts[0];
+    const focusTitle = learningContext?.selectedIssue?.term || learningContext?.currentConceptFocus || currentFocus?.title;
+    if (!focusTitle) return currentFocus || null;
+    return {
+      title: focusTitle,
+      definition: currentFocus?.definition || "a DT concept connected to the file decision you are making now.",
+      whyItMatters: currentFocus?.whyItMatters || "fabrication machines need clear, machine-readable evidence rather than only a drawing that looks right.",
+      selfCheck: currentFocus?.selfCheck || "Explain what the machine will read, then check the file evidence.",
+      relatedTerms: currentFocus?.relatedTerms || [],
+    };
+  }
+
+  function renderContextualIssueAnswer_(issue, intent, q, L, fileAnalysisContext) {
+    const code = issue.code || issue.issueCode || "ISSUE";
+    const modeLine = fileAnalysisContext?.mode
+      ? `Analysis mode: ${fileAnalysisContext.mode}. `
+      : "";
+    const unsupported = (fileAnalysisContext?.unsupportedChecks || []).slice(0, 2).join(" ");
+    const manualLine = unsupported
+      ? ` Not checked here: ${unsupported}`
+      : "";
+    if (intent === "submit") {
+      return {
+        text: `${code} means ${issue.meaning} ${modeLine}If this issue is a blocker, fix it before treating the file as ready; if it is a warning, you can submit only when the required evidence is present and you understand the risk.\n\nWhy it matters: ${issue.why}\n\nNext action: ${issue.check} Then ${issue.fix.toLowerCase()} This is preparation guidance, not approval; a technician still makes the final review.${manualLine}`,
+        model: "pre-authored-v11-contextual-fallback",
+      };
+    }
+    if (intent === "meaning") {
+      return {
+        text: `${code} means ${issue.meaning}\n\nWhy it matters: ${issue.why}\n\nNext action: ${issue.check} The related DT concept is ${issue.concept}. Technician review is still required.`,
+        model: "pre-authored-v11-contextual-fallback",
+      };
+    }
+    if (intent === "fix") {
+      return {
+        text: `Fix ${code} by checking the evidence first, then changing the file deliberately.\n\nCheck: ${issue.check}\nFix: ${issue.fix}\n\nNext action: do that one check now, then re-run the pre-submit/revision check. AI can explain the issue, but the technician still reviews the final fabrication decision.`,
+        model: "pre-authored-v11-contextual-fallback",
+      };
+    }
+    if (intent === "example") {
+      return {
+        text: `Example: ${issue.concept} matters because the machine follows the file evidence literally. For ${code}, a file can look acceptable on screen while still being unclear for fabrication.\n\nWhy it matters: ${issue.why}\n\nNext action: ${issue.check} Ask the technician using this wording if unsure: "${issue.technicianNote}"`,
+        model: "pre-authored-v11-contextual-fallback",
+      };
+    }
+    if (intent === "technician") {
+      return {
+        text: `Ask the technician about ${code} using the evidence, not a vague "is this okay?" question.\n\nYou can ask: "${issue.technicianNote}"\n\nNext action: include what you already checked: ${issue.check} The technician makes the final review decision.`,
+        model: "pre-authored-v11-contextual-fallback",
+      };
+    }
+    return {
+      text: `${code} is important because ${issue.why}\n\nWhat it means: ${issue.meaning}\nWhat to check: ${issue.check}\nHow to fix it: ${issue.fix}\n\nNext action: fix or verify this one issue before submitting. This is a learning check, not approval; the technician still makes the final review.${manualLine}`,
+      model: "pre-authored-v11-contextual-fallback",
+    };
+  }
+
+  function renderContextualConceptAnswer_(concept, intent, L) {
+    const title = concept?.title || "this DT concept";
+    const definition = concept?.definition || "a concept that helps connect the drawing on screen to what the machine can actually make.";
+    const why = concept?.whyItMatters || "fabrication works from clear digital evidence, material constraints, and machine rules.";
+    const check = concept?.selfCheck || "Say what the machine will read, then check the file evidence.";
+    return {
+      text: `${title}: ${definition}\n\nWhy it matters: ${why}\n\nExample: a design can look correct on screen but still fail if the machine-readable evidence is unclear.\n\nNext action: ${check}`,
+      model: "pre-authored-v11-contextual-fallback",
+    };
+  }
+
+  function renderPageFallback_(page, L) {
+    const pages = {
+      studio: "Study Studio is for learning the concept before you touch the file again. Pick one term, answer one quick check, then return to the file with a clearer rule.",
+      presubmit: "Pre-Submit is for finding likely fabrication problems before upload. It combines checklist guidance, metadata/reference checks, and content analysis only when safe content is available.",
+      submit: "Submit is where you provide the evidence a human reviewer needs: project title, machine/process, material, file reference, and design intention.",
+      submissions: "Submissions is where you check whether your demo or school workflow record saved and what status it currently has.",
+      revision: "Revision Clinic is where you connect a returned issue to a DT concept, fix the cause, and reflect before resubmitting.",
+      progress: "My Progress shows learning evidence, not grades. Use it to decide what concept to study next.",
+      reflect: "Reflect is where you turn a returned issue or completed job into a next-time habit.",
+    };
+    const body = pages[page] || "ReadyLoop is a Learn, Check, Submit, Revise, Reflect workflow for IB Design Technology fabrication readiness.";
+    return {
+      text: `${body}\n\nWhy it matters: fabrication machines follow digital instructions literally, so unclear evidence can waste material, fail to fit, or require return/revision.\n\nNext action: choose one visible issue or concept, check the file evidence, and ask the technician if the risk is still unclear. Humans keep final review and fabrication decisions.`,
+      model: "pre-authored-v11-contextual-fallback",
+    };
+  }
+
+  function renderQuestionStarterAnswer_({ q, intent, currentJob, submissionContext, roleContext, learningContext, fileAnalysisContext, currentFocus, matchedConcepts }) {
+    const page = learningContext?.currentPage || learningContext?.page || roleContext?.currentPage || "";
+    const loopStep = learningContext?.loopStep || "current";
+    const issue = selectedIssueFromContexts_(q, currentJob, submissionContext, roleContext, learningContext, fileAnalysisContext);
+    const concept = selectedConceptFromContexts_(q, currentFocus, matchedConcepts, learningContext);
+    const conceptTitle = concept?.title || "the DT concept connected to this file";
+    const pageLabel = page ? `the ${page} page` : "this ReadyLoop step";
+    const status = submissionContext?.latestSubmissionStatus || currentJob?.state || roleContext?.latestSubmission?.status || "";
+    const statusLine = status ? ` Current visible status: ${status}.` : "";
+
+    if (intent === "technician") {
+      if (issue) return renderContextualIssueAnswer_(issue, "technician", q, "en", fileAnalysisContext);
+      return {
+        text: `Ask the technician with evidence, not a vague "is this okay?" question.\n\nUse this starter: "I am on ${pageLabel}, preparing this file for review. I have checked the machine/process, material, file reference, and design intention. Can you confirm which fabrication risk I should check next?"\n\nNext action: include the exact issue code or file-analysis warning if one is visible. The technician keeps the final review decision.`,
+        model: "pre-authored-v12-question-starter",
+      };
+    }
+
+    if (intent === "self-check") {
+      if (issue) {
+        return {
+          text: `Question: What file evidence would prove that ${issue.code} is fixed?\n\nA strong answer should mention: ${issue.check}\n\nNext action: do that check before you upload or resubmit. This is a learning self-check; a technician still makes the final fabrication review.`,
+          model: "pre-authored-v12-question-starter",
+        };
+      }
+      return {
+        text: `Question: What will the machine read from your file, and what evidence proves it?\n\nA strong answer should connect ${conceptTitle} to one visible file detail such as paths, scale, material, support/orientation, or design intention.${statusLine}\n\nNext action: answer that in one sentence, then run the next ReadyLoop check on ${pageLabel}. Humans keep final review and fabrication decisions.`,
+        model: "pre-authored-v12-question-starter",
+      };
+    }
+
+    if (intent === "page") {
+      return renderPageFallback_(page, "en");
+    }
+
+    if (issue) {
+      return {
+        text: `Start with the visible issue: ${issue.code}. It means ${issue.meaning}\n\nWhy it matters: ${issue.why}\n\nNext action: ${issue.check} Then ask a follow-up like, "What does ${issue.code} mean?" or "How do I fix ${issue.code}?" AI can guide preparation, but the technician keeps the final review decision.`,
+        model: "pre-authored-v12-question-starter",
+      };
+    }
+
+    if (fileAnalysisContext) {
+      const codes = [
+        ...(fileAnalysisContext.issueCodes || []),
+        ...((fileAnalysisContext.issues || []).map(issueItem => issueItem.issueCode || issueItem.code)),
+      ].filter(Boolean).slice(0, 3);
+      const codeLine = codes.length ? ` Visible analysis issue codes: ${codes.join(", ")}.` : "";
+      return {
+        text: `Start with the file-analysis evidence, not a broad question.${codeLine}\n\nWhy it matters: analysis can show preparation warnings, but it does not inspect hidden Drive files or approve fabrication.\n\nNext action: ask "What did the analysis inspect?" or fix the highest-severity visible warning first. A technician still makes the final review decision.`,
+        model: "pre-authored-v12-question-starter",
+      };
+    }
+
+    return {
+      text: `Start with ${pageLabel} and the ${loopStep} step. The safest first question is: "What is the one file detail I should check before moving on?"\n\nWhy it matters: fabrication machines follow paths, dimensions, materials, and setup rules literally, so one clear check is better than guessing.\n\nNext action: choose one visible concept such as ${conceptTitle}, check one file detail, then ask a more specific follow-up. Humans keep final review and fabrication decisions.`,
+      model: "pre-authored-v12-question-starter",
+    };
+  }
+
+  function fallbackAsk({ question, locale, current_job_json, issue_families_json, concept_focus_json, concept_library_json, mastery_map_json, progress_json, reflection_json, role_context_json, learning_context_json, submission_context_json, scopedContext }) {
     const L = (locale === "zh-Hant") ? "zh-Hant" : "en";
     const q = (question || "").toLowerCase();
     let currentJob = null;
@@ -1933,6 +3020,9 @@
     let masteryMap = [];
     let progress = null;
     let reflection = null;
+    let roleContext = null;
+    let learningContext = null;
+    let submissionContext = null;
     try { currentJob = current_job_json ? JSON.parse(current_job_json) : null; } catch (err) {}
     try { issueFamilies = issue_families_json ? JSON.parse(issue_families_json) : []; } catch (err) {}
     try { conceptFocus = concept_focus_json ? JSON.parse(concept_focus_json) : null; } catch (err) {}
@@ -1940,6 +3030,9 @@
     try { masteryMap = mastery_map_json ? JSON.parse(mastery_map_json) : []; } catch (err) {}
     try { progress = progress_json ? JSON.parse(progress_json) : null; } catch (err) {}
     try { reflection = reflection_json ? JSON.parse(reflection_json) : null; } catch (err) {}
+    try { roleContext = role_context_json ? JSON.parse(role_context_json) : (scopedContext?.roleContext || null); } catch (err) {}
+    try { learningContext = learning_context_json ? JSON.parse(learning_context_json) : (scopedContext?.learningContext || null); } catch (err) {}
+    try { submissionContext = submission_context_json ? JSON.parse(submission_context_json) : (scopedContext?.submissionContext || null); } catch (err) {}
     const uniq = (values) => Array.from(new Set((values || []).filter(Boolean)));
     const firstIssueCode = Array.isArray(currentJob?.issues) ? currentJob.issues[0] : null;
     const firstIssue = firstIssueCode && window.ISSUE_CODES ? window.ISSUE_CODES[firstIssueCode] : null;
@@ -1970,11 +3063,224 @@
     const matchedCompetitionGuide = _matchGuideEntry(q, COMPETITION_GUIDE_LIBRARY);
     const matchedLearningPathwayGuide = _matchGuideEntry(q, LEARNING_PATHWAY_GUIDES);
     const matchedQuestionGuide = _matchQuestionGuide(q);
+    const roleSupportPrompt = /(teacher|technician|admin|judge|mini-lesson|mini lesson|reteach|issue pattern|supportive nudge|feedback wording|approving|rejecting|issue code|human-controlled|human controlled|safeguard|privacy|role-based|sample data|demo data)/.test(q);
+    const fileAnalysisContext = currentJob?.fileAnalysis || submissionContext?.fileAnalysis || null;
+    const fileAnalysisCodes = fileAnalysisContext
+      ? uniq([
+          ...(fileAnalysisContext.issueCodes || []),
+          ...((fileAnalysisContext.issues || []).map(issue => issue.issueCode || issue.code)),
+        ]).slice(0, 6)
+      : [];
+
+    // Keep curriculum-cap questions anchored to the selected submission. A job can
+    // have several issues, so using only issues[0] can incorrectly route an
+    // oversize-file question to raster/vector or generic revision guidance.
+    const currentIssueCodes = Array.isArray(currentJob?.issues) ? currentJob.issues : [];
+    const hasYearGroupSizeIssue = currentIssueCodes.includes("LC_SIZE_OVER_YEAR_LIMIT");
+    const asksYearGroupSizeCap = /(curriculum size cap|year[- ]group (size )?(cap|limit)|y9 (size )?(cap|limit)|size (cap|limit)|oversi[sz]e|too (large|big))/.test(q);
+    const continuesSizeCapCheck = hasYearGroupSizeIssue
+      && /(name the checks|checks i will do earlier|check earlier next time|before the workshop (has to )?catch|what should i check before i resubmit)/.test(q);
+
+    if (hasYearGroupSizeIssue && (asksYearGroupSizeCap || continuesSizeCapCheck)) {
+      const title = currentJob?.title || "this Y9 laser project";
+      const dimensions = currentJob?.dimensions || "312 × 280 mm";
+      return {
+        text: L === "zh-Hant"
+          ? `${title} 的重點是課程尺寸上限，不是機器床限制。你目前的檔案是 ${dimensions}；Y9 雷射切割上限是 250 × 250 mm（25 × 25 cm），所以寬度超出 62 mm、高度超出 30 mm。\n\n重新提交前請檢查：1）單位是 mm；2）畫板和所有切割路徑的整體 bounding box 都不超過 250 × 250 mm；3）等比例縮放，避免拉伸圖案；4）縮放後重新檢查 3 mm 夾板的 kerf、槽寬和向量路徑；5）匯出新版本並附上尺寸截圖。若作品必須保持更大，請先與老師討論 Special Request，不要自行假設已獲批准。\n\n下一步：把畫板設為最多 250 × 250 mm，選取全部圖稿並等比例縮放，再用 Transform/Measure 面板記錄最後寬高。技術員仍會作最終製作審核。`
+          : `${title} is being checked against a curriculum size cap, not the machine-bed limit. Your current file is ${dimensions}; the Y9 laser cap is 250 × 250 mm (25 × 25 cm), so it is 62 mm too wide and 30 mm too tall.\n\nBefore you resubmit, check: 1) the document units are mm; 2) both the artboard and the combined cut-path bounding box are no more than 250 × 250 mm; 3) you scale proportionally rather than stretching the knot; 4) after scaling, you recheck kerf, slot widths, and vector paths for the 3 mm ply; and 5) you export a new version with a dimension screenshot. If the piece genuinely must stay larger, discuss a Special Request with your teacher instead of assuming approval.\n\nNext action: set the artboard to a maximum of 250 × 250 mm, select all artwork, scale proportionally, then record the final width and height from the Transform/Measure panel. A technician still makes the final fabrication review.`,
+        model: "pre-authored-v14-size-cap-context",
+      };
+    }
+
+    // Technician wording requests should stay anchored to the selected project
+    // and issue instead of being swallowed by the broader file-analysis route.
+    const technicianFriendlyIssue = contextualIssueFromQuestion_(q);
+    const wantsStudentFriendlyNote = /(student[- ]friendly|student[- ]safe|learning note|feedback wording|write.*note|draft.*note|explain.*student)/.test(q);
+    if (technicianFriendlyIssue && wantsStudentFriendlyNote) {
+      const promptProjectRaw = String(question || "").match(/\bfor\s+(.+?)(?:\.|,|\s+do not\b|\s+without\b|\s+keep\b|$)/i)?.[1]?.trim();
+      const promptProject = promptProjectRaw?.replace(/^[A-Z0-9_]+\s+for\s+/i, "").trim();
+      const projectTitle = promptProject || currentJob?.title || roleContext?.selectedJob?.title || roleContext?.latestSubmission?.title || "this project";
+      return {
+        text: `Suggested learning note for ${projectTitle}\n\nIssue selected: ${technicianFriendlyIssue.code} — ${technicianFriendlyIssue.meaning}\n\nStudent-facing note: "${technicianFriendlyIssue.technicianNote}"\n\nCheck before sending: verify that the preview, issue pin, or file evidence actually shows this problem. If it does, ask the student to ${technicianFriendlyIssue.fix.charAt(0).toLowerCase()}${technicianFriendlyIssue.fix.slice(1)}\n\nThis wording explains one fixable DT concept without approving, rejecting, or grading the work. The technician keeps the final review and production decision.`,
+        model: "pre-authored-v13-role-context",
+      };
+    }
+
+    const asksFileAnalysis = /(what did the analysis find|what did analysis inspect|what did the analysis actually inspect|what did it inspect|what did it not inspect|what was not inspected|file analysis|analysis find|how reliable is this analysis|how reliable is file analysis|is this analysis reliable|can i trust this analysis|raster image|why is text not converted|text not converted a problem|possible open path|open path possible|why can.t it check manifold|why can’t it check manifold|manifold geometry|can i submit anyway|does this analysis approve|what still needs manual checking|what can read(yloop)? detect automatically|can readyloop inspect drive files|inspect drive files|drive files in public demo|hidden drive|what file analysis is enabled|svg heuristic|external service)/.test(q)
+      || ((/is my file ready|what should i fix first/.test(q)) && fileAnalysisContext);
+    if (asksFileAnalysis && !/(reflection|what should i say i learned)/.test(q)) {
+      const mode = fileAnalysisContext?.mode || "not available";
+      const codes = fileAnalysisCodes.length ? fileAnalysisCodes.join(", ") : "no visible analysis issue codes";
+      const unsupported = (fileAnalysisContext?.unsupportedChecks || []).slice(0, 2).join(" ") || "hidden file contents, exact dimensions, manifold geometry, supports, machine settings, and staff safety decisions are not fully verified here.";
+      let exact = "ReadyLoop can explain the current analysis level, but it cannot certify the file.";
+      if (/raster image/.test(q)) exact = "A raster image is made of pixels. For laser cutting, the cutter needs vector paths for cut geometry, so raster content must be traced, removed, or deliberately treated as engraving/reference with staff approval.";
+      if (/text not converted|text.*outline|text.*curve/.test(q)) exact = "Editable text can change when fonts are missing. Convert text to outlines/curves so the laser sees stable geometry instead of a font dependency.";
+      if (/possible open path|open path possible|open path/.test(q)) exact = "Possible open path means ReadyLoop saw a path/line/polyline pattern that may not close into a complete cut loop. It is a heuristic, so inspect endpoints in the vector editor before deciding.";
+      if (/manifold|whole file|fully check/.test(q)) exact = "ReadyLoop does not fully verify manifold geometry, wall thickness, dimensions, support orientation, or hidden Drive file contents. Use a slicer or mesh repair tool, then a technician still reviews.";
+      if (/submit anyway|is my file ready/.test(q)) exact = "You may submit when the required evidence is present, but a blocker should be fixed first. Analysis is preparation evidence, not approval.";
+      if (/approve|does this analysis approve/.test(q)) exact = "No. File analysis never approves or rejects a submission. It highlights evidence for a human technician to review.";
+      if (/how reliable|analysis reliable|trust this analysis/.test(q)) exact = "Treat ReadyLoop analysis as a useful preparation check, not a final decision. Metadata/reference checks can catch missing references or mismatches, SVG checks are heuristic, and STL checks do not prove manifold geometry, dimensions, support orientation, or safety. Technician review still decides what is safe to fabricate.";
+      if (/what did.*inspect|what was not inspected|what did it not inspect|not inspect/.test(q)) exact = "ReadyLoop inspected only the visible analysis evidence available to this session: metadata/reference fields and supported safe content such as pasted/sample SVG or basic ASCII STL metadata. It did not inspect hidden Drive contents, exact machine settings, full geometry, real dimensions, manifold validity, supports, or safety suitability.";
+      if (/drive files in public demo|inspect drive files|hidden drive/.test(q)) exact = "No. In PUBLIC_DEMO, ReadyLoop treats Drive links as references only. It does not fetch private Drive files or inspect hidden file contents.";
+      return {
+        text: `${exact}\n\nCurrent analysis mode: ${mode}. Visible issue codes: ${codes}. Not checked or still manual: ${unsupported}\n\nNext action: fix the highest-severity issue if one is visible, then submit or ask the technician with the exact issue code. Human technician review remains required.`,
+        model: "pre-authored-v10-file-analysis",
+      };
+    }
+
+    if (matchedSupportGuide && roleSupportPrompt) {
+      return {
+        text: _renderSupportGuide(matchedSupportGuide),
+        model: "pre-authored-v6",
+      };
+    }
+
+    if (/(what should i check before laser cutting|check before laser cutting|before laser cutting|laser cutting checklist)/.test(q)) {
+      return {
+        text: "Before laser cutting, check that cut paths are real vectors, open paths are closed, duplicate lines are removed, text is converted to outlines, line colours match the workshop rule, and material thickness/kerf are considered.\n\nWhy it matters: the laser follows vector instructions literally, so unclear paths or colour rules can cut the wrong thing or waste material.\n\nNext action: inspect one cut path in the vector editor, then run Pre-Submit Check. This is preparation evidence; the technician still makes the final fabrication review.",
+        model: "pre-authored-v11-specific-checklist",
+      };
+    }
+
+    if (/(what should i check before 3d printing|check before 3d printing|before 3d printing|3d printing checklist|3d print checklist)/.test(q)) {
+      return {
+        text: "Before 3D printing, check scale, STL or 3MF export quality, manifold geometry, wall thickness, support need, orientation, overhangs, and infill.\n\nWhy it matters: the slicer must understand what is solid, what needs support, and what size the part should be. ReadyLoop can guide these checks but does not fully verify hidden file geometry.\n\nNext action: open the file in a slicer, check scale and mesh warnings, then submit for human technician review.",
+        model: "pre-authored-v11-specific-checklist",
+      };
+    }
+
+    if (/(what should i check before sharing this demo|before sharing this demo)/.test(q)) {
+      return {
+        text: "Before sharing the public demo, check that only sample data is visible, emails are preview-only, AI boundaries are clear, and role-based safeguards are visible.\n\nWhy it matters: the public demo should show the learning workflow without exposing private student data, writing production records, sending Gmail, or implying AI approval.\n\nNext action: open Admin, confirm PUBLIC_DEMO boundary wording, then show Student/Technician/Teacher with demo records only.",
+        model: "pre-authored-v11-specific-checklist",
+      };
+    }
+
+    if (/(why is no real email sent|why no real email|are real emails sent|are emails sent|email preview only|no real email)/.test(q)) {
+      return {
+        text: "No real email is sent in PUBLIC_DEMO. ReadyLoop shows notification status or preview wording only so public testing cannot contact students or staff.\n\nWhy it matters: a public demo must not expose private data, send Gmail, or imply that a school workflow has already notified someone.\n\nNext action: use the visible receipt/status as demo evidence. Real email belongs only in SCHOOL_INTERNAL after policy approval and explicit configuration.",
+        model: "pre-authored-v11-specific-checklist",
+      };
+    }
+
+    if (/(is public demo safe|public demo safe|is the public demo safe|does public demo save real student records|public demo.*real student|public demo.*production)/.test(q)) {
+      return {
+        text: "Yes, the public demo is safe for sample use because it stays in PUBLIC_DEMO mode: browser session storage and RL-DEMO sample records only, no production Sheet writes, no real Drive upload, no real Gmail send, and no private student data exposure.\n\nWhy it matters: judges and visitors can test the workflow without touching school records, the production dashboard, or real student production records.\n\nNext action: use RL-DEMO sample submissions for public testing. Use a separate school-owned deployment before any real student workflow.",
+        model: "pre-authored-v11-specific-checklist",
+      };
+    }
+
+    if (/(where is data stored|where are data stored|where are submissions stored|where is submission data stored|where is the data stored|data storage|stored data)/.test(q)) {
+      return {
+        text: "In PUBLIC_DEMO, ReadyLoop uses browser session storage and RL-DEMO sample records for the visible workflow. It does not write public-demo submissions to production Sheets, real Drive folders, or real student production records.\n\nIn SCHOOL_INTERNAL, data is stored only after a school-owned deployment configures approved Google Sheets, Drive policy, roles, audit logging, and email settings.\n\nNext action: check the Admin mode/preflight panel before treating any data as school-internal records.",
+        model: "pre-authored-v11-specific-checklist",
+      };
+    }
+
+    if (/(why is school_internal disabled|why is school internal disabled|why school_internal disabled|school_internal disabled|school internal disabled|why is school internal mode off|why is production mode disabled)/.test(q)) {
+      return {
+        text: "SCHOOL_INTERNAL is disabled by default because the public demo must stay sample-only. A real school workflow needs a school-owned deployment, approved Sheet/Drive configuration, role provisioning, audit policy, privacy/retention review, and staff UAT before it can handle real submissions.\n\nWhy it matters: enabling school-internal mode without config could create unclear storage, permissions, email, or access-control risks.\n\nNext action: keep the public demo in PUBLIC_DEMO mode and run preflight in a separate school-owned Apps Script project before changing mode.",
+        model: "pre-authored-v11-specific-checklist",
+      };
+    }
+
+    if (/(why is this not just a chatbot|not just a chatbot|why isn'?t this just a chatbot|just a chatbot)/.test(q)) {
+      return {
+        text: "ReadyLoop is not just a chatbot because the AI is embedded inside a fabrication learning workflow: Learn, Check, Submit, Revise, and Reflect. It uses page context, issue codes, submission status, file-analysis limits, and role-specific views to guide the next action instead of giving disconnected chat advice.\n\nWhy it matters: the system turns common fabrication problems into structured evidence for students, technicians, teachers, and admins while keeping decisions human-controlled.\n\nNext action: compare Ask Coach on Pre-Submit, Technician, Teacher, and Admin pages to see how the same issue becomes learning guidance, review notes, reteach evidence, and safety status.",
+        model: "pre-authored-v11-specific-checklist",
+      };
+    }
+
+    if (/(what is real versus demo|real versus demo|real vs demo|what is real vs demo|difference.*real.*demo|demo versus real|demo vs real)/.test(q)) {
+      return {
+        text: "Real versus demo is the data-mode boundary. PUBLIC_DEMO uses sample/session records, RL-DEMO IDs, reference-only file links, and email preview wording. SCHOOL_INTERNAL is the real school workflow, but only in a school-owned deployment with configured Sheets, Drive policy, roles, audit logging, email settings, and UAT.\n\nWhy it matters: this lets ReadyLoop demonstrate the workflow publicly without touching production records or private student data.\n\nNext action: open Admin and check the active mode before interpreting any submission as a real school record.",
+        model: "pre-authored-v11-specific-checklist",
+      };
+    }
+
+    if (/(why do line colours matter|why do line colors matter|line colours matter|line colors matter|line colour logic|line color logic|red cut line|why red line)/.test(q)) {
+      return {
+        text: "Line colours matter because colour can be a fabrication instruction, not decoration. In many laser workflows one colour means cut, another means engrave or score, and unmatched colours may be ignored or misread.\n\nWhy it matters: the laser software follows the colour rule literally, so wrong colour logic can cut, engrave, or skip the wrong paths.\n\nNext action: select one path, name what its colour asks the machine to do, then compare it with the workshop rule. A technician still reviews the final file.",
+        model: "pre-authored-v11-specific-checklist",
+      };
+    }
+
+    if (/(use issue trends without grading|issue trends without grading|how do i use issue trends|which misconception is most urgent|what should i reteach)/.test(q)) {
+      return {
+        text: "Use issue trends as formative teaching evidence, not marks. Repeated issue codes point to shared misconceptions such as vector/raster confusion, line colour logic, scale proof, material fit, or STL/manifold readiness.\n\nWhy it matters: the goal is to decide what to reteach, not to rank students.\n\nNext action: choose the most repeated issue cluster, run one short reteach, then ask students to name the next file check they will do manually.",
+        model: "pre-authored-v11-specific-checklist",
+      };
+    }
+
+    if (matchedReflectionGuide) {
+      return {
+        text: _renderReflectionGuide(matchedReflectionGuide, reflection),
+        model: "pre-authored-v6",
+      };
+    }
+
+    const starterIntent = starterIntentFromQuestion_(q);
+    if (starterIntent) {
+      return renderQuestionStarterAnswer_({
+        q,
+        intent: starterIntent,
+        currentJob,
+        submissionContext,
+        roleContext,
+        learningContext,
+        fileAnalysisContext,
+        currentFocus,
+        matchedConcepts,
+      });
+    }
+
+    const vagueIntent = intentFromVagueQuestion_(q);
+    if (vagueIntent) {
+      const contextualIssue = selectedIssueFromContexts_(q, currentJob, submissionContext, roleContext, learningContext, fileAnalysisContext);
+      if (contextualIssue) {
+        return renderContextualIssueAnswer_(contextualIssue, vagueIntent, q, L, fileAnalysisContext);
+      }
+      const contextualConcept = selectedConceptFromContexts_(q, currentFocus, matchedConcepts, learningContext);
+      if (contextualConcept && (vagueIntent === "meaning" || vagueIntent === "importance" || vagueIntent === "example" || vagueIntent === "fix")) {
+        return renderContextualConceptAnswer_(contextualConcept, vagueIntent, L);
+      }
+      if (fileAnalysisContext) {
+        return {
+          text: `ReadyLoop has an analysis record, but I cannot see a specific issue code in this context.\n\nWhy it matters: analysis can only support preparation. It does not approve the file or inspect hidden Drive contents.\n\nNext action: open the visible analysis issue list, fix the highest-severity item, then ask the technician if any manual check is still unclear.`,
+          model: "pre-authored-v11-contextual-fallback",
+        };
+      }
+      return renderPageFallback_(learningContext?.currentPage || learningContext?.page || "", L);
+    }
+
+    if (learningContext && /(why am i \d+% ready|why am i \d+ percent ready|why.*ready|how do i get to 100% ready|how do i improve my confidence|what should i learn next|what is my next move)/.test(q)) {
+      const focus = learningContext.currentConceptFocus || learningContext.recommendedConceptFocus || currentFocus?.title || "DT foundations before upload";
+      const score = learningContext.confidenceScore ? `${learningContext.confidenceScore}%` : "your current";
+      const step = learningContext.loopStep || "learn";
+      return {
+        text: `Your ${score} readiness is a learning signal, not a grade. It comes from the ${step} step, your visible submission status, concept evidence, and any open revision issues.\n\nFocus next on ${focus}. Check one file detail connected to that concept, then run Pre-Submit Check before upload.\n\nNext action: ask me to quiz you on ${focus}, or open the Study Studio card for that concept. Teachers and technicians still make final review and fabrication decisions.`,
+        model: "pre-authored-v9-context",
+      };
+    }
 
     if (matchedLearningPathwayGuide && !/(what comes next|what should i study after|what should i learn after|what should i study before|what comes before|prerequisite)/.test(q)) {
       return {
         text: _renderLearningPathwayGuide(matchedLearningPathwayGuide),
         model: "pre-authored-v8-learning-pathway",
+      };
+    }
+
+    if (matchedConceptGuide && _asksDirectConceptQuestion(q)) {
+      return {
+        text: _renderConceptGuide(matchedConceptGuide),
+        model: "pre-authored-v13-direct-concept",
+      };
+    }
+
+    if (matchedConceptGuide && /(one calm dt concept refresher|short dt mini lesson|teach me|learn more|show me why|teach me the term|help me understand|concept card|concept refresher)/.test(q)) {
+      return {
+        text: _renderConceptGuide(matchedConceptGuide),
+        model: "pre-authored-v6",
       };
     }
 
@@ -1988,13 +3294,6 @@
     if (matchedSupportGuide) {
       return {
         text: _renderSupportGuide(matchedSupportGuide),
-        model: "pre-authored-v6",
-      };
-    }
-
-    if (matchedReflectionGuide) {
-      return {
-        text: _renderReflectionGuide(matchedReflectionGuide, reflection),
         model: "pre-authored-v6",
       };
     }
@@ -2126,7 +3425,7 @@
 
     // 1. Check SIDEKICK_FAQ by keywords
     for (const entry of SIDEKICK_FAQ) {
-      if (entry.keywords.some(kw => q.includes(kw))) {
+      if (entry.keywords.some(kw => _containsPhrase(q, kw))) {
         return _toText(_pick(entry, L));
       }
     }
@@ -2176,6 +3475,8 @@
       };
     }
     if (firstIssue && /(why does this issue matter|why does it matter|why is this a problem|why does this matter)/.test(q)) {
+      const issue = contextualIssueForCode_(firstIssueCode);
+      if (issue) return renderContextualIssueAnswer_(issue, "importance", q, L, fileAnalysisContext);
       return {
         text: L === "zh-Hant"
           ? `${firstIssue.conceptTitle || firstIssue.learnLink || firstIssue.title} 很重要，因為 ${firstIssue.whyItMatters} 這個問題連結到 ${firstIssue.machineContext?.label || "工作坊流程"}，所以你需要先理解原理，再去修正檔案。`
@@ -2259,9 +3560,9 @@
     // 5. Default
     return {
       text: L === "zh-Hant"
-        ? "這個問題我需要更多背景才能好好回答。試試從你的概念卡或目前的修改項目開始問，或者在工作室開放時間來找技術員。"
-        : "Try asking from one of your concept cards or your current revision, or come find the technician during open workshop hours. Teachers and technicians make all final review and production decisions.",
-      model: "pre-authored-v5",
+        ? "這個問題和製作準備有關：機器會按數碼檔案的指令執行，所以檔案、尺寸、材料或意圖不清楚時，可能會做錯、浪費材料，或需要退回修改。下一步：先找出目前最明顯的一個 issue 或概念，檢查相關檔案證據，再決定是否提交。AI 只提供學習和準備建議，技術員仍然作最終檢查。"
+        : "This matters because fabrication machines follow digital instructions literally. If the file evidence, dimensions, material, or design intention is unclear, the result may be wrong, unsafe, waste material, or need to be returned for revision.\n\nNext action: pick the most visible issue or concept on this page, check the related file evidence, then ask the technician if the risk is still unclear. AI supports learning and preparation; humans keep final review and fabrication decisions.",
+      model: "pre-authored-v11-contextual-fallback",
     };
   }
 

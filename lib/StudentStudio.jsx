@@ -269,7 +269,7 @@ function termHintFor_(term) {
   return TERM_HINTS[aliasKey] || null;
 }
 
-const CARDQUEST_DEMO_SCENARIOS = [
+const READYLOOP_DEMO_SCENARIOS = [
   {
     id: "cad-vs-cam",
     label: "CAD vs CAM",
@@ -292,7 +292,7 @@ const CARDQUEST_DEMO_SCENARIOS = [
     applyLabel: "Apply this in Study Studio",
     applyPage: "studio",
     applyMessage: "Open the CAD & CAM lesson next, then bring that vocabulary into your next file check.",
-    assetKey: "conceptCadToCam",
+    assetKey: "pathwayCadCamLogicV3",
     coachPrompt: coachPromptForConcept_("CAD vs CAM", "a simple DT fabrication example"),
   },
   {
@@ -313,7 +313,7 @@ const CARDQUEST_DEMO_SCENARIOS = [
     applyLabel: "Apply this in Pre-Submit Check",
     applyPage: "presubmit",
     applyMessage: "Run the laser pre-submit preview next and inspect whether the file still behaves like image content instead of clean vector paths.",
-    assetKey: "conceptVectorVsRaster",
+    assetKey: "lessonVectorRasterV2",
     coachPrompt: coachPromptForConcept_("vector vs raster", "a laser-cut example"),
   },
   {
@@ -339,7 +339,7 @@ const CARDQUEST_DEMO_SCENARIOS = [
     applyLabel: "Apply this in Revision Clinic",
     applyPage: "revision",
     applyMessage: "Open the active issue in Revision Clinic and use the preview to inspect one path gap at a time.",
-    assetKey: "conceptOpenVsClosedPath",
+    assetKey: "issueOpenPathTeachingV2",
     coachPrompt: coachPromptForConcept_("open and closed paths", "a laser-cut file"),
   },
   {
@@ -365,7 +365,7 @@ const CARDQUEST_DEMO_SCENARIOS = [
     applyLabel: "Apply this in Submit",
     applyPage: "submit",
     applyMessage: "Continue into the guided upload flow and confirm the line rule before you send the file.",
-    assetKey: "presubmitLaserAnalysis",
+    assetKey: "lessonLineColourRules",
     coachPrompt: coachPromptForConcept_("line colour mapping", "a school laser workflow"),
   },
   {
@@ -391,7 +391,7 @@ const CARDQUEST_DEMO_SCENARIOS = [
     applyLabel: "Apply this in Pre-Submit Check",
     applyPage: "presubmit",
     applyMessage: "Inspect the text warning in the pre-submit preview next, then confirm the file contains outlines instead of live fonts.",
-    assetKey: "presubmitLaserAnalysis",
+    assetKey: "issueTextNotOutlinedPreview",
     coachPrompt: coachPromptForConcept_("text to curves", "laser cutting"),
   },
   {
@@ -417,7 +417,7 @@ const CARDQUEST_DEMO_SCENARIOS = [
     applyLabel: "Apply this in 3D Pre-Submit Check",
     applyPage: "presubmit",
     applyMessage: "Switch to 3D Print Check next and inspect the model validation preview before you upload.",
-    assetKey: "conceptNonManifoldVsPrintable",
+    assetKey: "conceptManifoldPrintabilityV2",
     coachPrompt: coachPromptForConcept_("STL manifold versus non-manifold geometry", "3D printing"),
   },
   {
@@ -443,7 +443,7 @@ const CARDQUEST_DEMO_SCENARIOS = [
     applyLabel: "Apply this in 3D Study Studio",
     applyPage: "studio",
     applyMessage: "Open the 3D print pathway next and compare support-heavy and support-light choices.",
-    assetKey: "presubmit3dprintAnalysis",
+    assetKey: "issueSupportOrientationPreview",
     coachPrompt: coachPromptForConcept_("supports and orientation", "a 3D print workflow"),
   },
   {
@@ -469,7 +469,7 @@ const CARDQUEST_DEMO_SCENARIOS = [
     applyLabel: "Apply this in Pre-Submit Check",
     applyPage: "presubmit",
     applyMessage: "Open the laser issue preview next and inspect whether one highlighted edge is hiding duplicated geometry.",
-    assetKey: "presubmitLaserAnalysis",
+    assetKey: "issueDuplicateLinesPreview",
     coachPrompt: coachPromptForIssue_("duplicate cut lines", "a laser-cut file"),
   },
   {
@@ -495,7 +495,7 @@ const CARDQUEST_DEMO_SCENARIOS = [
     applyLabel: "Apply this in Study Studio",
     applyPage: "studio",
     applyMessage: "Open the fit and tolerance lesson next, then compare the drawn slot size with the real material fit you want.",
-    assetKey: "conceptOpenVsClosedPath",
+    assetKey: "lessonKerfFitV2",
     coachPrompt: coachPromptForConcept_("kerf and fit", "a laser-cut assembly"),
   },
   {
@@ -521,7 +521,7 @@ const CARDQUEST_DEMO_SCENARIOS = [
     applyLabel: "Apply this in Submit",
     applyPage: "submit",
     applyMessage: "Continue into the guided upload flow and add the dimension proof or material check before you submit.",
-    assetKey: "presubmit3dprintAnalysis",
+    assetKey: "conceptMaterialToleranceScaleV2",
     coachPrompt: coachPromptForConcept_("dimensions, scale, and material thickness", "your current DT submission"),
   },
   {
@@ -547,7 +547,7 @@ const CARDQUEST_DEMO_SCENARIOS = [
     applyLabel: "Apply this in Concepts",
     applyPage: "concepts",
     applyMessage: "Open the technical drawing concepts next and compare when to visualise in 3D versus when to prove dimensions in flat views.",
-    assetKey: "conceptCadToCam",
+    assetKey: "conceptOrthographicDimensioningV2",
     coachPrompt: coachPromptForConcept_("orthographic vs isometric drawing", "technical communication in DT"),
   },
   {
@@ -573,7 +573,7 @@ const CARDQUEST_DEMO_SCENARIOS = [
     applyLabel: "Apply this in Pre-Submit Check",
     applyPage: "presubmit",
     applyMessage: "Open the full pre-submit check next and inspect one likely issue before you upload anything.",
-    assetKey: "presubmitLaserAnalysis",
+    assetKey: "analysisLaserIssueInspectionV2",
     coachPrompt: coachPromptForPreSubmit_("why pre-submit checks matter", "the workshop review flow"),
   },
   {
@@ -599,7 +599,7 @@ const CARDQUEST_DEMO_SCENARIOS = [
     applyLabel: "Apply this in Reflect",
     applyPage: "reflect",
     applyMessage: "Open Reflect next and turn one recent lesson into a single self-check for your next build.",
-    assetKey: "coachRobotThink",
+    assetKey: "reflectPageTitleVisual",
     coachPrompt: coachPromptForReflection_("your latest DT reflection"),
   },
 ];
@@ -619,6 +619,60 @@ const STUDENT_PREVIEW_PINS = {
 };
 
 const STUDENT_STATUS_STEPS = ["submitted", "approved", "in_queue", "in_production", "completed"];
+const STUDENT_STUDY_PROGRESS_KEY = "readyloop_student_study_progress_v1";
+
+function emptyStudentStudyProgress_() {
+  return { openedConceptIds: [], quizAttempts: {}, lastOpenedConceptId: null };
+}
+
+function studentStudyStorage_() {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.sessionStorage || window.localStorage || null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeStudentStudyProgress_(progress) {
+  const source = progress && typeof progress === "object" ? progress : {};
+  return {
+    openedConceptIds: Array.isArray(source.openedConceptIds) ? source.openedConceptIds.filter(Boolean) : [],
+    quizAttempts: source.quizAttempts && typeof source.quizAttempts === "object" ? source.quizAttempts : {},
+    lastOpenedConceptId: source.lastOpenedConceptId || null,
+  };
+}
+
+function readStudentStudyProgress_() {
+  const storage = studentStudyStorage_();
+  if (!storage || typeof storage.getItem !== "function") return emptyStudentStudyProgress_();
+  try {
+    const parsed = JSON.parse(storage.getItem(STUDENT_STUDY_PROGRESS_KEY) || "{}");
+    return normalizeStudentStudyProgress_(parsed);
+  } catch {
+    try {
+      if (typeof storage.removeItem === "function") storage.removeItem(STUDENT_STUDY_PROGRESS_KEY);
+    } catch {}
+    return emptyStudentStudyProgress_();
+  }
+}
+
+function writeStudentStudyProgress_(progress) {
+  const storage = studentStudyStorage_();
+  if (!storage || typeof storage.setItem !== "function") return;
+  try {
+    storage.setItem(STUDENT_STUDY_PROGRESS_KEY, JSON.stringify(normalizeStudentStudyProgress_(progress)));
+  } catch {}
+}
+
+function clearStudentStudyProgress_() {
+  const storage = studentStudyStorage_();
+  if (!storage || typeof storage.removeItem !== "function") return emptyStudentStudyProgress_();
+  try {
+    storage.removeItem(STUDENT_STUDY_PROGRESS_KEY);
+  } catch {}
+  return emptyStudentStudyProgress_();
+}
 
 const PAGE_TITLES = {
   home: "Home",
@@ -634,66 +688,132 @@ const PAGE_TITLES = {
 };
 
 const STUDENT_PAGE_SCENE_ASSETS = {
-  home: { key: "modernMakerWorkspaceWithCreativeTools", alt: "Modern maker workspace with creative DT tools", position: "center center" },
-  journey: { key: "stepByStepDesignAndCraftingWorkflow", alt: "Step-by-step DT workflow scene", position: "center center" },
-  studio: { key: "creativeWorkspaceWith3dDesignTools", alt: "Creative DT study workspace", position: "center center" },
-  presubmit: { key: "modernMakerWorkspaceWithLaserCuttingSetup", alt: "Laser-cutting setup for pre-submit checking", position: "center center" },
-  submissions: { key: "creativeWorkspaceWithFabricationWorkflow", alt: "DT fabrication workflow scene", position: "center center" },
-  revision: { key: "minimalistDesignStudioWorkspaceWithLaserCutt", alt: "Minimal DT revision workspace", position: "center center" },
-  concepts: { key: "modernMakerWorkspaceWithGeometricFocus", alt: "Geometric DT concept workspace", position: "center center" },
-  progress: { key: "craftingSuccessInPastelHues", alt: "DT progress and success scene", position: "center center" },
-  reflect: { key: "cozyCraftingWorkspaceWithTechAndDecor", alt: "Cozy DT reflection workspace", position: "center center" },
-  help: { key: "pastelWorkspaceWithCreativeDesignAccents", alt: "Pastel DT support workspace", position: "center center" },
-};
-
-const STUDENT_EXTERNAL_IMAGE_ASSETS = {
-  conceptKerfFit: "https://drive.google.com/uc?export=view&id=1QpM3cC2fjn-HOOHsX1qnjirrEilSYhbm",
-  conceptOrthographicVsIsometric: "https://drive.google.com/uc?export=view&id=1xWWwOUuev9UEyAcDWdFIOTFVa5gekuex",
-  conceptMaterialThicknessTolerance: "https://drive.google.com/uc?export=view&id=1jZsFQFkEBbOgi23G3KIxHcHEjNM0nqO0",
-  issueDoubleLinesPreview: "https://drive.google.com/uc?export=view&id=12oN9LT0W_kTx5PzKEHpNkz7jY0MQIOeP",
-  issueTextNotConvertedPreview: "https://drive.google.com/uc?export=view&id=1amxedy7qIPGVmkBlJWiwNk-vOYW4UmOL",
-  issueLineColourMismatchPreview: "https://drive.google.com/uc?export=view&id=1EsWgUI6hLyLxkkyRIFfMZpK1hft5S5X6",
-  issueSupportOrientationPreview: "https://drive.google.com/uc?export=view&id=1rh_LZeJap9yQ93U48hu_gCmTq_sji_ZZ",
-  thumbRevisionLaser: "https://drive.google.com/uc?export=view&id=1uGtxzue7rGaZwp8m9k3UaJ_HLtZLUaCw",
-  thumbReflectionStudio: "https://drive.google.com/uc?export=view&id=1pjLhbbu_FdZNdQlHQP8KeKmBhLpEExyc",
-  coachRobotPointing: "https://drive.google.com/uc?export=view&id=1Y6mkKPoR_XLSMcuCWSpjQoIbD5y9ADx-",
+  home: { assetKey: "heroHomeLearningStudio", alt: "ReadyLoop learning studio with CAD, laser, and 3D print workflow", objectPosition: "center center" },
+  journey: { assetKey: "heroJourneyProgress", alt: "DT learning journey with milestones and fabrication evidence", objectPosition: "center center" },
+  studio: { assetKey: "heroStudyStudio", alt: "Study studio showing CAD, laser, 3D print, and technical drawing references", objectPosition: "center center" },
+  presubmit: { assetKey: "heroPreSubmitCheck", alt: "Pre-submit checking scene with analysis cards and fabrication tools", objectPosition: "center center" },
+  submissions: { assetKey: "heroSubmissionsTracker", alt: "Submission tracker timeline with laser, 3D print, and workflow evidence", objectPosition: "center center" },
+  revision: { assetKey: "heroRevisionClinic", alt: "Revision clinic showing a highlighted fabrication issue", objectPosition: "center center" },
+  concepts: { assetKey: "heroConceptsBrowser", alt: "DT concepts browser with CAD, drawings, laser, and print references", objectPosition: "center center" },
+  progress: { assetKey: "heroProgressLearningMap", alt: "DT progress learning map with checks and growth signal", objectPosition: "center center" },
+  reflect: { assetKey: "heroReflectStudio", alt: "Reflection studio with technical sketch and fabrication sample", objectPosition: "center center" },
+  help: { assetKey: "heroHelpSupport", alt: "ReadyLoop help scene with coach, laptop, and support cues", objectPosition: "center center" },
 };
 
 function studentAssetSrc_(key) {
-  return STUDENT_EXTERNAL_IMAGE_ASSETS[key] || (window.STUDENT_IMAGE_ASSETS && window.STUDENT_IMAGE_ASSETS[key]) || "";
+  if (typeof window === "undefined") return "";
+  const aliases = {
+    coachRobotWave: "coachRobotWaveIcon",
+    coachRobotThink: "coachContextVisual",
+    coachRobotPointing: "coachRobotWaveIcon",
+    conceptCadToCam: "conceptCamFoundations",
+    conceptVectorVsRaster: "lessonVectorRaster",
+    conceptOpenVsClosedPath: "issueOpenPathPreview",
+    conceptKerfFit: "lessonToleranceKerf",
+    conceptOrthographicVsIsometric: "conceptOrthographicDimensioning",
+    conceptMaterialThicknessTolerance: "conceptMaterialThicknessTolerance",
+    conceptNonManifoldVsPrintable: "lesson3dPrintBasics",
+    presubmitLaserAnalysis: "analysisLaserIssueInspectionV2",
+    presubmit3dprintAnalysis: "sampleStlAnalysisVisual",
+    issueDoubleLinesPreview: "issueDuplicateLinesPreview",
+    issueTextNotConvertedPreview: "issueTextNotOutlinedPreview",
+    issueLineColourMismatchPreview: "issueLineColourPreview",
+    issueSupportOrientationPreview: "issueSupportOrientationPreview",
+    issueOpenPathPreview: "issueOpenPathPreview",
+    issueBadMeshPreview: "issueBadMeshPreview",
+    thumbRevisionLaser: "thumbFixReturned",
+    thumbReflectionStudio: "heroReflectStudio",
+    thumbLaserBuildSample: "sampleSvgAnalysisVisual",
+    thumb3dBuildSample: "sampleStlAnalysisVisual",
+    thumbProgressEvidence: "heroProgressLearningMap",
+    thumbHelpQuickAnswer: "coachContextVisual",
+    heroJourneyProgress: "journeyPageTitleVisual",
+    heroStudyStudio: "creativeWorkspaceWith3dDesignTools",
+    heroPreSubmitCheck: "modernMakerWorkspaceWithLaserCuttingSetup",
+    heroSubmissionsTracker: "submissionsPageTitleVisual",
+    heroRevisionClinic: "minimalistDesignStudioWorkspaceWithLaserCutt",
+    heroConceptsBrowser: "conceptsPageTitleVisual",
+    heroProgressGrowth: "heroProgressLearningMap",
+    heroReflectStudio: "reflectPageTitleVisual",
+    heroHelpSupport: "pastelWorkspaceWithCreativeDesignAccents",
+  };
+  const assets = window.STUDENT_IMAGE_ASSETS || {};
+  return (aliases[key] && assets[aliases[key]]) || assets[key] || "";
 }
 
-function studentAssetKeyForMachine_(machine) {
+function studentAssetKeyForMachine_(machine, title) {
+  const project = (title || "").toLowerCase();
+  if (/nameplate/.test(project)) return "projectNameplatePrototypeV2";
+  if (/celtic|knot/.test(project)) return "projectCelticKnotV2";
+  if (/gear train|gear/.test(project)) return "projectGearTrainV2";
+  if (/rib test/.test(project)) return "projectDeskOrganiserRibTestV2";
+  if (/desk organiser|desk organizer/.test(project)) return "projectDeskOrganiserV2";
   const label = typeof machine === "string"
     ? machine
     : [machine?.kind, machine?.name].filter(Boolean).join(" ");
   return /3d printer|printer|print/i.test(label || "")
-    ? "creativeWorkspaceWith3dDesignTools"
-    : "modernMakerWorkspaceWithLaserCuttingSetup";
+    ? "thumb3dBuildSample"
+    : "thumbLaserBuildSample";
 }
 
 function studentAssetKeyForConcept_(title) {
   const value = (title || "").toLowerCase();
-  if (/cad|cam/.test(value)) return "conceptCadToCam";
-  if (/vector|raster/.test(value)) return "conceptVectorVsRaster";
-  if (/open|closed|path|line colour|line color|curves|outline|text/.test(value)) return "conceptOpenVsClosedPath";
-  if (/kerf|fit/.test(value)) return "conceptKerfFit";
-  if (/orthographic|isometric|technical drawing/.test(value)) return "conceptOrthographicVsIsometric";
-  if (/material thickness|tolerance|dimension|scale/.test(value)) return "conceptMaterialThicknessTolerance";
-  if (/joint|slot|assembly/.test(value)) return "modernMakerWorkspaceWithGeometricFocus";
-  if (/stl|manifold|support|orientation|wall|print|slice|mesh/.test(value)) return "conceptNonManifoldVsPrintable";
-  return "conceptCadToCam";
+  // Resolve named concepts before broad words such as "foundation" and
+  // "workflow" so adjacent cards do not reuse a generic illustration.
+  if (/cad foundation|editable design|design space|relationships/.test(value)) return "conceptCadFoundationsV2";
+  if (/cam foundation|toolpath|machine interprets|machine-ready|machine ready/.test(value)) return "conceptCamFoundationsV2";
+  if (/exploded|\bnets?\b|flat development|assembly sequence|\bfold(?:ing| lines?)?\b/.test(value)) return "conceptExplodedNetViewsV2";
+  if (/machine constraint|workflow cap/.test(value)) return "conceptMachineConstraintsV2";
+  if (/queue planning|workflow and queue|production queue|job queue|queue/.test(value)) return "conceptWorkflowQueuePlanningV2";
+  if (/dt foundation|design technology|learn dt|dt ideas|foundation|communicated|sized|prepared/.test(value)) return "pathwayDtFoundationsV2";
+  if (/revision|self-check|self check|habit|returned/.test(value)) return "conceptRevisionSelfCheckV2";
+  if (/vector|raster/.test(value)) return "lessonVectorRasterV2";
+  if (/line colour|line color|cut vs engrave|cutting vs engraving|engrave logic|engraving logic/.test(value)) return "lessonLineColourRules";
+  if (/layer logic|clean geometry|layer/.test(value)) return "conceptLayerCleanGeometryV2";
+  if (/open|closed|path|curves|outline|text/.test(value)) return "issueOpenPathTeachingV2";
+  if (/kerf|fit/.test(value)) return "lessonKerfFitV2";
+  if (/laser|cutting|engrave|engraving/.test(value)) return "pathwayLaserEssentialsV2";
+  if (/file format|file formats|export|exports|svg|dxf|pdf|png|jpg|3mf|stl/.test(value)) return "conceptFileFormatsExportsV2";
+  if (/support|orientation|overhang|slice/.test(value)) return "issueSupportOrientationPreview";
+  if (/wall thickness|thin wall|minimum wall/.test(value)) return "conceptWallThicknessV2";
+  if (/non.manifold|manifold|printable geometry|watertight|mesh repair/.test(value)) return "conceptManifoldPrintabilityV2";
+  if (/3d|print|printer|mesh|wall/.test(value)) return "lesson3dPrintBasics";
+  if (/artboard|bounds|canvas size/.test(value)) return "conceptCadFoundationsV2";
+  if (/orthographic|dimensioning|front view|plan view|side view/.test(value)) return "conceptOrthographicDimensioningV2";
+  if (/isometric|visual communication|visualisation|visualization|form/.test(value)) return "conceptIsometricVisualisationV2";
+  if (/technical representation|technical drawing|drawing|views|annotation/.test(value)) return "conceptTechnicalRepresentationV2";
+  if (/cad|cam/.test(value)) return "conceptCamFoundationsV2";
+  if (/materials? and making|making logic|material choice/.test(value)) return "conceptMaterialToleranceScaleV2";
+  if (/material thickness|tolerance|dimension|scale/.test(value)) return "conceptMaterialToleranceScaleV2";
+  if (/joint|slot|assembly/.test(value)) return "conceptJointsAssemblyV2";
+  return "lessonCadCamFoundations";
 }
 
 function studentAssetKeyForIssue_(issue) {
   const value = `${issue?.key || ""} ${issue?.code || ""} ${issue?.title || ""} ${issue?.term || ""}`.toLowerCase();
-  if (/open path|open_paths|lc_open_paths/.test(value)) return "conceptOpenVsClosedPath";
-  if (/text|curves|outline|lc_text_not_curves/.test(value)) return "issueTextNotConvertedPreview";
-  if (/line colour|line color|colour mapping|color mapping|wrong_colour|wrong_color/.test(value)) return "issueLineColourMismatchPreview";
-  if (/duplicate|double lines|lc_duplicate_lines/.test(value)) return "issueDoubleLinesPreview";
+  if (/open path|open_paths|lc_open_paths/.test(value)) return "issueOpenPathTeachingV2";
+  if (/raster|pixel|image|lc_raster/.test(value)) return "lessonVectorRasterV2";
+  if (/text|curves|outline|lc_text_not_curves/.test(value)) return "issueTextNotOutlinedPreview";
+  if (/line colour|line color|colour mapping|color mapping|wrong_colour|wrong_color/.test(value)) return "issueLineColourPreview";
+  if (/duplicate|double lines|lc_duplicate_lines/.test(value)) return "issueDuplicateLinesPreview";
+  if (/bad mesh|non.manifold|non_manifold|manifold|stl|mesh|p3_non_manifold/.test(value)) return "sampleStlAnalysisVisual";
   if (/support|orientation|supports_heavy/.test(value)) return "issueSupportOrientationPreview";
-  if (/thin walls|material thickness|missing dimensions|dimension|tolerance/.test(value)) return "conceptMaterialThicknessTolerance";
-  return "modernMakerWorkspaceWithGeometricFocus";
+  if (/scale|units/.test(value)) return "issueScaleUnclearPreview";
+  if (/thin walls|material thickness|missing dimensions|dimension|tolerance/.test(value)) return "issueMissingDimensionsPreview";
+  return "heroConceptsBrowser";
+}
+
+function studentAssetKeyForMistake_(mistake) {
+  const value = `${mistake?.code || ""} ${mistake?.title || ""} ${mistake?.summary || ""}`.toLowerCase();
+  if (/vector|raster|pixel/.test(value)) return "lessonVectorRasterV2";
+  if (/year.group|workflow cap|queue cap|size cap|size limit/.test(value)) return "conceptMachineConstraintsV2";
+  if (/kerf|joint|fit/.test(value)) return "lessonKerfFitV2";
+  return studentAssetKeyForIssue_({
+    key: mistake?.code,
+    code: mistake?.code,
+    title: mistake?.title,
+    term: mistake?.summary,
+  });
 }
 
 function studentActorName_(actor) {
@@ -846,11 +966,11 @@ function conceptCategoryLabel_(concept) {
   return "Concept";
 }
 
-function getCardQuestScenario_(scenarioId) {
-  return CARDQUEST_DEMO_SCENARIOS.find((scenario) => scenario.id === scenarioId) || CARDQUEST_DEMO_SCENARIOS[0];
+function getReadyLoopCoachScenario_(scenarioId) {
+  return READYLOOP_DEMO_SCENARIOS.find((scenario) => scenario.id === scenarioId) || READYLOOP_DEMO_SCENARIOS[0];
 }
 
-function cardQuestScenarioIdForConcept_(concept) {
+function readyLoopScenarioIdForConcept_(concept) {
   const title = (concept?.title || "").toLowerCase();
   if (/cad|cam/.test(title)) return "cad-vs-cam";
   if (/vector|raster/.test(title)) return "vector-vs-raster";
@@ -867,7 +987,7 @@ function cardQuestScenarioIdForConcept_(concept) {
   return "vector-vs-raster";
 }
 
-function cardQuestScenarioIdForIssue_(issue, mode) {
+function readyLoopScenarioIdForIssue_(issue, mode) {
   const signature = `${mode || ""} ${(issue?.key || issue?.code || issue?.title || issue?.learnLink || "")}`.toLowerCase();
   if (/text|curve|outline/.test(signature)) return "text-to-curves";
   if (/colour|color|mapping|red/.test(signature)) return "line-colour";
@@ -890,6 +1010,106 @@ function submissionNextAction_(job) {
   if (job.state === "completed") return { label: "View result", page: "submissions" };
   if (job.state === "submitted" || job.state === "approved" || job.state === "in_queue") return { label: "Continue Check", page: "submissions" };
   return { label: "View progress", page: "submissions" };
+}
+
+function studentNextActionForPage_({
+  page,
+  currentFocus,
+  needsFixJobs,
+  activeJobs,
+  latestJob,
+  selectedRevisionIssue,
+  openedConceptIds,
+  quizAttemptCount,
+  quizCorrectCount,
+  savedReflections,
+  preSubmitSnapshot,
+}) {
+  const openRevision = needsFixJobs[0] || null;
+  if (openRevision && page !== "home") {
+    const issue = selectedRevisionIssue || getIssueRecordsForStudentJob_(openRevision)[0] || null;
+    return {
+      tone: "warn",
+      label: "Revise",
+      title: `Close the returned issue in ${openRevision.id}`,
+      body: issue
+        ? `Start with ${issue.code || issue.title}: understand why it matters, fix the file cause, then save a reflection before resubmitting.`
+        : "Open Revision Clinic, read the technician note, fix the file cause, then save a reflection before resubmitting.",
+      cta: "Open Revision Clinic",
+      page: "revision",
+      jobId: openRevision.id,
+      ask: `What should I revise first for ${openRevision.id}, and what should I reflect on before resubmitting?`,
+    };
+  }
+  if (page === "studio" || page === "concepts" || page === "home" || page === "journey") {
+    const conceptTitle = currentFocus?.title || "one fabrication concept";
+    return {
+      tone: "learn",
+      label: "Learn",
+      title: `Learn ${conceptTitle}, then check once`,
+      body: `Session progress: ${openedConceptIds.length} lesson${openedConceptIds.length === 1 ? "" : "s"} opened, ${quizAttemptCount} quiz attempt${quizAttemptCount === 1 ? "" : "s"}, ${quizCorrectCount} correct. Keep the next move small.`,
+      cta: "Open Study Studio",
+      page: "studio",
+      ask: `What should I do next based on my progress with ${conceptTitle}?`,
+    };
+  }
+  if (page === "presubmit") {
+    return {
+      tone: "check",
+      label: "Check",
+      title: "Inspect one issue before you upload",
+      body: `${preSubmitSnapshot?.score || 78}% is a readiness signal, not approval. Use the selected issue to decide what to check in the actual design tool.`,
+      cta: "Continue to Submit",
+      page: "submit",
+      ask: "Why am I not ready to submit, and what should I check first?",
+    };
+  }
+  if (page === "submit") {
+    return {
+      tone: "submit",
+      label: "Submit",
+      title: "Complete the required evidence, then submit",
+      body: "Add machine, material, file reference, and design intention. The public demo saves a session record only; school-internal saving requires configured school resources.",
+      cta: "Run Pre-Submit Check",
+      page: "presubmit",
+      ask: "What should I write in the design intention box before I submit?",
+    };
+  }
+  if (page === "submissions" || page === "status") {
+    const action = submissionNextAction_(latestJob);
+    return {
+      tone: "submit",
+      label: "Track",
+      title: latestJob ? `Track ${latestJob.id}: ${STATE_META[latestJob.state]?.label || latestJob.state}` : "Start one guided submission",
+      body: latestJob
+        ? "Use the status as workflow evidence. If it is returned, treat the issue code as a learning step; if it is waiting, use the time to reflect on the design choices."
+        : "No saved submission is visible for you yet. Start with a pre-submit check, then use guided submit.",
+      cta: latestJob ? action.label : "Start Guided Submit",
+      page: latestJob ? action.page : "submit",
+      jobId: latestJob?.id || null,
+      ask: latestJob ? `What happens next for ${latestJob.id}?` : "How do I submit safely?",
+    };
+  }
+  if (page === "reflect" || page === "progress") {
+    return {
+      tone: "reflect",
+      label: "Reflect",
+      title: "Turn evidence into one next check",
+      body: `${savedReflections.length} saved reflection${savedReflections.length === 1 ? "" : "s"} visible. A useful reflection names the issue, the DT concept, and the next file check.`,
+      cta: "Ask for reflection help",
+      page: "reflect",
+      ask: "What should I write in reflection, and how should it change my next submission?",
+    };
+  }
+  return {
+    tone: "learn",
+    label: "Next",
+    title: "Choose one calm next move",
+    body: "Use Learn, Check, Submit, Revise, Reflect as a loop. If you are unsure, learn one concept, run one check, then ask for help.",
+    cta: "Ask Coach",
+    page,
+    ask: "What should I do next?",
+  };
 }
 
 function scoreBand_(concept) {
@@ -1237,9 +1457,10 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
   const [revisionTab, setRevisionTab] = React.useState("understand");
   const [selectedConceptId, setSelectedConceptId] = React.useState(null);
   const [reflectionPromptIndex, setReflectionPromptIndex] = React.useState(0);
-  const [cardQuestDemo, setCardQuestDemo] = React.useState({
+  const [studyProgress, setStudyProgress] = React.useState(() => readStudentStudyProgress_());
+  const [readyLoopDemo, setReadyLoopCoachDemo] = React.useState({
     open: false,
-    scenarioId: CARDQUEST_DEMO_SCENARIOS[0].id,
+    scenarioId: READYLOOP_DEMO_SCENARIOS[0].id,
     phase: "question",
     selected: null,
     attempt: 0,
@@ -1288,15 +1509,18 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
     .slice()
     .sort((a, b) => Date.parse(b.updated_at || b.submitted_at || 0) - Date.parse(a.updated_at || a.submitted_at || 0))
     .slice(0, 3), [myJobs]);
+  const latestJob = recentActivity[0] || null;
   const recentWins = [
-    revisionOpenJob ? null : "Passed pre-submit check",
-    activeJobs[0] ? `Submitted ${activeJobs[0].title}` : "Completed 2 lessons",
-    completedJobs[0] ? `${completedJobs[0].title} completed` : "Completed 2 lessons",
+    revisionOpenJob ? null : (myJobs.length ? "No returned job needs an urgent fix" : null),
+    activeJobs[0] ? `Submitted ${activeJobs[0].title}` : null,
+    completedJobs[0] ? `${completedJobs[0].title} completed` : null,
+    (learningProfile.reflectionCount || 0) > 0 ? `${learningProfile.reflectionCount} reflection${learningProfile.reflectionCount === 1 ? "" : "s"} saved` : null,
   ].filter(Boolean);
+  if (!recentWins.length) recentWins.push("Open one short concept lesson to start building evidence");
   const journeyStats = {
-    streak: Math.max(2, Math.min(9, (learningProfile.reflectionCount || 0) + (completedJobs.length > 0 ? 2 : 1))),
+    streak: Math.min(9, learningProfile.reflectionCount || 0),
     xp: (learningProfile.conceptCoverageCount || 0) * 30 + (learningProfile.reflectionCount || 0) * 20 + completedJobs.length * 25,
-    lessons: Math.max(1, (learningProfile.featuredConcepts || []).length + (learningProfile.reflectionCount || 0)),
+    lessons: (learningProfile.featuredConcepts || []).length + (learningProfile.reflectionCount || 0),
     revisionWins: myJobs.filter((job) => getIssueCodesForStudentJob_(job).length > 0 && job.state !== "needs_fix").length,
   };
   const progressConfidence = Math.min(92, 54 + (learningProfile.readyJobsCount || 0) * 8 + (learningProfile.reflectionCount || 0) * 4 + (learningProfile.completedJobsCount || 0) * 3);
@@ -1306,6 +1530,78 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
     "What will you check next time?",
     "Which DT term makes more sense now?",
   ];
+  const openedConceptIds = studyProgress.openedConceptIds || [];
+  const quizAttemptEntries = Object.values(studyProgress.quizAttempts || {});
+  const quizAttemptCount = quizAttemptEntries.reduce((total, entry) => total + (entry?.attempts || 0), 0);
+  const quizCorrectCount = quizAttemptEntries.filter(entry => entry?.correct).length;
+  const nextAction = React.useMemo(() => studentNextActionForPage_({
+    page,
+    currentFocus,
+    needsFixJobs,
+    activeJobs,
+    latestJob,
+    selectedRevisionIssue,
+    openedConceptIds,
+    quizAttemptCount,
+    quizCorrectCount,
+    savedReflections,
+    preSubmitSnapshot,
+  }), [
+    page,
+    currentFocus,
+    needsFixJobs,
+    activeJobs,
+    latestJob,
+    selectedRevisionIssue,
+    openedConceptIds,
+    quizAttemptCount,
+    quizCorrectCount,
+    savedReflections,
+    preSubmitSnapshot,
+  ]);
+
+  const updateStudyProgress = React.useCallback((updater) => {
+    setStudyProgress((prev) => {
+      const next = typeof updater === "function" ? updater(prev || {}) : updater;
+      const normalized = {
+        openedConceptIds: Array.isArray(next.openedConceptIds) ? next.openedConceptIds : [],
+        quizAttempts: next.quizAttempts && typeof next.quizAttempts === "object" ? next.quizAttempts : {},
+        lastOpenedConceptId: next.lastOpenedConceptId || null,
+      };
+      writeStudentStudyProgress_(normalized);
+      return normalized;
+    });
+  }, []);
+
+  const markLessonOpened = React.useCallback((conceptId) => {
+    if (!conceptId) return;
+    updateStudyProgress((prev) => {
+      const opened = Array.isArray(prev.openedConceptIds) ? prev.openedConceptIds : [];
+      return {
+        ...prev,
+        openedConceptIds: opened.includes(conceptId) ? opened : [...opened, conceptId],
+        lastOpenedConceptId: conceptId,
+      };
+    });
+  }, [updateStudyProgress]);
+
+  const recordQuizAttempt = React.useCallback((quizId, correct) => {
+    if (!quizId) return;
+    updateStudyProgress((prev) => {
+      const current = (prev.quizAttempts && prev.quizAttempts[quizId]) || { attempts: 0, correct: false };
+      return {
+        ...prev,
+        quizAttempts: {
+          ...(prev.quizAttempts || {}),
+          [quizId]: {
+            attempts: (current.attempts || 0) + 1,
+            correct: Boolean(current.correct || correct),
+            lastAttemptAt: new Date().toISOString(),
+          },
+        },
+      };
+    });
+  }, [updateStudyProgress]);
 
   React.useEffect(() => {
     if (revisionIssues.length > 0 && !revisionIssues.some((issue) => issue.code === revisionIssueCode)) {
@@ -1320,9 +1616,9 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
   }, [filteredConcepts, selectedConceptId]);
 
   const selectedConcept = filteredConcepts.find((concept) => concept.id === selectedConceptId) || filteredConcepts[0] || null;
-  const openCardQuestDemo = React.useCallback((scenarioId, source) => {
-    const scenario = getCardQuestScenario_(scenarioId);
-    setCardQuestDemo({
+  const openReadyLoopCoachDemo = React.useCallback((scenarioId, source) => {
+    const scenario = getReadyLoopCoachScenario_(scenarioId);
+    setReadyLoopCoachDemo({
       open: true,
       scenarioId: scenario.id,
       phase: "question",
@@ -1331,16 +1627,16 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
       source: source || "home",
     });
   }, []);
-  const closeCardQuestDemo = React.useCallback(() => {
-    setCardQuestDemo((current) => ({ ...current, open: false }));
+  const closeReadyLoopCoachDemo = React.useCallback(() => {
+    setReadyLoopCoachDemo((current) => ({ ...current, open: false }));
   }, []);
   const openPreSubmitMode = React.useCallback((mode = "laser") => {
     setPreSubmitMode(mode);
     onNavigate("presubmit");
   }, [onNavigate]);
-  const selectCardQuestScenario = React.useCallback((scenarioId) => {
-    const scenario = getCardQuestScenario_(scenarioId);
-    setCardQuestDemo((current) => ({
+  const selectReadyLoopCoachScenario = React.useCallback((scenarioId) => {
+    const scenario = getReadyLoopCoachScenario_(scenarioId);
+    setReadyLoopCoachDemo((current) => ({
       ...current,
       scenarioId: scenario.id,
       phase: "question",
@@ -1348,9 +1644,9 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
       attempt: 0,
     }));
   }, []);
-  const answerCardQuestDemo = React.useCallback((index) => {
-    setCardQuestDemo((current) => {
-      const scenario = getCardQuestScenario_(current.scenarioId);
+  const answerReadyLoopCoachDemo = React.useCallback((index) => {
+    setReadyLoopCoachDemo((current) => {
+      const scenario = getReadyLoopCoachScenario_(current.scenarioId);
       return {
         ...current,
         selected: index,
@@ -1358,27 +1654,27 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
       };
     });
   }, []);
-  const showCardQuestCommonMistake = React.useCallback(() => {
-    setCardQuestDemo((current) => ({
+  const showReadyLoopCoachCommonMistake = React.useCallback(() => {
+    setReadyLoopCoachDemo((current) => ({
       ...current,
-      selected: getCardQuestScenario_(current.scenarioId).commonWrongIndex,
+      selected: getReadyLoopCoachScenario_(current.scenarioId).commonWrongIndex,
       phase: "hint",
     }));
   }, []);
-  const retryCardQuestDemo = React.useCallback(() => {
-    setCardQuestDemo((current) => ({
+  const retryReadyLoopCoachDemo = React.useCallback(() => {
+    setReadyLoopCoachDemo((current) => ({
       ...current,
       phase: "retry",
       selected: null,
       attempt: current.attempt + 1,
     }));
   }, []);
-  const applyCardQuestDemo = React.useCallback(() => {
-    const scenario = getCardQuestScenario_(cardQuestDemo.scenarioId);
-    setCardQuestDemo((current) => ({ ...current, open: false }));
+  const applyReadyLoopCoachDemo = React.useCallback(() => {
+    const scenario = getReadyLoopCoachScenario_(readyLoopDemo.scenarioId);
+    setReadyLoopCoachDemo((current) => ({ ...current, open: false }));
     if (scenario.applyPage) onNavigate(scenario.applyPage);
     if (scenario.applyMessage) onOpenAsk(coachPromptForNextMove_(scenario.applyMessage));
-  }, [cardQuestDemo.scenarioId, onNavigate, onOpenAsk]);
+  }, [readyLoopDemo.scenarioId, onNavigate, onOpenAsk]);
   const openStudentJobFromActivity = React.useCallback((job) => {
     if (!job) return;
     const action = submissionNextAction_(job);
@@ -1399,7 +1695,7 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
           recentWins={recentWins}
           onNavigate={onNavigate}
           onOpenAsk={onOpenAsk}
-          onOpenDemo={openCardQuestDemo}
+          onOpenDemo={openReadyLoopCoachDemo}
         />
       );
       case "studio":
@@ -1409,9 +1705,14 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
             learningProfile={learningProfile}
             selectedConcept={selectedConcept}
             setSelectedConceptId={setSelectedConceptId}
+            openedConceptIds={openedConceptIds}
+            quizAttemptCount={quizAttemptCount}
+            quizCorrectCount={quizCorrectCount}
+            markLessonOpened={markLessonOpened}
+            recordQuizAttempt={recordQuizAttempt}
             onOpenAsk={onOpenAsk}
             onNavigate={onNavigate}
-            onOpenDemo={openCardQuestDemo}
+            onOpenDemo={openReadyLoopCoachDemo}
           />
         );
       case "presubmit":
@@ -1423,7 +1724,7 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
             onOpenAsk={onOpenAsk}
             onSubmit={() => onNavigate("submit")}
             onNavigate={onNavigate}
-            onOpenDemo={openCardQuestDemo}
+            onOpenDemo={openReadyLoopCoachDemo}
           />
         );
       case "submissions":
@@ -1446,7 +1747,7 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
             setRevisionIssueCode={setRevisionIssueCode}
             onOpenAsk={onOpenAsk}
             onNavigate={onNavigate}
-            onOpenDemo={openCardQuestDemo}
+            onOpenDemo={openReadyLoopCoachDemo}
           />
         );
       case "concepts":
@@ -1460,7 +1761,7 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
             selectedConcept={selectedConcept}
             onSelectConcept={setSelectedConceptId}
             onOpenAsk={onOpenAsk}
-            onOpenDemo={openCardQuestDemo}
+            onOpenDemo={openReadyLoopCoachDemo}
           />
         );
       case "progress":
@@ -1481,7 +1782,7 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
             reflections={savedReflections}
             learningProfile={learningProfile}
             onOpenAsk={onOpenAsk}
-            onOpenDemo={openCardQuestDemo}
+            onOpenDemo={openReadyLoopCoachDemo}
           />
         );
       case "help":
@@ -1491,7 +1792,7 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
             setFaqOpenId={setFaqOpenId}
             onOpenAsk={onOpenAsk}
             onNavigate={onNavigate}
-            onOpenDemo={openCardQuestDemo}
+            onOpenDemo={openReadyLoopCoachDemo}
           />
         );
       case "home":
@@ -1506,7 +1807,7 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
             preSubmitSnapshot={preSubmitSnapshot}
             onNavigate={onNavigate}
             onOpenAsk={onOpenAsk}
-            onOpenDemo={openCardQuestDemo}
+            onOpenDemo={openReadyLoopCoachDemo}
             onOpenJobFromActivity={openStudentJobFromActivity}
           />
         );
@@ -1523,19 +1824,31 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
           onOpenAsk={onOpenAsk}
         />
         <div className="dt-studio-shell-main">
-          {renderPage()}
+          <StudentNextActionBanner
+            action={nextAction}
+            onNavigate={onNavigate}
+            onOpenAsk={onOpenAsk}
+          />
+          <StudentPageErrorBoundary
+            page={page}
+            onNavigate={onNavigate}
+            onOpenAsk={onOpenAsk}
+            onClearProgress={() => setStudyProgress(clearStudentStudyProgress_())}
+          >
+            {renderPage()}
+          </StudentPageErrorBoundary>
           <StudioProcessStrip />
         </div>
       </div>
-      <BackToTopButton hidden={askCoachOpen || cardQuestDemo.open} />
-      <CardQuestDemoModal
-        state={cardQuestDemo}
-        onClose={closeCardQuestDemo}
-        onSelectScenario={selectCardQuestScenario}
-        onAnswer={answerCardQuestDemo}
-        onShowCommonMistake={showCardQuestCommonMistake}
-        onRetry={retryCardQuestDemo}
-        onApply={applyCardQuestDemo}
+      <BackToTopButton hidden={askCoachOpen || readyLoopDemo.open} />
+      <ReadyLoopCoachDemoModal
+        state={readyLoopDemo}
+        onClose={closeReadyLoopCoachDemo}
+        onSelectScenario={selectReadyLoopCoachScenario}
+        onAnswer={answerReadyLoopCoachDemo}
+        onShowCommonMistake={showReadyLoopCoachCommonMistake}
+        onRetry={retryReadyLoopCoachDemo}
+        onApply={applyReadyLoopCoachDemo}
         onOpenAsk={onOpenAsk}
       />
     </>
@@ -1544,7 +1857,7 @@ function StudentStudio({ page = "home", jobId = null, jobs, actor, onNavigate, o
 
 const StudentSidebar = ({ compact, page, onNavigate, onOpenAsk }) => (
   <aside className="dt-studio-sidebar">
-    <div style={{
+    <nav className="dt-studio-nav" aria-label="Student studio sections" style={{
       display: "grid",
       gap: 4,
       marginBottom: 14,
@@ -1554,6 +1867,8 @@ const StudentSidebar = ({ compact, page, onNavigate, onOpenAsk }) => (
         return (
           <button
             key={item.page}
+            className={`dt-studio-nav-button${active ? " is-active" : ""}`}
+            aria-current={active ? "page" : undefined}
             onClick={() => onNavigate(item.page)}
             style={{
               display: "flex",
@@ -1576,15 +1891,15 @@ const StudentSidebar = ({ compact, page, onNavigate, onOpenAsk }) => (
           </button>
         );
       })}
-    </div>
+    </nav>
     <Card padding={14} className="dt-studio-coach-card" style={{ background: "linear-gradient(180deg, rgba(242,238,255,0.98), rgba(255,255,255,1))", borderRadius: 18 }}>
       <div className="small-caps" style={{ marginBottom: 7, color: "var(--accent-ink)" }}>Studio coach</div>
       <div style={{ fontSize: 12.8, color: "var(--ink-700)", lineHeight: 1.48, marginBottom: 10 }}>
         Ask for one concept, one check, or one next move.
       </div>
-      <div className="dt-studio-coach-robot" style={{ maxHeight: 76, overflow: "hidden", display: "flex", alignItems: "flex-start" }}>
-        <div style={{ transform: "scale(0.82)", transformOrigin: "left top" }}>
-          <RobotMini />
+      <div className="dt-studio-coach-robot">
+        <div className="dt-studio-coach-robot-inner">
+          <RobotMini compact />
         </div>
       </div>
       <Button size="sm" variant="accent" icon="sparkles" onClick={() => onOpenAsk(coachPromptForNextMove_("the DT Learning Studio home page"))} style={{ width: "100%", justifyContent: "center", marginTop: 10, borderRadius: 12 }}>
@@ -1593,6 +1908,82 @@ const StudentSidebar = ({ compact, page, onNavigate, onOpenAsk }) => (
     </Card>
   </aside>
 );
+
+const StudentNextActionBanner = ({ action, onNavigate, onOpenAsk }) => {
+  if (!action) return null;
+  const toneClass = `dt-studio-next-action--${action.tone || "learn"}`;
+  const handlePrimary = () => {
+    if (action.page === "ask") {
+      onOpenAsk?.(action.ask || "What should I do next?");
+      return;
+    }
+    onNavigate?.(action.page || "home", action.jobId || null);
+  };
+  return (
+    <section className={`dt-studio-next-action ${toneClass}`} aria-label="Student next action">
+      <div className="dt-studio-next-action-copy">
+        <span className="dt-studio-next-action-label">{action.label || "Next"}</span>
+        <strong>{action.title}</strong>
+        <em>{action.body}</em>
+      </div>
+      <div className="dt-studio-next-action-actions">
+        <Button size="sm" variant="accent" onClick={handlePrimary}>
+          {action.cta || "Continue"}
+        </Button>
+        <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onOpenAsk?.(action.ask || "What should I do next?")}>
+          Ask Coach
+        </Button>
+      </div>
+    </section>
+  );
+};
+
+class StudentPageErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { failed: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error) {
+    if (typeof console !== "undefined" && typeof console.warn === "function") {
+      console.warn("ReadyLoop student section failed", error && error.message ? error.message : error);
+    }
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    const isStudyStudio = this.props.page === "studio";
+    return (
+      <Card padding={20} className="dt-studio-crash-fallback" style={{ borderRadius: 24, marginBottom: 18, background: "linear-gradient(135deg, rgba(255,247,237,0.98), rgba(255,255,255,1))", border: "1px solid rgba(245,158,11,0.32)" }}>
+        <div className="small-caps" style={{ color: "oklch(54% 0.16 55)", marginBottom: 8 }}>Section recovery</div>
+        <h2 style={{ margin: "0 0 8px", fontSize: 24 }}>
+          {isStudyStudio ? "Study Studio could not load this section." : "This student section could not load."}
+        </h2>
+        <p style={{ margin: "0 0 14px", color: "var(--ink-650)", lineHeight: 1.55 }}>
+          Your public-demo data is still session-only. Use the recovery actions below; no technical debug details or private data are shown here.
+        </p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          <Button size="sm" variant="accent" onClick={() => this.props.onNavigate?.("home")}>
+            Return to Student Home
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => {
+            this.props.onClearProgress?.();
+            this.setState({ failed: false });
+          }}>
+            Try clearing demo session progress
+          </Button>
+          <Button size="sm" variant="ghost" icon="sparkles" onClick={() => this.props.onOpenAsk?.("Give me a 5-minute Study Studio plan using public demo context only.")}>
+            Ask Coach for a study plan
+          </Button>
+        </div>
+      </Card>
+    );
+  }
+}
 
 const BackToTopButton = ({ hidden = false }) => {
   const [visible, setVisible] = React.useState(false);
@@ -1704,26 +2095,24 @@ const HomePage = ({ name, learningProfile, activeJobs, needsFixJobs, recentActiv
   return (
     <div className="dt-studio-page-grid dt-studio-home-grid">
       <div className="dt-studio-page-main">
-        <Card padding={0} className="dt-studio-home-hero-card" style={{ overflow: "hidden", marginBottom: 18, borderRadius: 28, boxShadow: "var(--shadow-pop)" }}>
-          <div className="dt-studio-hero-grid">
-            <div style={{ padding: "clamp(18px, 1.4vw, 22px) clamp(18px, 1.6vw, 24px) 16px", display: "grid", alignContent: "space-between" }}>
+        <Card padding={0} className="dt-studio-home-hero-card dt-page-hero-card">
+          <div className="dt-page-hero-grid">
+            <div className="dt-page-hero-copy">
               <div>
-                <div className="small-caps" style={{ color: "var(--accent-ink)", marginBottom: 10 }}>DT learning studio</div>
-                <h1 style={{ fontSize: "clamp(28px, 2.25vw, 34px)", margin: "0 0 8px", letterSpacing: -1.35, lineHeight: 0.98, maxWidth: 410 }}>
-                  Hey {name}! <span aria-hidden="true">👋</span><br />
-                  Build DT judgement before<br />
-                  machine time starts.
+                <div className="small-caps dt-page-hero-kicker">DT learning studio</div>
+                <h1 className="dt-page-hero-title" style={{ maxWidth: 520 }}>
+                  Hey {name}! <span aria-hidden="true">👋</span> Build DT judgement before machine time starts.
                 </h1>
-                <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.52, maxWidth: 390 }}>
+                <div className="dt-page-hero-body">
                   Learn one idea, run one calm check, then move into fabrication with clearer CAD, CAM, and workshop thinking.
                 </div>
               </div>
               <div style={{ display: "flex", gap: 9, flexWrap: "wrap", marginTop: 14 }}>
                 <MetricChip tone="soft" label={currentFocus ? `Next concept: ${currentFocus.title}` : "Start with a short DT lesson"} />
                 <MetricChip tone="warn" label={revisionCount ? `${revisionCount} revision loop${revisionCount === 1 ? "" : "s"} open` : "No urgent fixes"} />
-                <MetricChip tone="soft" label={`${confidence}% confidence`} />
+                <MetricChip tone="soft" label={`${confidence}% readiness signal`} />
               </div>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
+              <div className="dt-page-hero-actions">
                 <Button size="sm" variant="accent" onClick={() => onNavigate("studio")} icon="book">
                   Continue learning
                 </Button>
@@ -1735,7 +2124,7 @@ const HomePage = ({ name, learningProfile, activeJobs, needsFixJobs, recentActiv
                 </Button>
               </div>
             </div>
-            <HeroFabricationScene compact {...STUDENT_PAGE_SCENE_ASSETS.home} />
+            <HeroFabricationScene {...STUDENT_PAGE_SCENE_ASSETS.home} />
           </div>
         </Card>
 
@@ -1774,7 +2163,7 @@ const HomePage = ({ name, learningProfile, activeJobs, needsFixJobs, recentActiv
             <div className="small-caps" style={{ color: "var(--accent-ink)", marginBottom: 8 }}>Recent learning snapshot</div>
             <div style={{ fontSize: 24, fontWeight: 700, marginBottom: 6 }}>Small steps, real build progress.</div>
             <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6, marginBottom: 16 }}>
-              Your studio confidence grows when you catch issues earlier, explain the right terms, and reflect after feedback.
+              Your readiness signal grows when visible demo evidence shows that you catch issues earlier, explain the right terms, and reflect after feedback.
             </div>
             <div className="dt-studio-home-stats-grid">
               <SnapshotStatCard label="Lessons touched" value={learningProfile.conceptCoverageCount || 0} body="Concepts opened this term" tone="violet" />
@@ -1928,8 +2317,8 @@ const JourneyPage = ({ name, stats, learningProfile, revisionJob, recentWins, on
         <Card padding={22} style={{ marginBottom: 18 }}>
           <LargeJourneyStepper steps={steps} onStepSelect={(step) => onNavigate(step.page, step.jobId || null)} />
           <div className="dt-studio-metric-grid" style={{ marginTop: 18 }}>
-            <MetricPanel label="Day streak" value={stats.streak} sub="Keep it going" tone="warm" />
-            <MetricPanel label="Total earned" value={`${stats.xp} XP`} sub="Studio practice points" tone="violet" />
+            <MetricPanel label="Reflections saved" value={stats.streak} sub="Visible learning records" tone="warm" />
+            <MetricPanel label="Practice points" value={stats.xp} sub="Demo learning activity" tone="violet" />
             <MetricPanel label="Lessons completed" value={stats.lessons} sub="Keep building" tone="green" />
           </div>
         </Card>
@@ -2005,7 +2394,19 @@ const JourneyPage = ({ name, stats, learningProfile, revisionJob, recentWins, on
   );
 };
 
-const StudyStudioPage = ({ learningProfile, selectedConcept, setSelectedConceptId, onOpenAsk, onNavigate, onOpenDemo }) => {
+const StudyStudioPage = ({
+  learningProfile,
+  selectedConcept,
+  setSelectedConceptId,
+  openedConceptIds = [],
+  quizAttemptCount = 0,
+  quizCorrectCount = 0,
+  markLessonOpened = () => {},
+  recordQuizAttempt = () => {},
+  onOpenAsk,
+  onNavigate,
+  onOpenDemo,
+}) => {
   const pathways = (learningProfile.studyPathways || []).slice(0, 4);
   const quickLessons = (learningProfile.featuredConcepts || []).slice(0, 6);
   const commonMistakes = (learningProfile.commonMistakes || []).slice(0, 3);
@@ -2023,6 +2424,28 @@ const StudyStudioPage = ({ learningProfile, selectedConcept, setSelectedConceptI
     retryPrompt: "On your retry, look for the file type that preserves paths rather than pixels.",
     demoScenarioId: "vector-vs-raster",
   };
+  const conceptFocusRef = React.useRef(null);
+  const pathwayFocusRef = React.useRef(null);
+  const mistakeFocusRef = React.useRef(null);
+  const quickFocusRef = React.useRef(null);
+  const [studyFocusKey, setStudyFocusKey] = React.useState("concept");
+  const focusStudySection = React.useCallback((key) => {
+    setStudyFocusKey(key);
+    const targetRef = key === "pathway"
+      ? pathwayFocusRef
+      : key === "mistakes"
+        ? mistakeFocusRef
+        : key === "quick"
+          ? quickFocusRef
+          : conceptFocusRef;
+    targetRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, []);
+  const focusChips = [
+    { key: "concept", label: "Begin with one concept" },
+    { key: "pathway", label: "Pick a machine pathway" },
+    { key: "mistakes", label: "Learn from common mistakes" },
+    { key: "quick", label: "Open only what helps now" },
+  ];
 
   return (
     <div className="dt-studio-page-grid">
@@ -2033,28 +2456,18 @@ const StudyStudioPage = ({ learningProfile, selectedConcept, setSelectedConceptI
           scene={<HeroFabricationScene compact {...STUDENT_PAGE_SCENE_ASSETS.studio} />}
         />
 
-        <Card padding={16} style={{ marginBottom: 18, borderRadius: 22 }}>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {[
-              "Begin with one concept",
-              "Pick a machine pathway",
-              "Learn from common mistakes",
-              "Open only what helps now",
-            ].map((item, index) => (
-              <span
-                key={item}
-                style={{
-                  padding: "8px 12px",
-                  borderRadius: 999,
-                  background: index === 0 ? "var(--accent-soft)" : "var(--ink-50)",
-                  border: index === 0 ? "1px solid color-mix(in oklab, var(--accent) 18%, white)" : "1px solid var(--ink-150)",
-                  color: index === 0 ? "var(--accent-ink)" : "var(--ink-600)",
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                }}
+        <Card padding={16} className="dt-studio-focus-card">
+          <div className="dt-studio-focus-tabs" aria-label="Study Studio focus controls">
+            {focusChips.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className={`dt-studio-focus-chip${studyFocusKey === item.key ? " is-active" : ""}`}
+                aria-pressed={studyFocusKey === item.key}
+                onClick={() => focusStudySection(item.key)}
               >
-                {item}
-              </span>
+                {item.label}
+              </button>
             ))}
           </div>
         </Card>
@@ -2080,7 +2493,9 @@ const StudyStudioPage = ({ learningProfile, selectedConcept, setSelectedConceptI
           />
         </div>
 
-        <SectionHeader title="Explore learning pathways" />
+        <div ref={pathwayFocusRef} className="dt-studio-section-anchor">
+          <SectionHeader title="Explore learning pathways" />
+        </div>
         <div className="dt-studio-pathway-grid">
           {pathways.map((pathway) => (
             <PathwayPanel
@@ -2091,14 +2506,18 @@ const StudyStudioPage = ({ learningProfile, selectedConcept, setSelectedConceptI
           ))}
         </div>
 
-        <SectionHeader title="Most useful before submission" />
+        <div ref={conceptFocusRef} className="dt-studio-section-anchor">
+          <SectionHeader title="Most useful before submission" />
+        </div>
         <div className="dt-studio-three-up" style={{ marginBottom: 18 }}>
           {featuredBeforeSubmit.map((concept, index) => (
             <LessonTile
               key={`before-${concept.id}`}
               concept={concept}
               time={lessonTimeLabel_(concept, index)}
+              completed={openedConceptIds.includes(concept.id)}
               onClick={() => {
+                markLessonOpened(concept.id);
                 setSelectedConceptId(concept.id);
                 onNavigate("concepts");
               }}
@@ -2106,14 +2525,18 @@ const StudyStudioPage = ({ learningProfile, selectedConcept, setSelectedConceptI
           ))}
         </div>
 
-        <SectionHeader title="Popular quick lessons" />
+        <div ref={quickFocusRef} className="dt-studio-section-anchor">
+          <SectionHeader title="Popular quick lessons" />
+        </div>
         <div className="dt-studio-lesson-grid">
           {quickLessons.map((concept, index) => (
             <LessonTile
               key={concept.id}
               concept={concept}
               time={lessonTimeLabel_(concept, index)}
+              completed={openedConceptIds.includes(concept.id)}
               onClick={() => {
+                markLessonOpened(concept.id);
                 setSelectedConceptId(concept.id);
                 onNavigate("concepts");
               }}
@@ -2121,7 +2544,9 @@ const StudyStudioPage = ({ learningProfile, selectedConcept, setSelectedConceptI
           ))}
         </div>
 
-        <SectionHeader title="Learn by mistake" />
+        <div ref={mistakeFocusRef} className="dt-studio-section-anchor">
+          <SectionHeader title="Learn by mistake" />
+        </div>
         <div className="dt-studio-mistake-strip">
           {commonMistakes.map((mistake) => (
             <MistakeLessonCard
@@ -2176,14 +2601,29 @@ const StudyStudioPage = ({ learningProfile, selectedConcept, setSelectedConceptI
           demoScenarioId={quiz.demoScenarioId}
           onOpenDemo={onOpenDemo}
           onOpenAsk={onOpenAsk}
+          onAttempt={({ correct }) => recordQuizAttempt(quiz.id, correct)}
         />
+        <RailCard title="Session learning record">
+          <div style={{ display: "grid", gap: 10 }}>
+            <div style={{ fontSize: 12.8, color: "var(--ink-700)", lineHeight: 1.55 }}>
+              PUBLIC_DEMO stores this study progress in this browser session only. It helps the coach suggest the next concept without exposing real student data.
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <MetricPill label="Lessons opened" value={String(openedConceptIds.length)} />
+              <MetricPill label="Quiz attempts" value={String(quizAttemptCount)} />
+            </div>
+            <div style={{ fontSize: 11.5, color: "var(--ink-500)" }}>
+              {quizCorrectCount > 0 ? `${quizCorrectCount} quick check${quizCorrectCount === 1 ? "" : "s"} answered correctly.` : "Open one lesson or answer one quiz to build your learning record."}
+            </div>
+          </div>
+        </RailCard>
         <RailCard title="Studio coach recommends">
           <CoachRecommendations concepts={quickLessons.slice(0, 3)} onOpenAsk={onOpenAsk} />
           <Button
             size="sm"
             variant="ghost"
             style={{ width: "100%", justifyContent: "center", marginTop: 14 }}
-            onClick={() => onOpenDemo(cardQuestScenarioIdForConcept_(selectedConcept || quickLessons[0]), "study")}
+            onClick={() => onOpenDemo(readyLoopScenarioIdForConcept_(selectedConcept || quickLessons[0]), "study")}
           >
             Try Demo
           </Button>
@@ -2216,6 +2656,29 @@ const PreSubmitCheckPage = ({ snapshot, mode, onModeChange, onOpenAsk, onSubmit,
     { label: "Fix", body: mode === "laser" ? "Clean vector logic" : "Improve printability" },
     { label: "Submit", body: "Upload with confidence" },
   ];
+
+  React.useEffect(() => {
+    if (!selectedIssue) return undefined;
+    const context = {
+      issueCode: selectedIssue.key,
+      code: selectedIssue.key,
+      title: selectedIssue.title,
+      body: selectedIssue.body,
+      term: selectedIssue.term,
+      action: selectedIssue.action,
+      mode,
+      why: selectedLens?.why,
+      trap: selectedLens?.trap,
+      fixNow: selectedLens?.fixNow,
+      toolCheck: selectedLens?.toolCheck,
+      updatedAt: new Date().toISOString(),
+    };
+    try {
+      window.sessionStorage?.setItem("readyloop_selected_issue_context_v1", JSON.stringify(context));
+      window.dispatchEvent?.(new CustomEvent("readyloop:selectedIssueChange", { detail: context }));
+    } catch {}
+    return undefined;
+  }, [mode, selectedIssue, selectedLens]);
 
   return (
     <div className="dt-studio-page-grid">
@@ -2265,7 +2728,7 @@ const PreSubmitCheckPage = ({ snapshot, mode, onModeChange, onOpenAsk, onSubmit,
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
                     <MetricChip tone="soft" label={`${snapshot.issues.length} likely checks`} />
                     <MetricChip tone="warn" label={selectedIssue?.term || "Pick one issue"} />
-                    <MetricChip tone="soft" label={`${snapshot.score}% confidence`} />
+                    <MetricChip tone="soft" label={`${snapshot.score}% readiness`} />
                   </div>
                 </div>
               </div>
@@ -2311,7 +2774,7 @@ const PreSubmitCheckPage = ({ snapshot, mode, onModeChange, onOpenAsk, onSubmit,
                     <Button size="sm" variant="ghost" onClick={() => onOpenAsk(coachPromptForConceptLesson_(selectedIssue.term || selectedIssue.title, "the pre-submit issue I am reviewing"))}>
                       Teach me the term
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => onOpenDemo(cardQuestScenarioIdForIssue_(selectedIssue, mode), "presubmit")}>
+                    <Button size="sm" variant="ghost" onClick={() => onOpenDemo(readyLoopScenarioIdForIssue_(selectedIssue, mode), "presubmit")}>
                       Try coached retry
                     </Button>
                   </div>
@@ -2383,7 +2846,7 @@ const PreSubmitCheckPage = ({ snapshot, mode, onModeChange, onOpenAsk, onSubmit,
               explanationCorrect={selectedLens.why}
               explanationWrong={selectedLens.trap}
               retryPrompt={selectedLens.toolCheck}
-              demoScenarioId={cardQuestScenarioIdForIssue_(selectedIssue, mode)}
+              demoScenarioId={readyLoopScenarioIdForIssue_(selectedIssue, mode)}
               onOpenDemo={onOpenDemo}
               onOpenAsk={onOpenAsk}
             />
@@ -2429,7 +2892,7 @@ const PreSubmitCheckPage = ({ snapshot, mode, onModeChange, onOpenAsk, onSubmit,
             <Button size="sm" variant="ghost" style={{ marginTop: 12, width: "100%", justifyContent: "center" }} onClick={() => onNavigate("studio")}>
               See related lesson
             </Button>
-            <Button size="sm" variant="accent" style={{ marginTop: 8, width: "100%", justifyContent: "center" }} onClick={() => onOpenDemo(cardQuestScenarioIdForIssue_(selectedIssue, mode), "presubmit")}>
+            <Button size="sm" variant="accent" style={{ marginTop: 8, width: "100%", justifyContent: "center" }} onClick={() => onOpenDemo(readyLoopScenarioIdForIssue_(selectedIssue, mode), "presubmit")}>
               Demo this misconception
             </Button>
           </RailCard>
@@ -2456,7 +2919,7 @@ const PreSubmitCheckPage = ({ snapshot, mode, onModeChange, onOpenAsk, onSubmit,
             ))}
           </div>
         </RailCard>
-        <RailCard title="Before upload confidence meter">
+        <RailCard title="Before upload readiness meter">
           <ConfidenceMeter value={snapshot.score} />
           <div style={{ fontSize: 16, fontWeight: 600, marginTop: 10 }}>You're almost ready.</div>
           <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginTop: 6 }}>
@@ -2696,9 +3159,6 @@ const RevisionClinicPage = ({ job, issues, selectedIssue, revisionTab, setRevisi
     retryPrompt: "Look again at the geometry: can the laser travel the full outline without hitting a gap?",
     demoScenarioId: "open-path",
   };
-  const issuePins = STUDENT_PREVIEW_PINS.laser;
-  const activePin = issuePins.find((pin) => pin.term === selectedIssue?.learnLink || pin.title === selectedIssue?.title) || issuePins[0];
-
   if (!job) {
     return (
       <div className="dt-studio-page-grid">
@@ -2783,8 +3243,8 @@ const RevisionClinicPage = ({ job, issues, selectedIssue, revisionTab, setRevisi
                         ))}
                       </div>
                       <div className="dt-studio-two-up">
-                        <IssuePreviewCard title="Preview (problem areas highlighted)">
-                          <PreviewCanvas mode="laser" pins={issuePins} highlightId={activePin?.id} />
+                        <IssuePreviewCard title={`${issue.title} preview`}>
+                          <IssueStudyVisual issue={issue} height={260} />
                         </IssuePreviewCard>
                         <Card padding={16} style={{ background: "linear-gradient(135deg, rgba(242,238,255,0.7), rgba(255,255,255,1))" }}>
                           {revisionTab === "understand" && (
@@ -2821,7 +3281,7 @@ const RevisionClinicPage = ({ job, issues, selectedIssue, revisionTab, setRevisi
                                 size="sm"
                                 variant="accent"
                                 style={{ marginTop: 10 }}
-                                onClick={() => onOpenDemo(cardQuestScenarioIdForIssue_(issue, "laser"), "revision")}
+                                onClick={() => onOpenDemo(readyLoopScenarioIdForIssue_(issue, "laser"), "revision")}
                               >
                                 Try coached retry
                               </Button>
@@ -2868,10 +3328,13 @@ const RevisionClinicPage = ({ job, issues, selectedIssue, revisionTab, setRevisi
             <div>
               <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 4 }}>Take a moment to reflect</div>
               <div style={{ fontSize: 12.5, color: "var(--ink-600)" }}>
-                What caused this issue, what term makes more sense now, and what will you check earlier next time?
+                Save a reflection first, then start a revision upload linked to this returned submission.
               </div>
             </div>
-            <Button size="sm" variant="ghost" onClick={() => onNavigate("reflect")}>Write your reflection</Button>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <Button size="sm" variant="ghost" onClick={() => onNavigate("reflect")}>Write your reflection</Button>
+              <Button size="sm" variant="accent" onClick={() => onNavigate("submit", job.id)}>Start revision</Button>
+            </div>
           </div>
         </Card>
       </div>
@@ -2992,7 +3455,7 @@ const ConceptsPage = ({ query, setQuery, filter, setFilter, concepts, selectedCo
                   size="sm"
                   variant="ghost"
                   style={{ marginTop: 8 }}
-                  onClick={() => onOpenDemo(cardQuestScenarioIdForConcept_(featured), "concepts")}
+                  onClick={() => onOpenDemo(readyLoopScenarioIdForConcept_(featured), "concepts")}
                 >
                   Try concept prompt
                 </Button>
@@ -3148,7 +3611,7 @@ const ProgressPage = ({ learningProfile, confidence, onOpenAsk, onNavigate }) =>
             <MetricPanel label="Revision loops resolved" value={learningProfile.readyJobsCount || 0} sub="+3 this week" tone="warm" />
             <MetricPanel label="Quizzes answered" value={(learningProfile.vocabTerms || []).length || 0} sub="Accuracy improving" tone="blue" />
             <MetricPanel label="Day reflection streak" value={learningProfile.reflectionCount || 0} sub="Keep it going" tone="green" />
-            <MetricPanel label="Current confidence" value={`${confidence}%`} sub="Evidence-based confidence" tone="violet" />
+            <MetricPanel label="Readiness signal" value={`${confidence}%`} sub="Based on visible demo evidence" tone="violet" />
           </div>
         </Card>
         <div className="dt-studio-three-up" style={{ marginBottom: 18 }}>
@@ -3432,12 +3895,12 @@ const HelpSupportPage = ({ faqOpenId, setFaqOpenId, onOpenAsk, onNavigate, onOpe
 );
 
 const PageHero = ({ title, body, scene, compact }) => (
-  <Card padding={0} style={{ overflow: "hidden", marginBottom: 18, borderRadius: 24, boxShadow: "var(--shadow-pop)" }}>
-    <div className="dt-studio-hero-grid" style={{ minHeight: compact ? 156 : 198 }}>
-      <div style={{ padding: compact ? "20px 22px" : "24px 26px 20px" }}>
-        <div className="small-caps" style={{ marginBottom: 10, color: "var(--accent-ink)" }}>Learning studio</div>
-        <h1 style={{ fontSize: compact ? 31 : 38, margin: "0 0 8px", letterSpacing: -1.25, lineHeight: 1.02 }}>{title}</h1>
-        <div style={{ fontSize: 14, color: "var(--ink-600)", lineHeight: 1.54, maxWidth: 500 }}>{body}</div>
+  <Card padding={0} className="dt-page-hero-card">
+    <div className="dt-page-hero-grid">
+      <div className="dt-page-hero-copy">
+        <div className="small-caps dt-page-hero-kicker">Learning studio</div>
+        <h1 className="dt-page-hero-title">{title}</h1>
+        <div className="dt-page-hero-body">{body}</div>
       </div>
       {scene || <HeroFabricationScene compact={compact} />}
     </div>
@@ -3490,6 +3953,7 @@ const ActionTile = ({ action }) => {
   const base = `color-mix(in oklab, ${action.accent} 10%, white)`;
   return (
     <button
+      className="dt-studio-action-tile"
       onClick={action.onClick}
       style={{
         border: `1px solid color-mix(in oklab, ${action.accent} 24%, white)`,
@@ -3539,7 +4003,7 @@ const ActionTile = ({ action }) => {
         ) : null}
       </div>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 16.2, fontWeight: 700, marginBottom: 4, letterSpacing: -0.15, lineHeight: 1.2, overflowWrap: "anywhere" }}>{action.title}</div>
+        <div style={{ fontSize: 16.2, fontWeight: 700, marginBottom: 4, letterSpacing: 0, lineHeight: 1.2, overflowWrap: "anywhere" }}>{action.title}</div>
         <div style={{ fontSize: 11.9, color: "var(--ink-600)", lineHeight: 1.45, overflowWrap: "anywhere" }}>{action.body}</div>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11.8, color: "var(--accent-ink)", fontWeight: 600 }}>
@@ -3568,6 +4032,7 @@ const FocusCalloutCard = ({ title, body, icon, accent }) => (
 
 const BuildChoiceCard = ({ choice }) => (
   <button
+    className="dt-studio-build-choice"
     onClick={choice.onClick}
     style={{
       width: "100%",
@@ -3637,11 +4102,32 @@ const JourneyStepper = ({ steps }) => (
   </div>
 );
 
+const LessonPreviewArt = ({ title }) => {
+  const src = studentAssetSrc_(studentAssetKeyForConcept_(title));
+  const alt = `${title} lesson visual`;
+  return (
+    <div className="dt-studio-lesson-preview-art rl-image-frame rl-image--lesson-thumb">
+      {src ? (
+        <ZoomableImage
+          src={src}
+          alt={alt}
+          caption={`${title} lesson visual. Use the surrounding lesson text for the actual instructions.`}
+          className="rl-zoomable-image--fill"
+          imageClassName="rl-image--card-close"
+          imageStyle={{ width: "100%", height: "100%", objectFit: "contain", display: "block", padding: 6, boxSizing: "border-box" }}
+        />
+      ) : (
+        <Icon name="book" size={34} style={{ color: "var(--accent-ink)" }} />
+      )}
+    </div>
+  );
+};
+
 const TodayLessonCard = ({ title, body, onAction }) => (
   <Card padding={18} style={{ borderRadius: 22, background: "linear-gradient(180deg, rgba(255,255,255,1), rgba(249,250,253,1))" }}>
     <div className="dt-studio-lesson-card-grid">
       <div className="dt-studio-lesson-card-main">
-        <CadCamMiniVisual simple />
+        <LessonPreviewArt title={title} />
         <div style={{ minWidth: 0 }}>
           <div className="small-caps" style={{ marginBottom: 6 }}>Up next for you</div>
           <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 6 }}>{title}</div>
@@ -3826,7 +4312,7 @@ const CompareTeachCard = ({ compare }) => (
   </Card>
 );
 
-const CardQuestDemoModal = ({ state, onClose, onSelectScenario, onAnswer, onShowCommonMistake, onRetry, onApply, onOpenAsk }) => {
+const ReadyLoopCoachDemoModal = ({ state, onClose, onSelectScenario, onAnswer, onShowCommonMistake, onRetry, onApply, onOpenAsk }) => {
   const panelRef = React.useRef(null);
   React.useEffect(() => {
     if (!state?.open) return undefined;
@@ -3845,11 +4331,12 @@ const CardQuestDemoModal = ({ state, onClose, onSelectScenario, onAnswer, onShow
     };
   }, [state?.open, onClose]);
   if (!state?.open) return null;
-  const scenario = getCardQuestScenario_(state.scenarioId);
+  const scenario = getReadyLoopCoachScenario_(state.scenarioId);
   const phaseLabel = state.phase === "hint" ? "Misconception spotted" : state.phase === "success" ? "Understanding confirmed" : state.phase === "retry" ? "Retry with hint" : "Choose a prompt";
   const selectedOption = state.selected != null ? scenario.options[state.selected] : null;
   return (
     <div
+      className="dt-coach-demo-backdrop"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -3864,10 +4351,11 @@ const CardQuestDemoModal = ({ state, onClose, onSelectScenario, onAnswer, onShow
       padding: 24,
     }}>
       <div
+        className="dt-coach-demo-panel"
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="cardquest-demo-title"
+        aria-labelledby="readyloop-demo-title"
         tabIndex={-1}
         onMouseDown={(event) => event.stopPropagation()}
         style={{
@@ -3880,17 +4368,17 @@ const CardQuestDemoModal = ({ state, onClose, onSelectScenario, onAnswer, onShow
         boxShadow: "0 32px 80px rgba(20,24,30,0.22)",
         outline: "none",
       }}>
-        <div style={{ padding: "18px 20px 12px", borderBottom: "1px solid rgba(130,96,250,0.14)", display: "flex", justifyContent: "space-between", gap: 12, alignItems: "start" }}>
+        <div className="dt-coach-demo-header" style={{ padding: "18px 20px 12px", borderBottom: "1px solid rgba(130,96,250,0.14)", display: "flex", justifyContent: "space-between", gap: 12, alignItems: "start" }}>
           <div>
-            <div className="small-caps" style={{ color: "var(--accent-ink)", marginBottom: 6 }}>CardQuest AI demo</div>
-            <div id="cardquest-demo-title" style={{ fontSize: 30, fontWeight: 700, letterSpacing: -0.9, lineHeight: 1.03, marginBottom: 8 }}>Turn one mistake into a calmer next step.</div>
+            <div className="small-caps" style={{ color: "var(--accent-ink)", marginBottom: 6 }}>Interactive concept coach</div>
+            <div id="readyloop-demo-title" style={{ fontSize: 30, fontWeight: 750, letterSpacing: 0, lineHeight: 1.04, marginBottom: 8 }}>Practise one idea. Leave with one clear next step.</div>
             <div style={{ fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.58, maxWidth: 620 }}>
-              Pick a realistic DT misconception, answer once, see the coach explain the hidden logic, then retry before you move back into the workflow.
+              Choose a DT concept, answer a short question, then use the explanation to retry and apply it in your work.
             </div>
           </div>
           <button
             type="button"
-            aria-label="Close CardQuest AI demo"
+            aria-label="Close ReadyLoop Coach demo"
             onClick={onClose}
             style={{
               width: 44,
@@ -3911,11 +4399,18 @@ const CardQuestDemoModal = ({ state, onClose, onSelectScenario, onAnswer, onShow
           </button>
         </div>
         <div style={{ padding: 20 }}>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-            {CARDQUEST_DEMO_SCENARIOS.map((item) => {
+          <div className="dt-coach-demo-topic-bar">
+            <div>
+              <div className="small-caps" style={{ color: "var(--ink-500)", marginBottom: 3 }}>Concept library</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--ink-800)" }}>Choose what you want to practise</div>
+            </div>
+            <div className="dt-coach-demo-topics" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {READYLOOP_DEMO_SCENARIOS.map((item) => {
               const active = item.id === scenario.id;
               return (
                 <button
+                  type="button"
+                  className={`dt-coach-demo-topic${active ? " is-active" : ""}`}
                   key={item.id}
                   onClick={() => onSelectScenario(item.id)}
                   style={{
@@ -3933,8 +4428,9 @@ const CardQuestDemoModal = ({ state, onClose, onSelectScenario, onAnswer, onShow
                 </button>
               );
             })}
+            </div>
           </div>
-          <div className="dt-studio-presubmit-flow" style={{ marginBottom: 18 }}>
+          <div className="dt-studio-presubmit-flow dt-coach-demo-progress" style={{ marginBottom: 18 }}>
             {[
               { label: "Choose", body: scenario.label, active: true },
               { label: "Inspect", body: phaseLabel, active: state.phase !== "question" || state.selected != null },
@@ -3955,8 +4451,8 @@ const CardQuestDemoModal = ({ state, onClose, onSelectScenario, onAnswer, onShow
               </div>
             ))}
           </div>
-          <div className="dt-studio-two-up" style={{ alignItems: "start" }}>
-            <Card padding={18} style={{ borderRadius: 24, background: "linear-gradient(180deg, rgba(255,255,255,1), rgba(251,251,255,1))" }}>
+          <div className="dt-studio-two-up dt-coach-demo-workspace" style={{ alignItems: "start" }}>
+            <Card padding={18} className="dt-coach-demo-question" style={{ borderRadius: 24, background: "linear-gradient(180deg, rgba(255,255,255,1), rgba(251,251,255,1))" }}>
               <div style={{ padding: "10px 12px", borderRadius: 14, background: "var(--ink-50)", border: "1px solid var(--ink-150)", marginBottom: 12 }}>
                 <div className="small-caps" style={{ marginBottom: 6, color: "var(--accent-ink)" }}>Student intent</div>
                 <div style={{ fontSize: 12.5, color: "var(--ink-700)", lineHeight: 1.55 }}>
@@ -3972,6 +4468,7 @@ const CardQuestDemoModal = ({ state, onClose, onSelectScenario, onAnswer, onShow
                   const correct = state.selected != null && index === scenario.correctIndex;
                   return (
                     <button
+                      type="button"
                       key={`${scenario.id}-${option}`}
                       onClick={() => onAnswer(index)}
                       style={{
@@ -3997,12 +4494,18 @@ const CardQuestDemoModal = ({ state, onClose, onSelectScenario, onAnswer, onShow
                 <Button size="sm" variant="ghost" onClick={() => onOpenAsk(scenario.coachPrompt)}>Ask coach to rephrase</Button>
               </div>
             </Card>
-            <div style={{ display: "grid", gap: 14 }}>
-              <Card padding={18} style={{ borderRadius: 24 }}>
+            <div className="dt-coach-demo-guidance" style={{ display: "grid", gap: 14 }}>
+              <Card padding={18} className="dt-coach-demo-response" style={{ borderRadius: 24 }}>
                 <div className="small-caps" style={{ color: "var(--accent-ink)", marginBottom: 8 }}>Coach response</div>
-                <div style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: 14, alignItems: "center", marginBottom: 16 }}>
-                  <div style={{ borderRadius: 22, overflow: "hidden", background: "var(--ink-50)", minHeight: 120, display: "grid", placeItems: "center" }}>
-                    <img src={studentAssetSrc_(scenario.assetKey)} alt={scenario.label} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                <div className="dt-coach-demo-response-lead" style={{ display: "grid", gridTemplateColumns: "160px 1fr", gap: 16, alignItems: "center", marginBottom: 16 }}>
+                  <div className="dt-coach-demo-response-visual" style={{ borderRadius: 22, overflow: "hidden", background: "var(--ink-50)", minHeight: 148, display: "grid", placeItems: "center" }}>
+                    <ZoomableImage
+                      src={studentAssetSrc_(scenario.assetKey)}
+                      alt={scenario.label}
+                      caption={`${scenario.label} coach visual. The surrounding coach response contains the readable learning guidance.`}
+                      className="rl-zoomable-image--fill"
+                      imageStyle={{ width: "100%", height: "100%", objectFit: "contain", display: "block", padding: 6, boxSizing: "border-box" }}
+                    />
                   </div>
                   <div>
                     <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 6 }}>
@@ -4040,7 +4543,7 @@ const CardQuestDemoModal = ({ state, onClose, onSelectScenario, onAnswer, onShow
                 </div>
               </Card>
               <Card padding={16} style={{ borderRadius: 22 }}>
-                <div className="small-caps" style={{ color: "var(--accent-ink)", marginBottom: 8 }}>How CardQuest AI stays bounded</div>
+                <div className="small-caps" style={{ color: "var(--accent-ink)", marginBottom: 8 }}>How ReadyLoop Coach stays bounded</div>
                 <BulletStack items={[
                   "The coach explains one misconception at a time.",
                   "It supports understanding, but teachers and technicians still decide real workflow outcomes.",
@@ -4098,7 +4601,7 @@ const TermHint = ({ term, onOpenAsk }) => {
   );
 };
 
-const MiniQuizCard = ({ id, title, question, options, correctIndex, reward, explanationCorrect, explanationWrong, retryPrompt, term, demoScenarioId, onOpenDemo, onOpenAsk }) => {
+const MiniQuizCard = ({ id, title, question, options, correctIndex, reward, explanationCorrect, explanationWrong, retryPrompt, term, demoScenarioId, onOpenDemo, onOpenAsk, onAttempt }) => {
   const [selected, setSelected] = React.useState(null);
   const [submitted, setSubmitted] = React.useState(false);
   const isCorrect = selected === correctIndex;
@@ -4152,7 +4655,15 @@ const MiniQuizCard = ({ id, title, question, options, correctIndex, reward, expl
         <div style={{ fontSize: 11.5, color: "var(--ink-500)", marginTop: 8 }}>Choose an answer first.</div>
       ) : null}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
-        <Button size="sm" variant="accent" onClick={() => setSubmitted(true)} disabled={!canCheck}>
+        <Button
+          size="sm"
+          variant="accent"
+          onClick={() => {
+            setSubmitted(true);
+            if (!submitted && onAttempt) onAttempt({ id, correct: selected === correctIndex });
+          }}
+          disabled={!canCheck}
+        >
           {submitted ? (isCorrect ? "Looks good" : "Review hint") : "Check answer"}
         </Button>
         {submitted && !isCorrect ? (
@@ -4225,8 +4736,8 @@ const ActivityRow = ({ job, onClick }) => {
 
 const CoachQuoteCard = ({ quote, actionLabel, onAction, simple }) => (
   <div style={{ padding: 0 }}>
-    <div style={{ display: "grid", gridTemplateColumns: simple ? "1fr" : "70px 1fr", gap: 12, alignItems: "start" }}>
-      {!simple ? <RobotMini compact mood="pointing" /> : null}
+    <div style={{ display: "grid", gridTemplateColumns: simple ? "1fr" : "62px 1fr", gap: 12, alignItems: "start" }}>
+      {!simple ? <RobotMini compact mood="pointing" size={58} /> : null}
       <div>
         {!simple ? <div className="small-caps" style={{ color: "var(--accent-ink)", marginBottom: 6 }}>Studio Coach Says</div> : null}
         <div style={{ fontSize: 13, color: "var(--ink-700)", lineHeight: 1.65 }}>{quote}</div>
@@ -4239,7 +4750,7 @@ const CoachQuoteCard = ({ quote, actionLabel, onAction, simple }) => (
 );
 
 const ThumbnailScene = ({ tone = "laser" }) => {
-  const src = studentAssetSrc_(tone === "laser" ? "thumbRevisionLaser" : "creativeWorkspaceWith3dDesignTools");
+  const src = studentAssetSrc_(tone === "laser" ? "thumbNextMoveLaser" : "thumb3dBuildSample");
   return (
     <div style={{
       height: 88,
@@ -4301,6 +4812,18 @@ const MetricPanel = ({ label, value, sub, tone }) => {
   );
 };
 
+const MetricPill = ({ label, value }) => (
+  <div style={{
+    border: "1px solid var(--ink-150)",
+    borderRadius: 14,
+    padding: "10px 12px",
+    background: "var(--ink-0)",
+  }}>
+    <div style={{ fontSize: 20, fontWeight: 700, lineHeight: 1, marginBottom: 4 }}>{value}</div>
+    <div style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.04em" }}>{label}</div>
+  </div>
+);
+
 const SpotlightCard = ({ eyebrow, title, body, footer, progress, actionLabel, onAction }) => (
   <Card padding={18}>
     <div className="small-caps" style={{ marginBottom: 8, color: "var(--accent-ink)" }}>{eyebrow}</div>
@@ -4326,6 +4849,8 @@ const TaskList = ({ items }) => (
 
 const PathwayPanel = ({ pathway, onSelect }) => (
   <button
+    type="button"
+    className="dt-studio-pathway-card"
     onClick={onSelect}
     style={{
       border: "1px solid var(--ink-150)",
@@ -4339,7 +4864,7 @@ const PathwayPanel = ({ pathway, onSelect }) => (
       gap: 14,
     }}
   >
-    <PathwayArt icon={pathway.icon || "book"} />
+    <PathwayArt icon={pathway.icon || "book"} pathway={pathway} />
     <div>
       <div style={{ fontSize: 22, fontWeight: 600, marginBottom: 6 }}>{pathway.title}</div>
       <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 8 }}>{pathway.body}</div>
@@ -4352,8 +4877,10 @@ const PathwayPanel = ({ pathway, onSelect }) => (
   </button>
 );
 
-const LessonTile = ({ concept, time, onClick }) => (
+const LessonTile = ({ concept, time, completed, onClick }) => (
   <button
+    type="button"
+    className="dt-studio-lesson-tile"
     onClick={onClick}
     style={{
       border: "1px solid var(--ink-150)",
@@ -4369,15 +4896,20 @@ const LessonTile = ({ concept, time, onClick }) => (
     }}
   >
     <ConceptMiniArt title={concept.title} />
-    <div>
-      <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 6 }}>{concept.title}</div>
-      <div style={{ fontSize: 11.5, color: "var(--ink-500)" }}>{time}</div>
+    <div style={{ minWidth: 0 }}>
+      <div className="dt-studio-lesson-tile-title" style={{ fontSize: 18, fontWeight: 600, marginBottom: 6, lineHeight: 1.18 }}>{concept.title}</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 11.5, color: "var(--ink-500)" }}>
+        <span>{time}</span>
+        {completed ? <span className="chip" style={{ padding: "2px 7px", background: "oklch(96% 0.04 155)", color: "var(--s-approved)" }}>Opened</span> : null}
+      </div>
     </div>
   </button>
 );
 
 const MistakeLessonCard = ({ mistake, onClick }) => (
   <button
+    type="button"
+    className="dt-studio-mistake-card"
     onClick={onClick}
     style={{
       border: "1px solid oklch(92% 0.06 25)",
@@ -4387,15 +4919,15 @@ const MistakeLessonCard = ({ mistake, onClick }) => (
       textAlign: "left",
       cursor: "pointer",
       display: "grid",
-      gridTemplateColumns: "120px 1fr",
+      gridTemplateColumns: "minmax(88px, 112px) minmax(0, 1fr)",
       gap: 14,
       alignItems: "center",
       minHeight: 132,
     }}
   >
-    <MistakeArt />
-    <div>
-      <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>{mistake.title}</div>
+    <MistakeArt mistake={mistake} />
+    <div style={{ minWidth: 0 }}>
+      <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 4, lineHeight: 1.2, overflowWrap: "anywhere" }}>{mistake.title}</div>
       <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55, marginBottom: 8 }}>{mistake.summary}</div>
       <div style={{ fontSize: 12.5, color: "var(--accent-ink)", fontWeight: 600 }}>Learn</div>
     </div>
@@ -4457,10 +4989,13 @@ const PreviewCanvas = ({ mode, pins, highlightId }) => {
       overflow: "hidden",
     }}>
       {baseSrc ? (
-        <img
+        <ZoomableImage
           src={baseSrc}
           alt={mode === "laser" ? "Laser pre-submit analysis preview" : "3D print pre-submit analysis preview"}
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          caption={mode === "laser" ? "Laser pre-submit analysis preview. Issue pins and surrounding text provide the readable check guidance." : "3D print pre-submit analysis preview. Issue pins and surrounding text provide the readable check guidance."}
+          className="rl-zoomable-image--absolute rl-zoomable-image--fill"
+          imageClassName="rl-image--card-close"
+          imageStyle={{ width: "100%", height: "100%", objectFit: "contain", display: "block", padding: 8, boxSizing: "border-box" }}
         />
       ) : (
         <>
@@ -4473,7 +5008,7 @@ const PreviewCanvas = ({ mode, pins, highlightId }) => {
           {mode === "laser" ? <LaserPreviewIllustration /> : <PrintPreviewIllustration />}
         </>
       )}
-      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.12))" }} />
+      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.12))", pointerEvents: "none" }} />
       {pins.map((pin, index) => (
         <div key={pin.id} style={{ position: "absolute", left: `${pin.x * 100}%`, top: `${pin.y * 100}%`, transform: "translate(-50%, -50%)" }}>
           <div style={{ display: "flex", gap: 10, alignItems: "center", transform: `translate(${pin.x > 0.5 ? -120 : 20}px, ${pin.y > 0.55 ? -10 : 0}px)` }}>
@@ -4595,6 +5130,8 @@ const SubmissionCard = ({ job, onPrimary }) => {
   const machine = MACHINES[job.machine] || {};
   const action = submissionNextAction_(job);
   const stateIndex = STUDENT_STATUS_STEPS.indexOf(job.state);
+  const isDemoSubmission = job.demoSubmission || job.data_mode === "DEMO" || String(job.id || "").startsWith("RL-DEMO");
+  const fileReference = job.file_reference || job.file_url || job.file_name || "";
   return (
     <Card padding={18}>
       <div className="dt-studio-submission-row">
@@ -4602,13 +5139,23 @@ const SubmissionCard = ({ job, onPrimary }) => {
         <div>
           <div style={{ fontSize: 19, fontWeight: 600, marginBottom: 4 }}>{job.title}</div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+            <span className="mono" style={{ fontSize: 11, color: "var(--ink-500)", background: "var(--ink-50)", border: "1px solid var(--ink-150)", borderRadius: 999, padding: "3px 8px" }}>
+              {job.id}
+            </span>
             <span style={{ fontSize: 12.5, color: machine.kind === "3D printer" ? "oklch(60% 0.15 245)" : "oklch(62% 0.16 40)", fontWeight: 600 }}>
               {machine.kind === "3D printer" ? "3D Print" : "Laser Cut"}
             </span>
+            {isDemoSubmission && (
+              <span style={{ fontSize: 11.5, color: "var(--accent-ink)", background: "var(--accent-soft)", border: "1px solid color-mix(in oklab, var(--accent) 22%, white)", borderRadius: 999, padding: "3px 8px", fontWeight: 700 }}>
+                Demo submission
+              </span>
+            )}
           </div>
           <div style={{ fontSize: 12.5, color: "var(--ink-600)", lineHeight: 1.55 }}>
             Material: {job.material || "—"}<br />
             Machine: {machine.name || job.machine}
+            {fileReference ? <><br />File reference: <span className="mono">{fileReference}</span></> : null}
+            {isDemoSubmission ? <><br />Saved as sample/demo data only.</> : null}
           </div>
         </div>
         <div>
@@ -4780,7 +5327,7 @@ const ReflectionCard = ({ job, onClick }) => {
   const tags = [reflection.conceptLearned, ...(reflection.vocabTerms || [])].filter(Boolean).slice(0, 3);
   return (
     <div style={{ display: "grid", gridTemplateColumns: "120px 1fr auto", gap: 16, alignItems: "center", padding: "14px 0", borderTop: "1px solid var(--ink-100)" }}>
-      <ReflectionThumb />
+      <ReflectionThumb job={job} />
       <div>
         <div style={{ fontSize: 18, fontWeight: 600 }}>{job.title}</div>
         <div style={{ fontSize: 11.5, color: "var(--ink-500)", marginBottom: 8 }}>{job.studentReflection?.updated_at ? "Today" : "Yesterday"}</div>
@@ -4953,14 +5500,27 @@ const StudioProcessStrip = () => (
 
 const HeroFabricationScene = ({ compact, assetKey = "heroLaserCutting", alt = "DT fabrication workspace hero", objectPosition = "center center" }) => {
   const src = studentAssetSrc_(assetKey);
+  const isStudentHomeHero = assetKey === "heroHomeLearningStudio";
+  const heroMinHeight = "clamp(210px, 20vw, 315px)";
 
   return (
-    <div style={{ minHeight: compact ? 142 : "clamp(194px, 18vw, 232px)", background: "linear-gradient(135deg, rgba(234,240,255,1), rgba(255,241,232,0.98))", position: "relative", overflow: "hidden" }}>
+    <div className="rl-image-frame rl-image--hero-contain" style={{ minHeight: heroMinHeight, height: "100%", background: isStudentHomeHero ? "#fff" : "linear-gradient(135deg, rgba(234,240,255,1), rgba(255,241,232,0.98))", position: "relative", overflow: "hidden" }}>
       {src ? (
-        <img
+        <ZoomableImage
           src={src}
           alt={alt}
-          style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition, display: "block" }}
+          caption={`${alt}. The visible page copy contains the required ReadyLoop instructions and safety boundaries.`}
+          className="rl-zoomable-image--absolute rl-zoomable-image--fill"
+          imageClassName="rl-image--hero-contain"
+          imageStyle={{
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+            objectPosition,
+            display: "block",
+            padding: isStudentHomeHero ? 0 : 10,
+            boxSizing: "border-box",
+          }}
         />
       ) : (
         <>
@@ -4971,12 +5531,12 @@ const HeroFabricationScene = ({ compact, assetKey = "heroLaserCutting", alt = "D
           <div style={{ position: "absolute", left: "22.5%", top: compact ? 56 : 80, width: compact ? 26 : 32, height: compact ? 20 : 24, borderRadius: 6, border: "2px solid rgba(255,255,255,0.72)" }} />
         </>
       )}
-      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.18))" }} />
+      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.18))", pointerEvents: "none" }} />
     </div>
   );
 };
 
-const RobotMini = ({ compact, mood = "wave" }) => {
+const RobotMini = ({ compact, mood = "wave", size }) => {
   const src = studentAssetSrc_(
     mood === "think"
       ? "coachRobotThink"
@@ -4984,44 +5544,61 @@ const RobotMini = ({ compact, mood = "wave" }) => {
         ? "coachRobotPointing"
         : "coachRobotWave"
   );
+  const robotSize = size || (compact ? 124 : 136);
+  const fallbackSize = Math.max(48, Math.round(robotSize * 0.58));
 
   return (
     <div style={{ display: "grid", placeItems: "center", padding: compact ? 0 : "6px 0 0" }}>
       {src ? (
         <img
+          className="rl-image--coach-badge"
           src={src}
           alt={mood === "think" ? "Thinking studio coach robot" : mood === "pointing" ? "Pointing studio coach robot" : "Waving studio coach robot"}
           style={{
-            width: compact ? 76 : 128,
-            height: compact ? 76 : 128,
+            width: robotSize,
+            height: robotSize,
             objectFit: "contain",
             display: "block",
             filter: "drop-shadow(0 12px 24px rgba(20,24,30,0.12))",
           }}
         />
       ) : (
-        <div style={{ width: compact ? 64 : 88, height: compact ? 64 : 88, borderRadius: "50%", background: "radial-gradient(circle at 35% 30%, rgba(255,255,255,1), rgba(225,229,244,1))", boxShadow: "0 12px 30px rgba(20,24,30,0.08)", position: "relative" }}>
-          <div style={{ position: "absolute", left: compact ? 18 : 24, top: compact ? 22 : 30, width: compact ? 28 : 40, height: compact ? 18 : 26, borderRadius: 999, background: "#222831" }} />
-          <div style={{ position: "absolute", left: compact ? 24 : 33, top: compact ? 27 : 37, width: compact ? 6 : 8, height: compact ? 6 : 8, borderRadius: "50%", background: "#55d0ff" }} />
-          <div style={{ position: "absolute", left: compact ? 39 : 47, top: compact ? 27 : 37, width: compact ? 6 : 8, height: compact ? 6 : 8, borderRadius: "50%", background: "#55d0ff" }} />
+        <div style={{ width: fallbackSize, height: fallbackSize, borderRadius: "50%", background: "radial-gradient(circle at 35% 30%, rgba(255,255,255,1), rgba(225,229,244,1))", boxShadow: "0 12px 30px rgba(20,24,30,0.08)", position: "relative" }}>
+          <div style={{ position: "absolute", left: Math.round(fallbackSize * 0.28), top: Math.round(fallbackSize * 0.34), width: Math.round(fallbackSize * 0.45), height: Math.round(fallbackSize * 0.29), borderRadius: 999, background: "#222831" }} />
+          <div style={{ position: "absolute", left: Math.round(fallbackSize * 0.38), top: Math.round(fallbackSize * 0.42), width: Math.max(5, Math.round(fallbackSize * 0.09)), height: Math.max(5, Math.round(fallbackSize * 0.09)), borderRadius: "50%", background: "#55d0ff" }} />
+          <div style={{ position: "absolute", left: Math.round(fallbackSize * 0.6), top: Math.round(fallbackSize * 0.42), width: Math.max(5, Math.round(fallbackSize * 0.09)), height: Math.max(5, Math.round(fallbackSize * 0.09)), borderRadius: "50%", background: "#55d0ff" }} />
         </div>
       )}
     </div>
   );
 };
 
-const PathwayArt = ({ icon }) => {
-  const key = icon === "laser"
-    ? "modernMakerWorkspaceWithLaserCuttingSetup"
+function studentAssetKeyForPathway_(pathway) {
+  const value = `${pathway?.title || ""} ${pathway?.body || ""}`.toLowerCase();
+  if (/laser|cut|engrave|kerf/.test(value)) return "pathwayLaserEssentialsV2";
+  if (/3d|print|stl|mesh|support/.test(value)) return "pathway3dPrintEssentialsV2";
+  if (/cad|cam/.test(value)) return "pathwayCadCamLogicV3";
+  if (/foundation|communicated|sized|prepared|technical|drawing/.test(value)) return "pathwayDtFoundationsV2";
+  return "pathwayTechnicalDrawing";
+}
+
+const PathwayArt = ({ icon, pathway }) => {
+  const key = studentAssetKeyForPathway_(pathway) || (icon === "laser"
+    ? "pathwayLaserCutBasics"
     : icon === "printer"
-      ? "creativeWorkspaceWith3dDesignTools"
-      : "creativeWorkspaceWithFabricationWorkflow";
+      ? "pathway3dPrintBasics"
+      : "pathwayTechnicalDrawing");
+  const alt = icon === "laser"
+    ? "Laser cutting pathway visual"
+    : icon === "printer"
+      ? "3D printing pathway visual"
+      : "Technical drawing pathway visual";
   const src = studentAssetSrc_(key);
 
   return (
-    <div style={{ height: 96, borderRadius: 18, background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))", border: "1px solid var(--ink-150)", display: "grid", placeItems: "center", overflow: "hidden" }}>
+    <div className="rl-image-frame rl-image--lesson-thumb dt-studio-thumb-frame" style={{ height: 174, borderRadius: 18, background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))", border: "1px solid var(--ink-150)", display: "grid", placeItems: "center", overflow: "hidden" }}>
       {src ? (
-        <img src={src} alt="Learning pathway artwork" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        <img className="rl-image--card-close dt-studio-thumb-image" src={src} alt={alt} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", padding: 6, boxSizing: "border-box" }} />
       ) : (
         <Icon name={icon} size={42} style={{ color: "var(--accent-ink)" }} />
       )}
@@ -5033,9 +5610,9 @@ const ConceptMiniArt = ({ title }) => {
   const src = studentAssetSrc_(studentAssetKeyForConcept_(title));
 
   return (
-    <div style={{ height: 72, borderRadius: 16, background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))", border: "1px solid var(--ink-150)", display: "grid", placeItems: "center", overflow: "hidden" }}>
+    <div className="rl-image-frame rl-image--lesson-thumb dt-studio-thumb-frame" style={{ height: 174, borderRadius: 16, background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))", border: "1px solid var(--ink-150)", display: "grid", placeItems: "center", overflow: "hidden" }}>
       {src ? (
-        <img src={src} alt={`${title} visual`} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        <img className="rl-image--card-close dt-studio-thumb-image" src={src} alt={`${title} visual`} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", padding: 6, boxSizing: "border-box" }} />
       ) : (
         <Icon name={/vector|line/i.test(title) ? "ruler" : /support|print|stl/i.test(title) ? "printer" : /drawing|view/i.test(title) ? "grid" : /cad|cam/i.test(title) ? "book" : "sparkles"} size={28} style={{ color: "var(--accent-ink)" }} />
       )}
@@ -5046,14 +5623,18 @@ const ConceptMiniArt = ({ title }) => {
 const ConceptFeatureVisual = ({ title }) => {
   const key = studentAssetKeyForConcept_(title);
   const src = studentAssetSrc_(key);
+  const alt = `${title} concept visual`;
 
   return (
-    <div style={{ borderRadius: 18, overflow: "hidden", border: "1px solid var(--ink-150)", background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))", minHeight: 184 }}>
+    <div className="rl-image-frame rl-image--lesson-thumb" style={{ borderRadius: 18, overflow: "hidden", border: "1px solid var(--ink-150)", background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))", minHeight: 184 }}>
       {src ? (
-        <img
+        <ZoomableImage
           src={src}
-          alt={`${title} concept visual`}
-          style={{ width: "100%", height: "100%", objectFit: key === "conceptCadToCam" ? "contain" : "cover", display: "block" }}
+          alt={alt}
+          caption={`${title} concept visual. The concept explanation beside this image is the readable source of instruction.`}
+          className="rl-zoomable-image--fill"
+          imageClassName="rl-image--card-close"
+          imageStyle={{ width: "100%", height: "100%", objectFit: "contain", display: "block", padding: 6, boxSizing: "border-box" }}
         />
       ) : (
         <CadCamMiniVisual />
@@ -5066,18 +5647,27 @@ const IssueStudyVisual = ({ issue, height = 152 }) => {
   const key = studentAssetKeyForIssue_(issue);
   const src = studentAssetSrc_(key);
   if (!src) return null;
+  const alt = `${issue?.title || issue?.term || "Issue"} teaching visual`;
   return (
-    <div style={{ height, borderRadius: 18, overflow: "hidden", border: "1px solid var(--ink-150)", background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))" }}>
-      <img src={src} alt={`${issue?.title || issue?.term || "Issue"} teaching visual`} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+    <div className="rl-image-frame rl-image--issue-preview" style={{ height, borderRadius: 18, overflow: "hidden", border: "1px solid var(--ink-150)", background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))" }}>
+      <ZoomableImage
+        src={src}
+        alt={alt}
+        caption={`${alt}. The issue title, explanation, and next action remain visible as HTML text outside the image.`}
+        className="rl-zoomable-image--fill"
+        imageClassName="rl-image--card-close"
+        imageStyle={{ width: "100%", height: "100%", objectFit: "contain", padding: 6, boxSizing: "border-box", display: "block" }}
+      />
     </div>
   );
 };
 
-const MistakeArt = () => {
-  const src = studentAssetSrc_("modernMakerWorkspaceWithGeometricFocus");
+const MistakeArt = ({ mistake }) => {
+  const src = studentAssetSrc_(studentAssetKeyForMistake_(mistake));
+  const alt = `${mistake?.title || "Common fabrication mistake"} teaching visual`;
   return (
     <div style={{ height: 92, borderRadius: 16, background: "linear-gradient(135deg, rgba(122,77,42,0.18), rgba(255,239,226,1))", border: "1px solid oklch(92% 0.06 35)", overflow: "hidden" }}>
-      {src ? <img src={src} alt="Common mistake visual" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
+      {src ? <img className="rl-image--card-close" src={src} alt={alt} style={{ width: "100%", height: "100%", objectFit: "contain", padding: 4, boxSizing: "border-box", display: "block" }} /> : null}
     </div>
   );
 };
@@ -5088,7 +5678,7 @@ const CadCamMiniVisual = ({ simple }) => {
   return (
     <div style={{ borderRadius: 18, overflow: "hidden", border: "1px solid var(--ink-150)", background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))", minHeight: simple ? 120 : 180 }}>
       {src ? (
-        <img src={src} alt="CAD to CAM concept visual" style={{ width: "100%", height: "100%", objectFit: simple ? "cover" : "contain", display: "block" }} />
+        <img className="rl-image--card-close" src={src} alt="CAD to CAM concept visual" style={{ width: "100%", height: "100%", objectFit: "contain", padding: simple ? 4 : 8, boxSizing: "border-box", display: "block" }} />
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 38px 1fr", gap: 8, alignItems: "center", height: "100%", padding: simple ? 8 : 12 }}>
           <div style={{ padding: simple ? 8 : 12, borderRadius: 14, background: "linear-gradient(135deg, rgba(245,247,250,1), rgba(255,255,255,1))", border: "1px solid var(--ink-150)", textAlign: "center" }}>
@@ -5133,11 +5723,11 @@ const LegendDot = ({ color, label }) => (
 );
 
 const JobThumbnail = ({ machine, title }) => {
-  const src = studentAssetSrc_(studentAssetKeyForMachine_(machine));
+  const src = studentAssetSrc_(studentAssetKeyForMachine_(machine, title));
   return (
     <div style={{ width: 130, height: 104, borderRadius: 18, background: machine.kind === "3D printer" ? "linear-gradient(135deg, rgba(120,100,255,0.15), rgba(238,242,255,1))" : "linear-gradient(135deg, rgba(160,93,33,0.18), rgba(255,238,223,1))", border: "1px solid var(--ink-150)", display: "grid", placeItems: "center", overflow: "hidden" }}>
       {src ? (
-        <img src={src} alt={`${title || "Submission"} thumbnail`} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        <img className="rl-image--card-close" src={src} alt={`${title || "Submission"} thumbnail`} style={{ width: "100%", height: "100%", objectFit: "contain", padding: 4, boxSizing: "border-box", display: "block" }} />
       ) : (
         <Icon name={machine.kind === "3D printer" ? "printer" : "laser"} size={40} style={{ color: machine.kind === "3D printer" ? "oklch(60% 0.15 245)" : "oklch(66% 0.16 40)" }} />
       )}
@@ -5198,11 +5788,11 @@ const ConceptTile = ({ concept, onClick, active }) => (
   </button>
 );
 
-const ReflectionThumb = () => {
-  const src = studentAssetSrc_("thumbReflectionStudio");
+const ReflectionThumb = ({ job }) => {
+  const src = studentAssetSrc_(studentAssetKeyForMachine_(job?.machine || job?.machine_kind || "", job?.title));
   return (
     <div style={{ width: 110, height: 80, borderRadius: 16, background: "linear-gradient(135deg, rgba(173,134,90,0.24), rgba(255,239,220,1))", border: "1px solid var(--ink-150)", overflow: "hidden" }}>
-      {src ? <img src={src} alt="Reflection concept thumbnail" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
+      {src ? <img className="rl-image--card-close" src={src} alt={`${job?.title || "Reflection project"} thumbnail`} style={{ width: "100%", height: "100%", objectFit: "contain", padding: 4, boxSizing: "border-box", display: "block" }} /> : null}
     </div>
   );
 };

@@ -2,7 +2,7 @@
 
 ## 60-Second Pitch
 
-MakeReady: Learn Before You Submit is the competition-facing learning layer inside DT Learning Studio. It builds on the school DT fabrication dashboard, which already proved the workflow through nearly 500 historical laser cut and 3D print submissions.
+ReadyLoop: AI-Supported IB Design Technology Learning Before Fabrication is the competition-facing learning layer inside DT Learning Studio. It builds on the school DT fabrication dashboard, which already proved the workflow through nearly 500 laser cut and 3D print submissions.
 
 The project is not an autonomous grader or a replacement for staff. It is an AI-supported learning and revision framework embedded into a real school workflow. Students learn one concept, check one likely issue, submit with guidance, revise returned work, and reflect on what improved. Teachers and technicians keep all human judgement, approval, rejection, grading, and production decisions.
 
@@ -29,7 +29,7 @@ The project is not an autonomous grader or a replacement for staff. It is an AI-
 ## Ask Coach Questions To Use
 
 - What is this project?
-- How does MakeReady fit AIREA Stream 1?
+- How does ReadyLoop fit AIREA Stream 1?
 - Is AI grading students?
 - Does AI replace teachers?
 - Does AI replace technicians?
@@ -47,8 +47,8 @@ The project is not an autonomous grader or a replacement for staff. It is an AI-
 
 ## What Not To Claim
 
-- Do not claim AI grades students.
-- Do not claim AI approves or rejects jobs.
+- Do not describe AI as doing student grading.
+- Do not describe AI as doing job approval or rejection.
 - Do not claim AI replaces teachers or technicians.
 - Do not claim live file parsing catches every issue.
 - Do not claim public demo data is real student data.

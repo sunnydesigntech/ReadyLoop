@@ -3,7 +3,7 @@
 ## Student Features
 
 - Home learning studio with hero, next actions, journey, and support rail.
-- CardQuest AI demo with misconception feedback, concept refresher, retry, and bounded AI framing.
+- ReadyLoop Coach demo with misconception feedback, concept refresher, retry, and bounded AI framing.
 - Ask Coach for DT concepts, machine rules, submission preparation, revision support, and reflection help.
 - Pre-Submit Check for Laser Cut and 3D Print modes.
 - Guided submission pathway with learning support and validation.
@@ -40,14 +40,14 @@
 ## AI / Coach Features
 
 - Bounded Ask Coach.
-- CardQuest deterministic demo.
+- ReadyLoop deterministic coach demo.
 - Concept library and misconception-aware answer coverage.
-- Judge-facing AI grading/human oversight answer.
+- Judge-facing AI grading/human oversight answer, including explicit approve/reject/schedule/fabricate boundaries.
 - Role-context reset for Ask Coach thread safety.
 
 ## Deployment And Tests
 
 - Public deployment: `AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g`
-- Deployed version: `@113`
-- Full test result: 268 passed, 0 failed.
+- Deployed version: `@146`
+- Full test result: 326 passed, 0 failed.
 - Public URL HTTP status: 200.

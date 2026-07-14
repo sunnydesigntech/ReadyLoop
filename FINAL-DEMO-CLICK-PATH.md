@@ -7,7 +7,7 @@ https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpN
 
 Click: Overview tab.
 
-Expected result: The judge-facing landing page appears with MakeReady, AIREA Stream 1, existing dashboard origin, nearly 500 submissions, human-led AI boundaries, role panels, live demo pathways, and sample-data disclaimer.
+Expected result: The judge-facing landing page appears with ReadyLoop, AIREA Stream 1, the existing DT dashboard origin, nearly 500 submissions, human-led AI boundaries, role panels, live demo pathways, and sample-data disclaimer.
 
 ## 2. Click Student learning loop
 

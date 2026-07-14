@@ -2,7 +2,7 @@
 
 ## Project Concept
 
-MakeReady: Learn Before You Submit is the competition-facing learning layer inside DT Learning Studio. The product reframes fabrication submission as a guided learning loop where students learn one DT concept, run one check, receive misconception-based support, retry, and move into submission or revision with more confidence.
+ReadyLoop: AI-Supported IB Design Technology Learning Before Fabrication is the competition-facing learning layer inside DT Learning Studio. The product reframes fabrication submission as a guided learning loop where students learn one IB Design Technology concept, run one check, receive misconception-based support, retry, and move into submission or revision with more confidence.
 
 ## Operational Origin
 
@@ -20,7 +20,7 @@ This fits AIREA 2026 Stream 1: Use of GenAI Tools because GenAI is integrated in
 
 https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec
 
-Current deployed version: `@119`
+Current deployed version: `@146`
 
 ## Remaining Optional Polish
 

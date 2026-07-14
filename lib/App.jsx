@@ -28,9 +28,9 @@ const App = () => {
     // In production (Apps Script), __DT_ROLE is server-injected; honour it.
     const serverRole = (window.__DT_ROLE && !readDemoMode()) ? window.__DT_ROLE : null;
     if (serverRole) return { ...TWEAKS, role: serverRole };
-    // In demo mode (competition / anonymous visitor) start on the judge-facing
-    // Overview so the public URL explains the project without presenter setup.
-    if (readDemoMode()) return { ...TWEAKS, role: 'demo' };
+    // In demo mode (competition / anonymous visitor) start on the student
+    // dashboard. The Overview remains available from the role switcher.
+    if (readDemoMode()) return { ...TWEAKS, role: 'student' };
     return TWEAKS;
   });
   const [tweaksVisible, setTweaksVisible] = React.useState(false);
@@ -122,6 +122,7 @@ const App = () => {
     window.__DT_ACTOR !== "anonymous@public"
   ) ? window.__DT_ACTOR : null;
   const demoMode = readDemoMode();
+  const readyLoopMode = window.__READYLOOP_MODE || (demoMode ? "PUBLIC_DEMO" : "SCHOOL_INTERNAL");
   const isAdmin = role === "admin";
   const demoJob = jobs.find(j => j.id === "J-2043");
   const currentAskJob = role === "student"
@@ -144,10 +145,24 @@ const App = () => {
         : role === "admin"
           ? "How should this platform describe bounded AI support and human oversight?"
           : role === "demo"
-            ? "Explain how DT Learning Studio turns fabrication submission into a GenAI-supported learning and revision loop."
+            ? "Explain how ReadyLoop turns IB Design Technology fabrication submission into a GenAI-supported learning and revision loop."
             : "";
-  const askConversationKey = `${role}:${screen.name}:${currentAskJob?.id || "no-job"}`;
   const askContext = React.useMemo(() => {
+    const learningLoopByPage = {
+      home: "learn",
+      journey: "learn",
+      studio: "learn",
+      concepts: "learn",
+      progress: "learn",
+      presubmit: "check",
+      submit: "submit",
+      status: "submit",
+      submissions: "submit",
+      needsfix: "revise",
+      revision: "revise",
+      reflect: "reflect",
+      help: "support",
+    };
     const actorKey = actorEmail ? actorEmail.toLowerCase() : "";
     const recency = (job) => Date.parse(job.updated_at || job.submitted_at || "") || 0;
     const relevantJobs = actorEmail
@@ -163,6 +178,44 @@ const App = () => {
     const learningProfile = window.deriveStudentLearningProfile
       ? window.deriveStudentLearningProfile(relevantJobs, tweaks.year)
       : null;
+    const sessionStudyProgress = (() => {
+      try {
+        const storage = window.sessionStorage || window.localStorage;
+        const parsed = storage && JSON.parse(storage.getItem("readyloop_student_study_progress_v1") || "{}");
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch {
+        return {};
+      }
+    })();
+    const sessionQuizEntries = Object.values(sessionStudyProgress.quizAttempts || {});
+    const selectedIssueContext = (() => {
+      try {
+        const parsed = JSON.parse((window.sessionStorage || window.localStorage)?.getItem("readyloop_selected_issue_context_v1") || "null");
+        return parsed && typeof parsed === "object" ? parsed : null;
+      } catch {
+        return null;
+      }
+    })();
+    const orderedRelevantJobs = relevantJobs
+      .slice()
+      .sort((a, b) => recency(b) - recency(a));
+    const latestSubmission = orderedRelevantJobs[0] || null;
+    const latestSubmissionIssues = normalizeIssues(latestSubmission);
+    const readyJobsCount = learningProfile?.readyJobsCount || relevantJobs.filter(job => ["approved", "in_queue", "in_production", "completed"].includes(job.state)).length;
+    const completedJobsCount = learningProfile?.completedJobsCount || relevantJobs.filter(job => job.state === "completed").length;
+    const reflectionCount = learningProfile?.reflectionCount || relevantJobs.filter(job => job.studentReflection).length;
+    const confidenceScore = Math.min(92, 54 + readyJobsCount * 8 + reflectionCount * 4 + completedJobsCount * 3);
+    const classSignals = window.deriveClassLearningSignals ? window.deriveClassLearningSignals(jobs) : null;
+    const statusCounts = jobs.reduce((acc, job) => {
+      const state = job.state || "unknown";
+      acc[state] = (acc[state] || 0) + 1;
+      return acc;
+    }, {});
+    const maskedStudentName = (name) => {
+      const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "";
+      return parts.length === 1 ? parts[0] : `${parts[0]} ${parts[1][0]}.`;
+    };
     const history = relevantJobs
       .slice()
       .sort((a, b) => recency(b) - recency(a))
@@ -184,6 +237,79 @@ const App = () => {
       });
     const currentIssueRecords = currentAskJob ? issueRecordsFor(currentAskJob) : [];
     return {
+      role,
+      currentPage: screen.name,
+      learningLoopStep: learningLoopByPage[screen.name] || "learn",
+      dataMode: readyLoopMode,
+      safetyBoundary: "AI explains and suggests learning next steps; teachers and technicians make final review, approval, rejection, safety, and fabrication decisions.",
+      learningContext: {
+        currentPage: screen.name,
+        loopStep: learningLoopByPage[screen.name] || "learn",
+        selectedIssue: screen.name === "presubmit" ? selectedIssueContext : null,
+        confidenceScore,
+        completedLessonsCount: Math.max(1, (learningProfile?.featuredConcepts || []).length + reflectionCount),
+        sessionOpenedLessonsCount: Array.isArray(sessionStudyProgress.openedConceptIds) ? sessionStudyProgress.openedConceptIds.length : 0,
+        sessionQuizAttemptCount: sessionQuizEntries.reduce((total, entry) => total + (entry?.attempts || 0), 0),
+        sessionQuizCorrectCount: sessionQuizEntries.filter(entry => entry?.correct).length,
+        lastOpenedConceptId: sessionStudyProgress.lastOpenedConceptId || null,
+        currentConceptFocus: learningProfile?.currentFocus?.title || learningProfile?.recommendedFocus?.title || null,
+        recommendedConceptFocus: learningProfile?.recommendedFocus?.title || null,
+        readinessNote: learningProfile?.progressNote || null,
+        activeRevisionCount: learningProfile?.openRevisions || 0,
+        readySubmissionsCount: readyJobsCount,
+        reflectionCount,
+      },
+      submissionContext: latestSubmission ? {
+        latestSubmissionId: latestSubmission.id,
+        latestSubmissionTitle: latestSubmission.title,
+        latestSubmissionStatus: latestSubmission.state,
+        latestIssueCodes: latestSubmissionIssues,
+        machine: latestSubmission.machine,
+        machineLabel: (window.MACHINES?.[latestSubmission.machine] || {}).name || latestSubmission.machine,
+        material: latestSubmission.material,
+        dataMode: latestSubmission.dataMode || latestSubmission.data_mode || readyLoopMode,
+        fileReferencePresent: Boolean(latestSubmission.file_reference || latestSubmission.file_url || latestSubmission.file_drive_id),
+        fileAnalysis: latestSubmission.fileAnalysis ? {
+          mode: latestSubmission.fileAnalysis.mode,
+          issueCodes: (latestSubmission.fileAnalysis.detectedIssues || []).map(issue => issue.issueCode).filter(Boolean).slice(0, 8),
+          unsupportedChecks: (latestSubmission.fileAnalysis.unsupportedChecks || []).slice(0, 4),
+          boundary: latestSubmission.fileAnalysis.aiBoundaryMessage,
+        } : null,
+      } : null,
+      roleContext: role === "teacher" ? {
+        classGroup: "sample IB DT class",
+        repeatedIssueCodes: (classSignals?.topCodes || []).slice(0, 6).map(item => item.code || item.id || item.label).filter(Boolean),
+        misconceptionSignals: (classSignals?.topFamilies || classSignals?.familyStats || []).slice(0, 4).map(item => item.title || item.label).filter(Boolean),
+        followUpCount: jobs.filter(job => job.state === "needs_fix").length,
+        dataMode: readyLoopMode,
+      } : role === "technician" ? {
+        queueCounts: statusCounts,
+        latestSubmission: latestSubmission ? {
+          id: latestSubmission.id,
+          title: latestSubmission.title,
+          status: latestSubmission.state,
+          machine: latestSubmission.machine,
+          material: latestSubmission.material,
+          issueCodes: latestSubmissionIssues,
+          fileReferencePresent: Boolean(latestSubmission.file_reference || latestSubmission.file_url || latestSubmission.file_drive_id),
+          fileAnalysisMode: latestSubmission.fileAnalysis?.mode || null,
+          fileAnalysisIssueCodes: (latestSubmission.fileAnalysis?.detectedIssues || []).map(issue => issue.issueCode).filter(Boolean).slice(0, 8),
+        } : null,
+        humanDecisionBoundary: "Technician applies approve, queue, send-back, reject, in-production, and completed decisions.",
+        dataMode: readyLoopMode,
+      } : role === "admin" ? {
+        mode: readyLoopMode,
+        publicDemo: readyLoopMode === "PUBLIC_DEMO",
+        sheetMode: readyLoopMode === "PUBLIC_DEMO" ? "session/demo storage unless explicitly configured" : "configured school Sheet required",
+        driveMode: readyLoopMode === "PUBLIC_DEMO" ? "file reference only" : "configured Drive evidence folder required",
+        mailMode: readyLoopMode === "PUBLIC_DEMO" ? "preview/status only" : "explicit email configuration required",
+        auditSummary: "Status and review actions should create audit events in school-internal mode.",
+      } : role === "demo" ? {
+        mode: readyLoopMode,
+        project: "ReadyLoop: AI-Supported IB Design Technology Learning Before Fabrication",
+        loop: "Learn · Check · Submit · Revise · Reflect",
+        publicDemoBoundary: "sample/demo data only",
+      } : null,
       history,
       currentJob: currentAskJob ? {
         id: currentAskJob.id,
@@ -197,6 +323,20 @@ const App = () => {
         machineLabel: (window.MACHINES?.[currentAskJob.machine] || {}).name || currentAskJob.machine,
         machineProcess: (window.MACHINES?.[currentAskJob.machine] || {}).process || "",
         material: currentAskJob.material,
+        fileAnalysis: currentAskJob.fileAnalysis ? {
+          mode: currentAskJob.fileAnalysis.mode,
+          accessStatus: currentAskJob.fileAnalysis.accessStatus,
+          issueCodes: (currentAskJob.fileAnalysis.detectedIssues || []).map(issue => issue.issueCode).filter(Boolean).slice(0, 8),
+          issues: (currentAskJob.fileAnalysis.detectedIssues || []).slice(0, 4).map(issue => ({
+            issueCode: issue.issueCode,
+            severity: issue.severity,
+            evidence: issue.evidence,
+            suggestedFix: issue.suggestedFix,
+            relatedConcept: issue.relatedConcept,
+          })),
+          unsupportedChecks: (currentAskJob.fileAnalysis.unsupportedChecks || []).slice(0, 4),
+          boundary: currentAskJob.fileAnalysis.aiBoundaryMessage,
+        } : null,
         year: currentAskJob.year,
         pathway: currentAskJob.pathway,
         note: currentAskJob.note || "",
@@ -270,7 +410,25 @@ const App = () => {
       } : null,
       reflection: currentAskJob?.studentReflection || learningProfile?.latestReflection || null,
     };
-  }, [actorEmail, currentAskJob, jobs, tweaks.year]);
+  }, [actorEmail, askOpen, currentAskJob, jobs, readyLoopMode, role, screen.name, tweaks.year]);
+
+  const askConversationKey = React.useMemo(() => {
+    const selectedIssue = askContext?.learningContext?.selectedIssue;
+    const selectedIssueCode = selectedIssue?.issueCode || selectedIssue?.code || selectedIssue?.key || "no-issue";
+    const analysis = askContext?.currentJob?.fileAnalysis || askContext?.submissionContext?.fileAnalysis || null;
+    const analysisKey = analysis
+      ? [
+          analysis.mode || "analysis",
+          (analysis.issueCodes || analysis.issues || [])
+            .map(issue => typeof issue === "string" ? issue : issue?.issueCode)
+            .filter(Boolean)
+            .slice(0, 3)
+            .join("+") || "no-analysis-issues",
+        ].join(":")
+      : "no-analysis";
+    const statusKey = askContext?.currentJob?.state || askContext?.submissionContext?.latestSubmissionStatus || "no-status";
+    return [role, screen.name, currentAskJob?.id || "no-job", selectedIssueCode, analysisKey, statusKey].join("|");
+  }, [askContext, currentAskJob?.id, role, screen.name]);
 
   const openJob = (id) => {
     const j = jobs.find(x => x.id === id);
@@ -306,6 +464,7 @@ const App = () => {
 
   // Technician/admin review actions — optimistic update then server sync
   const handleJobUpdate = (jobId, newState, { codes, note, issuePins } = {}) => {
+    const previousJob = baseJobs.find(j => j.id === jobId) || null;
     // Optimistic update so the UI responds immediately
     setBaseJobs(prev => prev.map(j => j.id === jobId ? {
       ...j,
@@ -326,6 +485,12 @@ const App = () => {
         }
         // Refresh the full list after a write to stay in sync
         setTimeout(fetchJobs, 1000);
+      })
+      .catch(err => {
+        if (previousJob) {
+          setBaseJobs(prev => prev.map(j => j.id === jobId ? previousJob : j));
+        }
+        throw err;
       });
   };
 
@@ -351,6 +516,24 @@ const App = () => {
         throw err;
       });
   };
+
+  const handleSubmissionCreated = React.useCallback((job) => {
+    if (job && job.id) {
+      setBaseJobs(prev => {
+        const exists = prev.some(existing => existing.id === job.id);
+        return exists
+          ? prev.map(existing => existing.id === job.id ? { ...existing, ...job } : existing)
+          : [job, ...prev];
+      });
+      setNewActivity({ jobId: job.id, title: job.title || job.id, state: job.state || "submitted" });
+      setTimeout(() => setNewActivity(null), 4000);
+      setScreen({ name: "status", jobId: job.id });
+      return;
+    }
+    setScreen({ name: "submissions", jobId: null });
+    setTimeout(fetchJobs, 1000);
+  }, [fetchJobs]);
+
 
   const AppBarView = window.AppBar || null;
   const SubmissionFormView = window.SubmissionForm || null;
@@ -388,8 +571,9 @@ const App = () => {
       content = SubmissionFormView
         ? <SubmissionFormView
             year={tweaks.year} genaiLevel={tweaks.genaiLevel}
+            revisionSourceJob={jobs.find(x => x.id === screen.jobId) || null}
             onCancel={() => setScreen({ name: "presubmit" })}
-            onSubmit={() => setScreen({ name: "submissions" })}
+            onSubmit={handleSubmissionCreated}
             onOpenAsk={openAsk} />
         : runtimeFallback("Submit view unavailable", "The submission form module did not register in this runtime.");
     } else if (screen.name === "needsfix") {
@@ -399,7 +583,12 @@ const App = () => {
     } else if (screen.name === "status") {
       const j = jobs.find(x => x.id === screen.jobId);
       if (!j) { content = null; setScreen({ name: "submissions" }); }
-      else content = <StatusView job={j} onBack={() => setScreen({ name: "submissions", jobId: j.id })} />;
+      else content = <StatusView
+        job={j}
+        onBack={() => setScreen({ name: "submissions", jobId: j.id })}
+        onAsk={openAsk}
+        onCheckAgain={() => setScreen({ name: "presubmit", jobId: j.id })}
+      />;
     } else {
       const studentPage = STUDENT_PAGES.includes(screen.name) ? screen.name : "home";
       content = StudentStudioView
@@ -440,7 +629,7 @@ const App = () => {
       {AppBarView ? (
         <AppBarView
           role={role} setRole={handleRoleChange}
-          onOpenAsk={() => openAsk(defaultAskSeed)}
+          onOpenAsk={() => openAsk("")}
           demoState={tweaks.demoState} setDemoState={(v) => setTweak("demoJobState", v)}
           genaiLevel={tweaks.genaiLevel} setGenaiLevel={(v) => setTweak("genaiLevel", v)}
           year={tweaks.year} setYear={(v) => setTweak("year", v)}
@@ -469,6 +658,7 @@ const App = () => {
       <AskPanel
         open={askOpen}
         onClose={() => setAskOpen(false)}
+        role={role}
         year={tweaks.year}
         actor={actorEmail}
         scopedContext={askContext}
@@ -493,10 +683,15 @@ const overviewAssetSrc_ = (...keys) => {
   return "";
 };
 
-const OVERVIEW_ASK_PROMPT = "Explain how MakeReady: Learn Before You Submit uses DT fabrication submissions as a GenAI-supported learning and revision loop, while keeping teachers and technicians in control.";
+const OVERVIEW_ASK_PROMPT = "Explain how ReadyLoop uses IB Design Technology fabrication submissions as a GenAI-supported learning and revision loop, while keeping teachers and technicians in control.";
 
 const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
   const heroSrc = overviewAssetSrc_(
+    "heroOverviewSystemLoopV3",
+    "heroOverviewReadyLoopV2",
+    "heroOverviewReadyLoop",
+    "heroHomeLearningStudio",
+    "heroStudyStudio",
     "modernMakerWorkspaceWithCreativeTools",
     "creativeWorkspaceWithFabricationWorkflow",
     "modernMakerWorkspaceWithLaserCuttingSetup",
@@ -505,10 +700,73 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
 
   const stats = [
     { label: "Original build", value: "2 days", icon: "settings" },
-    { label: "Submissions supported", value: "500+", icon: "queue" },
-    { label: "Workspace tools", value: "3", icon: "grid" },
+    { label: "Early submissions", value: "500+", icon: "queue" },
+    { label: "Owner-reported requests", value: "1200+", icon: "history" },
     { label: "Role views", value: "5", icon: "users" },
     { label: "Learning loops", value: "186", icon: "history" },
+  ];
+  const visualStory = [
+    {
+      label: "1 · Learn and check",
+      title: "Understand the idea before the machine",
+      body: "Study Studio and Pre-Submit Check turn common file risks into visual DT concepts, a clear check, and one safe next action.",
+      src: overviewAssetSrc_("heroStudyStudio", "heroHomeLearningStudio"),
+      alt: "ReadyLoop student learning studio with fabrication concepts and checks",
+      onClick: () => onJumpTo("student", { name: "studio", jobId: null }),
+    },
+    {
+      label: "2 · Submit and review",
+      title: "Keep workshop decisions human-controlled",
+      body: "Structured evidence reaches the technician queue, where staff—not AI—review files, apply issue codes, and decide what happens next.",
+      src: overviewAssetSrc_("heroTechnicianReviewV3", "heroTechnicianQueue"),
+      alt: "ReadyLoop technician workspace for human-controlled fabrication review",
+      onClick: () => onJumpTo("technician"),
+    },
+    {
+      label: "3 · Revise and teach",
+      title: "Return feedback as learning evidence",
+      body: "Students revise and reflect while teachers see patterns they can turn into focused follow-up and calm mini-lessons.",
+      src: overviewAssetSrc_("heroTeacherStudioV3", "heroTeacherMonitoring", "heroJourneyProgress"),
+      alt: "ReadyLoop teacher studio turning workshop feedback into learning evidence",
+      onClick: () => onJumpTo("teacher"),
+    },
+  ];
+  const projectMap = [
+    {
+      icon: "globe",
+      label: "Origin",
+      title: "A real DT request workflow",
+      body: "The first version used Google Forms, Apps Script, Sheets, Drive, and Gmail to collect fabrication requests, track jobs, and return technician feedback.",
+    },
+    {
+      icon: "warn",
+      label: "Learning gap",
+      title: "Students needed help before upload",
+      body: "The recurring problem was not only queue management. Students needed clearer DT concepts, file checks, and revision language before a technician saw the work.",
+    },
+    {
+      icon: "sparkles",
+      label: "ReadyLoop layer",
+      title: "Workshop feedback becomes pedagogy",
+      body: "ReadyLoop turns common workshop issues into Learn -> Check -> Submit -> Review -> Return -> Revise -> Reflect, with AI used at teachable moments.",
+    },
+  ];
+  const boundaryCards = [
+    {
+      icon: "check",
+      label: "Public demo today",
+      body: "Sample/session data only, deterministic AI Coach v2, zoomable visuals, and role views for student, teacher, technician, admin, and reviewer.",
+    },
+    {
+      icon: "x",
+      label: "Not enabled here",
+      body: "No live student data, no real Gmail sending, no private Drive fetch, no production Sheet writes, no live LLM calls, and no AI approval or grading.",
+    },
+    {
+      icon: "info",
+      label: "School use gate",
+      body: "SCHOOL_INTERNAL remains disabled until a school-owned Apps Script project, Sheet, policies, staff UAT evidence, and leadership sign-off exist.",
+    },
   ];
   const workflowSteps = [
     { num: "1", icon: "book", title: "Learn", body: "Students explore concepts and real workshop examples with issue codes." },
@@ -518,10 +776,17 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
     { num: "5", icon: "sparkles", title: "Reflect", body: "Students reflect on what they improved and why it matters." },
   ];
   const differentiators = [
-    { icon: "globe", label: "Real workflow", body: "Built from a Google Apps Script, Sheets, Drive, and Gmail dashboard that handled 500+ DT fabrication submissions." },
+    { icon: "globe", label: "Real workflow", body: "Grew from a Google Forms and Workspace request workflow: nearly 500 early submissions in repo evidence, with 1200+ wider requests reported by the owner." },
     { icon: "book", label: "IB DT pedagogy", body: "Every returned job names a concept: CAD/CAM, vector paths, tolerance, material thickness, supports, or reflection." },
     { icon: "users", label: "Equity", body: "The quiet student gets the same patient explanation as the confident one, before confidence or material is wasted." },
     { icon: "info", label: "Safeguards", body: "AI never grades, approves, rejects, fabricates, or replaces teachers and technicians. Humans lead all decisions." },
+  ];
+  const aireaEvidence = [
+    { icon: "target", label: "Problem relevance", body: "Targets repeated workshop errors that students actually meet in laser cutting and 3D printing workflows." },
+    { icon: "settings", label: "Feasible platform", body: "Topic 6 fit: AI is integrated into a Google Apps Script learning platform and workshop workflow, not bolted on as a standalone chatbot." },
+    { icon: "sparkles", label: "Responsible GenAI", body: "The local AI Coach explains DT concepts and next checks; it does not grade, approve, inspect hidden files, or replace staff." },
+    { icon: "history", label: "Learning outcome path", body: "Each loop connects a file issue to a DT concept, a safer next action, a revision, and a reflection habit." },
+    { icon: "shield", label: "Sustainable scale", body: "Real school use remains gated by school-owned setup evidence, staff UAT, privacy review, and sign-off." },
   ];
   const roles = [
     { icon: "user", label: "Student", body: "Learn at their pace, get feedback, revise, and track progress." },
@@ -538,25 +803,55 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
     { icon: "settings", label: "Technician queue", onClick: () => onJumpTo("technician") },
     { icon: "info", label: "Admin safeguards", onClick: () => onJumpTo("admin") },
   ];
+  const featureOverview = [
+    { icon: "book", title: "Study Studio", body: "Concept pathways, mini-lessons, common mistakes, and quick checks before making.", onClick: () => onJumpTo("student", { name: "studio", jobId: null }) },
+    { icon: "check", title: "Pre-Submit Check", body: "Machine-aware checks explain likely file risks and the next safe action.", onClick: () => onJumpTo("student", { name: "presubmit", jobId: null }) },
+    { icon: "upload", title: "Guided Submission", body: "A structured fabrication request flow captures intent, material, machine, files, and evidence.", onClick: () => onJumpTo("student", { name: "submissions", jobId: null }) },
+    { icon: "history", title: "Revision Clinic", body: "Returned issue codes become visual explanations, coached retries, and reflection prompts.", onClick: () => onJumpTo("student", { name: "revision", jobId: "J-2043" }) },
+    { icon: "sparkles", title: "ReadyLoop Coach", body: "Role-aware help explains concepts and next checks without grading or approval.", onClick: () => onOpenAsk(OVERVIEW_ASK_PROMPT) },
+    { icon: "grid", title: "Teacher Studio", body: "Class signals become targeted reteach plans, follow-up prompts, and learning evidence.", onClick: () => onJumpTo("teacher") },
+    { icon: "settings", title: "Technician Workspace", body: "A human-controlled queue combines submission preview, review evidence, issue codes, and workflow actions.", onClick: () => onJumpTo("technician") },
+    { icon: "shield", title: "System Governance", body: "Authorized administrators monitor deployment, storage, access, audit, privacy, and AI safeguards.", onClick: () => onJumpTo("admin") },
+  ];
 
   return (
     <div className="dt-overview-shell">
       <section className="dt-overview-hero" aria-labelledby="overview-hero-title">
         <div className="dt-overview-hero-copy">
           <div className="dt-overview-eyebrow">
-            AIREA 2026 · STREAM 1 · USE OF GENAI TOOLS · VICTORIA SHANGHAI ACADEMY
+            AIREA 2026 · STREAM 1 · TOPIC 6 · EFFECTIVE INTEGRATION OF GENAI TOOLS
           </div>
-          <div className="dt-overview-project-title">MakeReady: Learn Before You Submit</div>
+          <div className="dt-overview-project-title">ReadyLoop: AI-Supported IB Design Technology Learning Before Fabrication</div>
+          <div className="dt-overview-loop-tagline">準備好，先好交 · Learn · Check · Submit · Revise · Reflect</div>
           <h1 id="overview-hero-title" className="dt-overview-headline">
-            An AI-supported IB Design Technology self-study platform, using real workshop feedback as the teaching material.
+            Meet ReadyLoop: learn, check, submit, revise, and reflect before fabrication.
           </h1>
           <p className="dt-overview-intro">
-            MakeReady / DT Learning Studio builds on a real school fabrication dashboard first built in two days with Google Apps Script, Sheets, Drive, and Gmail. After supporting more than 500 laser cutting and 3D printing submissions, it now adds a student learning layer with concept cards, issue codes, AI explanation, revision coaching, and reflection — turning workshop feedback into living IB Design Technology teaching material.
+            ReadyLoop turns real workshop feedback into learning before fabrication. Students learn, check, submit, revise, and reflect while teachers, technicians, and authorized administrators remain in clearly bounded human-led roles.
+          </p>
+          <div className="dt-overview-hero-actions" aria-label="Start exploring ReadyLoop">
+            <Button variant="accent" icon="book" onClick={() => onJumpTo("student", { name: "home", jobId: null })}>Start student demo</Button>
+            <Button variant="secondary" icon="arrow-right" onClick={() => document.getElementById("overview-connected-loop")?.scrollIntoView({ behavior: "smooth", block: "start" })}>See the connected loop</Button>
+            <Button variant="ghost" icon="sparkles" onClick={() => onOpenAsk(OVERVIEW_ASK_PROMPT)}>Ask ReadyLoop Coach</Button>
+          </div>
+          <div className="dt-overview-proof-row" aria-label="ReadyLoop origin and scale">
+            <span><strong>2-day</strong> original workflow build</span>
+            <span><strong>500+</strong> early submissions in repo evidence</span>
+            <span><strong>1200+</strong> wider requests owner-reported</span>
+          </div>
+          <p className="dt-overview-origin-note">
+            ReadyLoop / DT Learning Studio grew from a real Google Forms and Google Workspace DT fabrication request workflow first built in two days. Repo evidence records nearly 500 early laser cutting and 3D printing submissions; the owner reports the wider workflow has since handled 1200+ requests. ReadyLoop adds the missing learning layer before submission.
           </p>
         </div>
         <div className="dt-overview-hero-visual" aria-label="CAD, 3D modelling, and laser cutting studio visual">
           {heroSrc ? (
-            <img src={heroSrc} alt="DT workspace showing CAD, 3D design, and laser cutting" />
+            <ZoomableImage
+              src={heroSrc}
+              alt="DT workspace showing CAD, 3D design, and laser cutting"
+              caption="ReadyLoop overview visual showing CAD, 3D design, and laser cutting as a supporting public-demo illustration."
+              className="rl-zoomable-image--fill"
+              imageClassName="rl-image--hero-contain"
+            />
           ) : (
             <div className="dt-overview-hero-fallback">
               <Icon name="laser" size={44} />
@@ -569,6 +864,41 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
 
       <section className="dt-overview-stats" aria-label="Overview statistics">
         {stats.map((stat) => <OverviewStat key={stat.label} {...stat} />)}
+      </section>
+
+      <section id="overview-connected-loop" className="dt-overview-card dt-overview-story-card" aria-labelledby="overview-story-title">
+        <div className="dt-overview-section-heading">
+          <div>
+            <div className="dt-overview-card-title">ONE CONNECTED READYLOOP</div>
+            <h2 id="overview-story-title">From a student question to safer making—and back to learning.</h2>
+          </div>
+          <p>Three purpose-built views share one learning loop while preserving the different responsibilities of students, teachers, and technicians.</p>
+        </div>
+        <div className="dt-overview-story-grid">
+          {visualStory.map((item) => <OverviewStory key={item.label} {...item} />)}
+        </div>
+      </section>
+
+      <section id="overview-features" className="dt-overview-card dt-overview-feature-card" aria-label="ReadyLoop feature overview">
+        <div className="dt-overview-card-title">READYLOOP AT A GLANCE · EXPLORE EVERY MAJOR FEATURE</div>
+        <p className="dt-overview-feature-intro">Start here for the complete product summary, then open any feature to demonstrate the connected student, teacher, technician, or administrator experience.</p>
+        <div className="dt-overview-feature-grid">
+          {featureOverview.map((feature) => <OverviewFeature key={feature.title} {...feature} />)}
+        </div>
+      </section>
+
+      <section id="overview-origin" className="dt-overview-card dt-overview-project-map-card" aria-label="ReadyLoop project map">
+        <div className="dt-overview-card-title">PROJECT MAP · FROM REQUEST DASHBOARD TO LEARNING PLATFORM</div>
+        <div className="dt-overview-project-map-grid">
+          {projectMap.map((item) => <OverviewProjectMapItem key={item.label} {...item} />)}
+        </div>
+      </section>
+
+      <section id="overview-evidence" className="dt-overview-card dt-overview-airea-card" aria-label="AIREA judging evidence snapshot">
+        <div className="dt-overview-card-title">AIREA JUDGING EVIDENCE SNAPSHOT</div>
+        <div className="dt-overview-airea-grid">
+          {aireaEvidence.map((item) => <OverviewEvidence key={item.label} {...item} />)}
+        </div>
       </section>
 
       <section className="dt-overview-main-grid">
@@ -590,6 +920,13 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
                 {["Explain", "Coach", "Suggest", "Reflect"].map((tag) => <span key={tag}>{tag} <Icon name="check" size={12} /></span>)}
               </div>
             </div>
+          </div>
+        </div>
+
+        <div className="dt-overview-card dt-overview-boundary-card">
+          <div className="dt-overview-card-title">WHAT IS LIVE, WHAT IS PROTECTED</div>
+          <div className="dt-overview-boundary-grid">
+            {boundaryCards.map((item) => <OverviewBoundary key={item.label} {...item} />)}
           </div>
         </div>
 
@@ -633,6 +970,28 @@ const OverviewStat = ({ label, value, icon }) => (
   </div>
 );
 
+const OverviewStory = ({ label, title, body, src, alt, onClick }) => (
+  <article className="dt-overview-story-item">
+    <div className="dt-overview-story-visual">
+      {src ? (
+        <ZoomableImage
+          src={src}
+          alt={alt}
+          caption={alt}
+          className="rl-zoomable-image--fill"
+          imageClassName="rl-image--hero-contain"
+        />
+      ) : <div className="dt-overview-hero-fallback"><Icon name="sparkles" size={38} /></div>}
+    </div>
+    <div className="dt-overview-story-copy">
+      <div className="dt-overview-story-label">{label}</div>
+      <h3>{title}</h3>
+      <p>{body}</p>
+      <button type="button" onClick={onClick}>Open this view <Icon name="chevron-right" size={14} /></button>
+    </div>
+  </article>
+);
+
 const OverviewStep = ({ num, icon, title, body }) => (
   <div className="dt-overview-step">
     <div className="dt-overview-step-top">
@@ -641,6 +1000,37 @@ const OverviewStep = ({ num, icon, title, body }) => (
     </div>
     <div className="dt-overview-step-title">{title}</div>
     <div className="dt-overview-step-body">{body}</div>
+  </div>
+);
+
+const OverviewEvidence = ({ icon, label, body }) => (
+  <div className="dt-overview-airea-item">
+    <div className="dt-overview-airea-icon"><Icon name={icon} size={18} /></div>
+    <div>
+      <div className="dt-overview-airea-label">{label}</div>
+      <p>{body}</p>
+    </div>
+  </div>
+);
+
+const OverviewProjectMapItem = ({ icon, label, title, body }) => (
+  <div className="dt-overview-project-map-item">
+    <div className="dt-overview-project-map-icon"><Icon name={icon} size={20} /></div>
+    <div>
+      <div className="dt-overview-project-map-label">{label}</div>
+      <div className="dt-overview-project-map-title">{title}</div>
+      <p>{body}</p>
+    </div>
+  </div>
+);
+
+const OverviewBoundary = ({ icon, label, body }) => (
+  <div className="dt-overview-boundary-item">
+    <span><Icon name={icon} size={15} /></span>
+    <div>
+      <strong>{label}</strong>
+      <p>{body}</p>
+    </div>
   </div>
 );
 
@@ -658,6 +1048,15 @@ const OverviewRole = ({ icon, label, body }) => (
     <div className="dt-overview-role-title">{label}</div>
     <div className="dt-overview-role-body">{body}</div>
   </div>
+);
+
+const OverviewFeature = ({ icon, title, body, onClick }) => (
+  <button type="button" className="dt-overview-feature-item" onClick={onClick}>
+    <span><Icon name={icon} size={19} /></span>
+    <strong>{title}</strong>
+    <em>{body}</em>
+    <b>Open feature <Icon name="chevron-right" size={14} /></b>
+  </button>
 );
 
 const OverviewPathButton = ({ icon, label, onClick }) => (

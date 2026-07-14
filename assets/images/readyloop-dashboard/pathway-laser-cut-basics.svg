@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" width="900" height="600" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fbff"/>
+      <stop offset="0.58" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ffe3bd"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffad58"/>
+      <stop offset="1" stop-color="#57b8ff"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4c889"/>
+      <stop offset="1" stop-color="#d69a5f"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#263143" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+  <rect width="900" height="600" rx="30" fill="url(#bg)"/>
+  <circle cx="108" cy="108" r="108" fill="#ffad58" opacity="0.08"/>
+  <circle cx="774" cy="108" r="96" fill="#ffad58" opacity="0.12"/>
+  <g filter="url(#shadow)">
+    <rect x="80" y="170" width="275" height="200" rx="16.5" fill="#263143"/>
+    <rect x="102" y="186" width="231" height="144" rx="9.625000000000002" fill="#eef3ff"/>
+    <path d="M135 294 H294.5 V222 H135 Z" fill="none" stroke="#7b61ff" stroke-width="4.949999999999999"/>
+    <circle cx="190" cy="254" r="20.625" fill="#57b8ff" opacity="0.26"/>
+    <path d="M217.5 240 L278 274 L212 294 Z" fill="#ffad58" opacity="0.4"/>
+    <path d="M66.25 350 H368.75 L338.5 386 H96.5 Z" fill="#d9e0ee"/>
+  </g><path d="M385 300 H455" stroke="#7b61ff" stroke-width="18" stroke-linecap="round"/><path d="M440 270 l38 30 l-38 30" fill="none" stroke="#7b61ff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><g filter="url(#shadow)">
+    <rect x="500" y="140" width="310" height="245" rx="24.8" fill="#2f3748"/>
+    <rect x="531" y="184.1" width="241.8" height="117.6" rx="12.4" fill="url(#wood)"/>
+    <path d="M574.4 242.89999999999998 C611.6 206.15, 679.8 206.15, 717 242.89999999999998 C679.8 279.65, 611.6 279.65, 574.4 242.89999999999998 Z" fill="none" stroke="#7b61ff" stroke-width="5.579999999999999"/>
+    <path d="M648.8 149.8 V294.35" stroke="#ef6f6c" stroke-width="4.34" stroke-linecap="round"/><circle cx="648.8" cy="294.35" r="12.4" fill="#ef6f6c" opacity="0.75"/>
+    <rect x="537.2" y="326.2" width="62" height="22.05" rx="7.75" fill="#58c99c"/>
+    <rect x="617.8" y="326.2" width="62" height="22.05" rx="7.75" fill="#ffad58"/>
+  </g>
+    <path d="M155 455 H760" stroke="#b8adff" stroke-width="9" stroke-linecap="round" opacity="0.45"/>
+    <circle cx="230" cy="455" r="25" fill="none" stroke="#ffad58" stroke-width="10"/><circle cx="670" cy="455" r="25" fill="none" stroke="#ffad58" stroke-width="10"/>
+</svg>

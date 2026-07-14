@@ -16,13 +16,15 @@
 **Public demo:**
 https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec
 
+**Mode boundary:** `PUBLIC_DEMO` is sample/session-only. `SCHOOL_INTERNAL` is disabled by default and requires a separate school-owned setup, staff evidence, policy review, and sign-off before real students.
+
 </div>
 
 ---
 
 ## Project In One Sentence
 
-**ReadyLoop is the GitHub home for MakeReady: Learn Before You Submit, a GenAI-supported IB Design Technology learning layer inside DT Learning Studio that helps students understand fabrication concepts before they submit laser cutting or 3D printing work.**
+**ReadyLoop is a GenAI-supported IB Design Technology learning layer inside DT Learning Studio that helps students understand fabrication concepts before they submit laser cutting or 3D printing work.**
 
 It turns a normal school fabrication request into a guided learning loop:
 
@@ -41,11 +43,12 @@ flowchart LR
 
 | Item | Detail |
 | --- | --- |
-| Project title | **MakeReady: Learn Before You Submit** |
+| Project title | **ReadyLoop: AI-Supported DT Learning Before Fabrication** |
 | Repository / system name | **ReadyLoop** |
 | Platform name | **DT Learning Studio** |
 | Competition | **AIREA 2026** |
 | Stream | **Stream 1: Use of GenAI Tools** |
+| Chosen topic | **Topic 6: Effective Integration of Generative AI Tools in Pedagogies** |
 | School context | **Victoria Shanghai Academy, IB Design Technology** |
 | Existing dashboard origin | https://bit.ly/dtjobs |
 | Live demo data | **Sample/demo data only** |
@@ -73,18 +76,21 @@ In the original workflow, students might only learn these issues after a teacher
 
 ## Real Workflow Origin
 
-The original DT fabrication dashboard was built quickly using **Google Apps Script + Google Workspace**:
+ReadyLoop grew from a real DT fabrication request workflow. The first version helped collect and manage workshop jobs; ReadyLoop adds the missing learning layer before submission.
+
+The original DT fabrication dashboard was built quickly using **Google Forms + Google Apps Script + Google Workspace**:
 
 | Tool | Role in the system |
 | --- | --- |
+| Google Forms | original request intake |
 | Google Apps Script | web app, routing, server logic, deployment |
 | Google Sheets | job data, audit records, users, workflow state |
 | Google Drive | student file references and upload storage |
 | Gmail | workflow notifications |
 
-Within two months, the original dashboard supported **nearly 500 laser cutting and 3D printing submissions**.
+Within two months, the original dashboard supported **nearly 500 laser cutting and 3D printing submissions**. The project owner reports that the wider DT request workflow has since handled **1200+ fabrication requests**. This public repository does not include private request rows or student data to verify the 1200+ total directly.
 
-ReadyLoop extends that working operational base into a learning-first system.
+ReadyLoop extends that working operational base into a learning-first system: students learn concepts, check common risks, submit clearer evidence, revise from technician feedback, and reflect on improvement.
 
 ---
 
@@ -274,28 +280,28 @@ flowchart TB
 | `prompts/` | versioned AI prompt specifications |
 | `tests/` | Node-based regression tests |
 | `scripts/sync-to-appsscript.mjs` | syncs frontend source into Apps Script HTML fragments |
-| `SUBMISSION-FORM-ANSWERS-MAKEREADY.md` | competition form copy |
-| `PITCH-SCRIPT-3-MINUTES.md` | 3-minute presentation script |
-| `SLIDE-DECK-OUTLINE-15-SLIDES.md` | 15-slide deck outline with slide text, visual direction, and speaker notes |
-| `FINAL-DEMO-CLICK-PATH.md` | exact live demo path |
-| `FINAL-RESPONSIBLE-AI-AND-PRIVACY.md` | responsible AI and privacy statement |
+| `docs/release-candidate/` | current AIREA readiness, safety, pilot, QA, and review artifacts |
+| `docs/release-candidate/AIREA-PRODUCT-READINESS-REPORT.md` | current product-readiness source of truth |
+| `docs/release-candidate/AIREA-TOPIC6-PEDAGOGY-INTEGRATION-MAPPING.md` | Topic 6 pedagogy-integration mapping |
+| `docs/release-candidate/AI-COACH-V2-AUTOMATED-EVAL-REPORT.md` | deterministic Coach v2 evaluation summary |
+| `docs/release-candidate/PILOT-STAGE-1-READINESS-REPORT.md` | school-owned staff-pilot gate status |
 
 ---
 
-## Presentation Pack
+## AIREA Review Support
 
-This repository includes a complete competition support pack.
+Current review support lives in `docs/release-candidate/`. Those files separate product-readiness evidence, AI Coach QA, public-demo journey QA, origin evidence, and staff-pilot blockers.
 
 | File | Use |
 | --- | --- |
-| `SUBMISSION-FORM-ANSWERS-MAKEREADY.md` | copy into the AIREA submission form |
-| `PITCH-SCRIPT-3-MINUTES.md` | video or live presentation script |
-| `SLIDE-DECK-OUTLINE-15-SLIDES.md` | visual slide-by-slide plan |
-| `FINAL-DEMO-CLICK-PATH.md` | rehearse the live demo |
-| `FINAL-RISK-AND-SAFETY-NOTES.md` | safety and privacy notes |
-| `MAKE_READY_FINAL_SUBMISSION_CHECKLIST.md` | final submission checklist |
+| `AIREA-PRODUCT-READINESS-REPORT.md` | final product/demo readiness summary for human review |
+| `AIREA-PRODUCT-GAP-AUDIT.md` | criterion-by-criterion AIREA product gap audit |
+| `AIREA-IMPACT-AND-RESPONSIBILITY-COPY-REVIEW.md` | responsibility, human-control, and impact-copy review |
+| `AIREA-ORIGIN-AND-IMPACT-EVIDENCE-AUDIT.md` | real workflow origin and request-count wording audit |
+| `AIREA-TOPIC6-PEDAGOGY-INTEGRATION-MAPPING.md` | why ReadyLoop fits Topic 6 |
+| `AI-COACH-V2-HUMAN-REVIEW-PACKET.md` | DT teacher / technician / curriculum review packet |
 
-The slide outline is written to be visual, attractive, tech-forward, and not boring. Each slide includes main slide text, visual direction, and speaker notes.
+Older presentation-support files, if present in a local working copy, should be treated as historical drafting aids. The release-candidate docs above are the current source of truth for AIREA Stage 2 readiness.
 
 ---
 
@@ -337,14 +343,15 @@ Apps Script editor project:
 
 The Apps Script editor project ID is intentionally not published in this public README. Maintainers should connect their own local `.clasp.json` or request access through the school Google Workspace account.
 
-Required script properties for a real deployment:
+Required school-owned script properties for a future internal deployment:
 
 | Property | Purpose |
 | --- | --- |
 | `SHEET_ID_JOBS` | spreadsheet containing Jobs, Users, Audit |
 | `DRIVE_FOLDER_ID` | Drive folder for uploaded/reference files |
-| `DEMO_MODE` | public demo write guard |
-| `ANTHROPIC_API_KEY` | optional live AI provider key; deterministic fallback works without it |
+| `DEMO_MODE` | public-demo write guard |
+
+Live AI provider keys are not used in the current `PUBLIC_DEMO`. The active Coach v2 layer is deterministic/local. Any future live provider integration requires separate policy, privacy, safety, and school approval.
 
 ---
 
@@ -354,7 +361,7 @@ The regression suite checks:
 
 | Area | Coverage |
 | --- | --- |
-| student flow | learning loop, CardQuest demo, quick checks, CTAs |
+| student flow | learning loop, deterministic AI Coach demo, quick checks, CTAs |
 | teacher role | Teaching Studio planner, class pulse, reteach actions |
 | technician role | human-controlled review, guarded send-back/reject, issue picker |
 | admin role | privacy masking, safeguards, audit/ops surfaces |
@@ -362,10 +369,11 @@ The regression suite checks:
 | deployment safety | Apps Script fragment sync, prompt guard parity |
 | responsive layout | top bar, role shell, right rail, laptop breakpoints |
 
-Latest full validation:
+Latest reported validation:
 
 ```txt
-322 passed, 0 failed
+497 passed, 0 failed after final public-demo/repo readiness hardening.
+Clean release-candidate scanner, verifier, and tests passed in the latest clean candidate workflow.
 ```
 
 ---

@@ -73,12 +73,13 @@ const JOB_COLS_V43 = [
   "queue_pos", "progress", "due_back", "updated_at",
 ];
 
-// ── Full v75 JOB_COLS (25 cols) ───────────────────────────────────────────────
+// ── Full v86 JOB_COLS (26 cols) ───────────────────────────────────────────────
 const JOB_COLS_V45 = [
   ...JOB_COLS_V43,
   "brief", "teacher_email", "file_url",
   "issue_pins_json",
   "student_reflection_json",
+  "file_analysis_json",
 ];
 
 const AUDIT_COLS = ["ts", "actor_email", "job_id", "action", "before_json", "after_json", "meta_json"];
@@ -123,16 +124,16 @@ function normalizeJob(j) {
 export default {
 
   // ── Header migration ─────────────────────────────────────────────────────────
-  "ensureSheetHeaders_: adds 5 missing headers to a 20-col Jobs sheet"() {
+  "ensureSheetHeaders_: adds 6 missing headers to a 20-col Jobs sheet"() {
     const sh = fakeSheet(JOB_COLS_V43);
     const written = evalEnsure(sh, JOB_COLS_V45);
     assert.equal(written.length, 1, "should write exactly one range");
-    assert.deepEqual(written[0].values, ["brief", "teacher_email", "file_url", "issue_pins_json", "student_reflection_json"]);
+    assert.deepEqual(written[0].values, ["brief", "teacher_email", "file_url", "issue_pins_json", "student_reflection_json", "file_analysis_json"]);
     // Starts in column 21 (after the 20 existing)
     assert.equal(written[0].startCol, 21);
   },
 
-  "ensureSheetHeaders_: is a no-op when all 25 headers already present"() {
+  "ensureSheetHeaders_: is a no-op when all 26 headers already present"() {
     const sh = fakeSheet(JOB_COLS_V45);
     const written = evalEnsure(sh, JOB_COLS_V45);
     assert.equal(written.length, 0, "should not write anything");
@@ -174,7 +175,7 @@ export default {
     const written = evalEnsure(sh, JOB_COLS_V45);
     // All 20 original cols exist (just reordered) — only the 5 new ones should be added
     assert.equal(written.length, 1);
-    assert.deepEqual(written[0].values, ["brief", "teacher_email", "file_url", "issue_pins_json", "student_reflection_json"]);
+    assert.deepEqual(written[0].values, ["brief", "teacher_email", "file_url", "issue_pins_json", "student_reflection_json", "file_analysis_json"]);
   },
 
   "ensureSheetHeaders_: freezes row 1 when it wasn't frozen"() {

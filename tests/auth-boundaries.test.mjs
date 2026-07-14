@@ -33,6 +33,7 @@ function makeCtx(userRows, jobRows) {
       "submitted_at", "state", "reviewer_email", "issues_json", "note",
       "queue_pos", "progress", "due_back", "updated_at",
       "student_reflection_json",
+      "file_analysis_json",
     ],
     // Stub canTransition_
     canTransition_: () => true,
@@ -90,8 +91,10 @@ function rowToJob_(row) {
   for (var i = 0; i < JOB_COLS.length; i++) job[JOB_COLS[i]] = row[i];
   try { job.issues = job.issues_json ? JSON.parse(job.issues_json) : []; } catch(e) { job.issues = []; }
   try { job.studentReflection = job.student_reflection_json ? JSON.parse(job.student_reflection_json) : null; } catch(e) { job.studentReflection = null; }
+  try { job.fileAnalysis = job.file_analysis_json ? JSON.parse(job.file_analysis_json) : null; } catch(e) { job.fileAnalysis = null; }
   delete job.issues_json;
   delete job.student_reflection_json;
+  delete job.file_analysis_json;
   return job;
 }
 

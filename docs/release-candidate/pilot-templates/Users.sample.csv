@@ -1,0 +1,5 @@
+email,display_name,role,year,class,active
+admin@demo.school,ReadyLoop Sample Admin,admin,,DT-PILOT,true
+teacher@demo.school,ReadyLoop Sample Teacher,teacher,Year 10,DT-PILOT,true
+technician@demo.school,ReadyLoop Sample Technician,technician,,DT-PILOT,true
+student@demo.school,ReadyLoop Sample Student,student,Year 10,DT-PILOT,true

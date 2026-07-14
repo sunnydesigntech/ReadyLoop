@@ -9,18 +9,28 @@ const appSrc = readFileSync(path.join(__dirname, "../lib/App.jsx"), "utf8");
 const tests = {};
 function test(name, fn) { tests[name] = fn; }
 
-test("overview completion: visitor page carries the full MakeReady competition story", () => {
+test("overview completion: visitor page carries the full ReadyLoop competition story", () => {
   [
-    "MakeReady: Learn Before You Submit",
-    "AIREA 2026 · STREAM 1 · USE OF GENAI TOOLS",
+    "ReadyLoop: AI-Supported IB Design Technology Learning Before Fabrication",
+    "準備好，先好交 · Learn · Check · Submit · Revise · Reflect",
+    "AIREA 2026 · STREAM 1 · TOPIC 6 · EFFECTIVE INTEGRATION OF GENAI TOOLS",
     "IB Design Technology",
-    "more than 500 laser cutting and 3D printing submissions",
-    "Google Apps Script, Sheets, Drive, and Gmail",
+    "Repo evidence records nearly 500 early laser cutting and 3D printing submissions",
+    "owner reports the wider workflow has since handled 1200+ requests",
+    "Google Forms and Google Workspace",
+    "PROJECT MAP · FROM REQUEST DASHBOARD TO LEARNING PLATFORM",
+    "A real DT request workflow",
+    "Students needed help before upload",
+    "Workshop feedback becomes pedagogy",
     "Learn",
     "Check",
     "Submit",
     "Revise",
     "Reflect",
+    "WHAT IS LIVE, WHAT IS PROTECTED",
+    "Public demo today",
+    "Not enabled here",
+    "School use gate",
     "AI does not grade, approve, reject, fabricate work, or replace teachers or technicians",
     "This page uses demo/sample data for the AIREA presentation. No real student information is shown.",
   ].forEach(text => assert.ok(appSrc.includes(text), `missing ${text}`));

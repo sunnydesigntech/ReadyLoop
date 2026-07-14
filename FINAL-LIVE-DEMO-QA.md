@@ -2,7 +2,7 @@
 
 Date tested: 2026-04-24 13:06 HKT  
 Public URL: https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec  
-Version tested: Apps Script deployment `@113`
+Version tested: Apps Script deployment `@146`
 
 ## Method
 
@@ -10,7 +10,7 @@ The deployed Apps Script public build was used as the source of truth. Local pre
 
 ## Student Walkthrough Result
 
-The Home page loaded from the live deployment with the learning-first story visible: guided hero, action cards, journey panel, and pre-submit support. The CardQuest AI demo opened from Home, displayed realistic DT misconception topics, accepted an incorrect answer, showed misconception feedback and concept refresher content, and closed cleanly with Escape. Ask Coach opened from the live build and answered “Why do red lines matter?”, “What is CAD and CAM?”, and “Is AI grading me?” with bounded, learning-focused answers.
+The Home page loaded from the live deployment with the learning-first story visible: guided hero, action cards, journey panel, and pre-submit support. The ReadyLoop Coach demo opened from Home, displayed realistic IB Design Technology misconception topics, accepted an incorrect answer, showed misconception feedback and concept refresher content, and closed cleanly with Escape. Ask Coach opened from the live build and answered “Why do red lines matter?”, “What is CAD and CAM?”, and “Is AI grading me?” with bounded, learning-focused answers.
 
 Pre-Submit Check loaded live. Laser Cut and 3D Print modes switched correctly, and the visible issue explanation updated with relevant issue count, readiness score, and teaching content. Concepts loaded with searchable/filterable concept cards and visible concept detail content. Student navigation remained usable.
 
@@ -31,6 +31,8 @@ Admin loaded with system operations, deployment/data-store context, workflow dis
 Live Ask Coach originally routed the exact wording “Is AI grading me?” through a generic fallback. This was fixed in both `lib/ai.jsx` and `appsscript/AI.gs`, with regression coverage added.
 
 During teacher rehearsal, Ask Coach could retain the previous student transcript when switching roles. This was fixed by adding a role/screen/job conversation key and resetting the Ask Coach thread whenever the context changes.
+
+Final technician/judge boundary wording was tightened so the deployed answer explicitly says AI does not grade, does not approve, does not reject, does not schedule, and does not fabricate jobs.
 
 ## Final Go / No-Go
 

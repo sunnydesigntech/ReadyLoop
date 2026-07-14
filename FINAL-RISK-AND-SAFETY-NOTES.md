@@ -47,7 +47,7 @@ Future production use should maintain:
 
 ## Presentation Guidance
 
-Present MakeReady as a GenAI-supported learning and revision layer inside a real DT workflow.
+Present ReadyLoop as a GenAI-supported IB Design Technology learning and revision layer inside a real DT workflow.
 
 Do not present it as a standalone chatbot, autonomous assessor, automatic file approver, or replacement for teachers and technicians.
 

@@ -1,8 +1,8 @@
 # Final Button And Feature Audit
 
-Date: 2026-04-25
+Final verification date: 2026-04-29
 
-Live deployment checked: Apps Script version 121.
+Live deployment checked: Apps Script version 146.
 
 ## Overview Pathways
 
@@ -15,6 +15,7 @@ Live deployment checked: Apps Script version 121.
 - Admin safeguards: switches to Admin view.
 
 Every Overview pathway produced a visible result in the live deployment.
+The absolute final live route pass confirmed Overview -> Student learning loop -> Pre-Submit Check -> Revision Clinic -> Teacher -> Technician -> Admin -> Overview works on the public Apps Script deployment.
 
 ## Student Pages Checked
 
@@ -24,8 +25,8 @@ Fixes made:
 - Removed confusing generic student `Open...` CTA labels where the action should be more specific.
 - Kept external/admin/workbook style `Open` labels only where they describe opening a reference or external resource.
 - Confirmed quick checks disable Check answer until an option is selected.
-- Confirmed CardQuest demo loop remains wrong answer -> misconception -> refresher -> retry -> reinforcement.
-- Confirmed CardQuest modal closes with Escape.
+- Confirmed ReadyLoop Coach demo loop remains wrong answer -> misconception -> refresher -> retry -> reinforcement.
+- Confirmed ReadyLoop Coach modal closes with Escape.
 
 ## Teacher, Technician, Admin
 
@@ -48,7 +49,7 @@ Covered by the local suite:
 - Ask Coach role-context reset.
 - No student context leakage into non-student Ask Coach contexts.
 - Quick check selection validation.
-- CardQuest and Ask Coach close/Escape behavior.
-- MakeReady project naming.
+- ReadyLoop Coach and Ask Coach close/Escape behavior.
+- ReadyLoop project naming.
 - Major AI known answers.
 - Responsive top bar/layout tokens.

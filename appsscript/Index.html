@@ -13,6 +13,7 @@
     window.__DT_ACTOR = <?!= JSON.stringify(actor) ?>;
     window.__DT_ROLE = <?!= JSON.stringify(role) ?>;
     window.__DT_DEMO_MODE = <?!= JSON.stringify(!!demoMode) ?>;
+    window.__READYLOOP_MODE = <?!= JSON.stringify(readyLoopMode) ?>;
   </script>
 </head>
 <body>
@@ -30,6 +31,7 @@
   <?!= include('i18n_jsx') ?>
   <?!= include('state_jsx') ?>
   <?!= include('audit_jsx') ?>
+  <?!= include('fileanalysis_jsx') ?>
   <?!= include('api_jsx') ?>
   <?!= include('ai_jsx') ?>
   <?!= include('primitives_jsx') ?>
