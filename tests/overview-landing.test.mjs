@@ -17,7 +17,7 @@ test("overview landing: hero and core competition framing are present", () => {
   assert.match(appSrc, /ReadyLoop: AI-Supported IB Design Technology Learning Before Fabrication/);
   assert.match(appSrc, /準備好，先好交 · Learn · Check · Submit · Revise · Reflect/);
   assert.match(cssSrc, /\.dt-overview-loop-tagline/);
-  assert.match(appSrc, /An AI-supported IB Design Technology self-study platform, using real workshop feedback as the teaching material/);
+  assert.match(appSrc, /Meet ReadyLoop: learn, check, submit, revise, and reflect before fabrication/);
   assert.match(appSrc, /ReadyLoop \/ DT Learning Studio grew from a real Google Forms and Google Workspace DT fabrication request workflow/);
   assert.match(appSrc, /Repo evidence records nearly 500 early laser cutting and 3D printing submissions/);
   assert.match(appSrc, /owner reports the wider workflow has since handled 1200\+ requests/);
@@ -33,6 +33,7 @@ test("overview landing: public demo mode starts on the student dashboard while O
 
 test("overview landing: all major preview sections exist", () => {
   [
+    "READYLOOP AT A GLANCE · EXPLORE EVERY MAJOR FEATURE",
     "HOW THE SYSTEM WORKS",
     "AI IN THIS SYSTEM",
     "WHAT MAKES THIS PROJECT DIFFERENT",
@@ -42,6 +43,54 @@ test("overview landing: all major preview sections exist", () => {
     "AIREA JUDGING EVIDENCE SNAPSHOT",
     "LIVE DEMO PATHWAYS · WHAT JUDGES CAN CLICK",
   ].forEach((label) => assert.match(appSrc, new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))));
+});
+
+test("overview landing: Student-style visual story and primary actions are complete", () => {
+  [
+    "Start student demo",
+    "See the connected loop",
+    "Ask ReadyLoop Coach",
+    "ONE CONNECTED READYLOOP",
+    "From a student question to safer making—and back to learning.",
+    "Understand the idea before the machine",
+    "Keep workshop decisions human-controlled",
+    "Return feedback as learning evidence",
+    "heroStudyStudio",
+    "heroTechnicianReviewV3",
+    "heroTeacherStudioV3",
+  ].forEach((text) => assert.ok(appSrc.includes(text), `missing ${text}`));
+
+  [
+    ".dt-overview-hero-actions",
+    ".dt-overview-section-heading",
+    ".dt-overview-story-grid",
+    ".dt-overview-story-item",
+    ".dt-overview-story-visual",
+    ".dt-overview-story-copy",
+  ].forEach((text) => assert.ok(cssSrc.includes(text), `missing ${text}`));
+
+  assert.match(appSrc, /scrollIntoView\(\{ behavior: "smooth", block: "start" \}\)/);
+  assert.match(appSrc, /<ZoomableImage/);
+});
+
+test("overview landing: feature summary links the complete product experience", () => {
+  [
+    "Study Studio",
+    "Pre-Submit Check",
+    "Guided Submission",
+    "Revision Clinic",
+    "ReadyLoop Coach",
+    "Teacher Studio",
+    "Technician Workspace",
+    "System Governance",
+    "dt-overview-feature-grid",
+    "dt-overview-feature-item",
+  ].forEach((text) => {
+    const haystack = text.startsWith("dt-") ? cssSrc : appSrc;
+    assert.ok(haystack.includes(text), `missing ${text}`);
+  });
+  assert.match(appSrc, /onJumpTo\("student", \{ name: "studio", jobId: null \}\)/);
+  assert.match(appSrc, /onJumpTo\("admin"\)/);
 });
 
 test("overview landing: project map explains the complete ReadyLoop system", () => {

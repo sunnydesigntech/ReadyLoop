@@ -336,10 +336,10 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate, onOpenAsk }) => {
     return handleTransition(jobId, "rejected", { note });
   }, [handleTransition]);
 
-  const technicianHeroSrc = roleAssetSrc_("heroTechnicianQueue", "technicianFileReviewVisual", "heroStudyStudio");
+  const technicianHeroSrc = roleAssetSrc_("heroTechnicianReviewV3", "heroTechnicianQueue", "technicianFileReviewVisual", "heroStudyStudio");
 
   return (
-    <div className="dt-queue-grid dt-tech-shell" style={{ display: "grid", gridTemplateColumns: "280px 1fr 1.2fr", height: "calc(100vh - 56px)" }}>
+    <div className="dt-queue-grid dt-tech-shell" style={{ height: "calc(100vh - 56px)" }}>
       {/* Column 1 — filters */}
       <div className="dt-tech-rail" style={{ borderRight: "var(--border)", background: "var(--ink-0)", padding: "18px 14px" }}>
         {technicianHeroSrc ? (
@@ -349,22 +349,24 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate, onOpenAsk }) => {
               alt="Technician queue and fabrication review dashboard"
               caption="Technician queue and fabrication review dashboard visual. The queue controls and job detail text remain readable outside the image."
               imageClassName="rl-image--card-close"
-              imageStyle={{ width: "100%", height: 138, objectFit: "contain", padding: 6, boxSizing: "border-box", display: "block" }}
+              imageStyle={{ width: "100%", height: 190, objectFit: "contain", objectPosition: "center", display: "block" }}
             />
           </div>
         ) : null}
-        <RoleMissionPanel
-          eyebrow="Technician POV"
-          title="Human-controlled fabrication review"
-          body="ReadyLoop keeps the workshop decision with the technician while turning each issue code into clearer learning feedback for students."
-          points={[
-            "Approve, queue, return, or reject safely",
-            "Attach issue codes students can learn from",
-            "AI may explain terms, not approve production",
-          ]}
-          actionLabel="Ask Coach"
-          onAction={onOpenAsk ? () => onOpenAsk("How should a technician explain returned fabrication files while keeping final review human-controlled?") : null}
-        />
+        <div className="dt-tech-mission">
+          <RoleMissionPanel
+            eyebrow="Technician POV"
+            title="Human-controlled fabrication review"
+            body="ReadyLoop keeps the workshop decision with the technician while turning each issue code into clearer learning feedback for students."
+            points={[
+              "Approve, queue, return, or reject safely",
+              "Attach issue codes students can learn from",
+              "AI may explain terms, not approve production",
+            ]}
+            actionLabel="Ask Coach"
+            onAction={onOpenAsk ? () => onOpenAsk("How should a technician explain returned fabrication files while keeping final review human-controlled?") : null}
+          />
+        </div>
         <div className="small-caps" style={{ marginBottom: 10, padding: "0 6px" }}>Workshop status</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 18 }}>
           <QueueStatCard label="Awaiting review" value={jobs.filter(j => j.state === "submitted").length} accent="var(--s-submitted)" />
@@ -382,15 +384,7 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate, onOpenAsk }) => {
           { v: "needs_fix",     l: "Sent back",       c: "needs-fix",   n: jobs.filter(j => j.state === "needs_fix").length },
           { v: "all",           l: "All jobs",        c: null,          n: jobs.length },
         ].map(f => (
-          <button key={f.v} onClick={() => setFilter(f.v)}
-            style={{
-              display: "flex", alignItems: "center", gap: 8,
-              width: "100%", padding: "8px 10px",
-              background: filter === f.v ? "var(--ink-100)" : "transparent",
-              border: "none", borderRadius: 6, cursor: "pointer",
-              fontSize: 13, color: "var(--ink-800)",
-              textAlign: "left", marginBottom: 2,
-            }}>
+          <button key={f.v} onClick={() => setFilter(f.v)} className={`dt-tech-filter${filter === f.v ? " is-active" : ""}`} aria-pressed={filter === f.v}>
             {f.c && <span className={`chip ${f.c}`} style={{ padding: "0", background: "transparent", border: "none" }} />}
             {!f.c && <span style={{ width: 6, height: 6, background: "var(--ink-300)", borderRadius: "50%", marginLeft: 1, marginRight: 7 }} />}
             <span style={{ flex: 1 }}>{f.l}</span>
@@ -443,7 +437,10 @@ const TechnicianQueue = ({ jobs, onOpenJob, onJobUpdate, onOpenAsk }) => {
           background: "var(--ink-0)", display: "flex", alignItems: "center", gap: 10,
           position: "sticky", top: 0, zIndex: 2,
         }}>
-          <div style={{ fontSize: 14, fontWeight: 600 }}>{filtered.length} jobs</div>
+          <div className="dt-tech-list-heading">
+            <span className="small-caps">Review queue</span>
+            <strong>{filtered.length} jobs</strong>
+          </div>
           <div style={{ flex: 1 }} />
           <span style={{ fontSize: 11, color: "var(--ink-500)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
             sorted newest first
@@ -739,7 +736,7 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
           fontSize: 13, display: "flex", justifyContent: "space-between", alignItems: "center",
         }}>
           {flash.msg}
-          <button onClick={() => setFlash(null)}
+          <button type="button" aria-label="Dismiss message" onClick={() => setFlash(null)}
             style={{ background: "none", border: "none", cursor: "pointer", fontSize: 16, lineHeight: 1, color: "inherit" }}>
             ×
           </button>
@@ -806,7 +803,7 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
         )}
       </div>
 
-      <div className="dt-tech-detail-grid" style={{ display: "grid", gridTemplateColumns: "1.15fr 0.85fr", gap: 18 }}>
+      <div className="dt-tech-detail-grid">
         <div className="dt-tech-side-stack">
           <TechnicianPreviewBoard
             job={job}
@@ -1322,6 +1319,89 @@ const TechDetail = ({ job, ops, onTransition, onReturn, onReject, onOpenAsk }) =
   );
 };
 
+const TechnicianSubmissionArtwork = ({ job }) => {
+  const title = String(job?.title || "Submission");
+  const key = title.toLowerCase();
+  const is3d = /printer|\.stl$|\.3mf$/i.test(`${job?.machine || ""} ${job?.file_name || ""}`);
+  let kind = is3d ? "3d-part" : "laser-panel";
+  if (key.includes("chassis")) kind = "coursework-chassis";
+  else if (key.includes("organiser front")) kind = "organiser-front";
+  else if (key.includes("bookmark")) kind = "bookmark-pattern";
+  else if (key.includes("diffuser")) kind = "diffuser-ring";
+  else if (key.includes("trophy")) kind = "trophy-base";
+  else if (key.includes("animal") || key.includes("key fob")) kind = "animal-tag";
+  else if (key.includes("tray")) kind = "stackable-tray";
+
+  const common = { stroke: "#30343b", strokeWidth: 2.2, fill: "none", strokeLinejoin: "round", strokeLinecap: "round" };
+  const artwork = {
+    "coursework-chassis": <>
+      <path d="M96 103 L198 64 L306 108 L202 151 Z" fill="#eeeaff" stroke="#6f58d9" strokeWidth="2.4" />
+      <path d="M96 103 V194 L202 238 V151 Z" fill="#d9d2ff" stroke="#6f58d9" strokeWidth="2.4" />
+      <path d="M202 151 L306 108 V198 L202 238 Z" fill="#b9aff4" stroke="#6f58d9" strokeWidth="2.4" />
+      <rect x="151" y="101" width="82" height="44" rx="8" fill="#fff" stroke="#30343b" strokeWidth="2" />
+      <circle cx="122" cy="143" r="9" fill="#68c6e9" /><circle cx="276" cy="148" r="9" fill="#68c6e9" />
+      <path d="M132 190 l42 18 M235 190 l42-17" {...common} strokeDasharray="5 5" />
+    </>,
+    "organiser-front": <>
+      <path d="M82 86 H318 V218 H286 V235 H253 V218 H220 V235 H187 V218 H154 V235 H121 V218 H82 Z" fill="#f2cf9b" stroke="#8a5b32" strokeWidth="2.6" />
+      <rect x="114" y="119" width="66" height="58" rx="6" fill="#fff8ed" stroke="#8a5b32" strokeWidth="2" />
+      <rect x="220" y="119" width="66" height="58" rx="6" fill="#fff8ed" stroke="#8a5b32" strokeWidth="2" />
+      <path d="M128 147 h38 M234 147 h38 M200 101 v98" {...common} stroke="#f36e57" />
+    </>,
+    "bookmark-pattern": <>
+      <rect x="78" y="112" width="244" height="76" rx="16" fill="#fff" stroke="#725cff" strokeWidth="2.4" />
+      {[112,152,192,232,272].map((x, index) => <path key={x} d={`M${x} 128 l18 22 -18 22 -18-22Z`} fill={index % 2 ? "#8fd9c0" : "#ffd09b"} stroke="#5541bc" strokeWidth="1.8" />)}
+      <circle cx="94" cy="150" r="6" fill="#fff" stroke="#30343b" strokeWidth="2" />
+    </>,
+    "diffuser-ring": <>
+      <circle cx="198" cy="135" r="72" fill="rgba(133,218,232,.22)" stroke="#4b92aa" strokeWidth="3" />
+      <circle cx="198" cy="135" r="42" fill="#fafaf7" stroke="#4b92aa" strokeWidth="2.5" />
+      <path d="M130 220 H268 L244 184 H154 Z" fill="#d7f2f2" stroke="#4b92aa" strokeWidth="2.5" />
+      <path d="M160 135 h76 M198 97 v76" {...common} stroke="#7a62e8" strokeDasharray="5 5" />
+    </>,
+    "trophy-base": <>
+      <path d="M114 204 H286 L266 151 H134 Z" fill="#efc68d" stroke="#80552f" strokeWidth="2.5" />
+      <path d="M142 151 V92 H178 V151 M222 151 V92 H258 V151" fill="#fff4e3" stroke="#80552f" strokeWidth="2.5" />
+      <rect x="158" y="172" width="84" height="20" rx="5" fill="#725cff" opacity=".85" />
+      <path d="M150 117 h20 M230 117 h20" {...common} stroke="#f06b55" />
+    </>,
+    "animal-tag": <>
+      <path d="M114 185 Q88 132 132 105 L151 74 L174 103 Q202 92 230 107 L257 80 L270 123 Q300 151 278 194 Q254 228 199 225 Q142 228 114 185Z" fill="#ffd8a8" stroke="#8a5b32" strokeWidth="2.5" />
+      <circle cx="139" cy="125" r="10" fill="#fff" stroke="#30343b" strokeWidth="2" />
+      <circle cx="181" cy="151" r="5" fill="#30343b" /><circle cx="226" cy="151" r="5" fill="#30343b" />
+      <path d="M188 179 Q203 191 218 179" {...common} />
+    </>,
+    "stackable-tray": <>
+      <path d="M104 91 H296 V208 H268 V232 H236 V208 H164 V232 H132 V208 H104 Z" fill="#e9ddff" stroke="#6d55d7" strokeWidth="2.5" />
+      <path d="M132 118 H268 V184 H132 Z" fill="#fff" stroke="#30343b" strokeWidth="2" />
+      <path d="M132 118 l-28-27 M268 118 l28-27 M132 184 l-28 24 M268 184 l28 24" {...common} strokeDasharray="5 5" />
+      <path d="M168 138 h64 M168 158 h64" {...common} stroke="#5dbf9d" />
+    </>,
+    "3d-part": <>
+      <path d="M115 177 L196 89 L285 157 L205 238 Z" fill="#d8d0ff" stroke="#6550c8" strokeWidth="2.5" />
+      <circle cx="197" cy="160" r="37" fill="#fff" stroke="#30343b" strokeWidth="2.3" />
+      <circle cx="136" cy="174" r="8" fill="#65c5e8" /><circle cx="259" cy="157" r="8" fill="#65c5e8" />
+    </>,
+    "laser-panel": <>
+      <rect x="86" y="82" width="228" height="136" rx="8" fill="#f4d4a8" stroke="#80552f" strokeWidth="2.5" />
+      <path d="M112 110 H288 V190 H112 Z M143 135 h114 M143 162 h114" {...common} stroke="#725cff" />
+      <circle cx="111" cy="107" r="7" fill="#fff" stroke="#30343b" strokeWidth="2" />
+    </>,
+  }[kind];
+
+  return (
+    <svg data-preview-kind={kind} viewBox="0 0 400 300" role="img" aria-label={`${title} submission preview`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+      <title>{`${job?.id || "Submission"}: ${title}`}</title>
+      <rect x="40" y="44" width="320" height="216" rx="18" fill="rgba(255,255,255,.74)" stroke="#9d8cff" strokeWidth="1.5" strokeDasharray="5 5" />
+      {artwork}
+      <g fontFamily="var(--font-mono)" fill="#5f4bc4">
+        <text x="52" y="66" fontSize="11">{job?.id || "SUBMISSION"}</text>
+        <text x="52" y="248" fontSize="10">{title.length > 42 ? `${title.slice(0, 39)}…` : title}</text>
+      </g>
+    </svg>
+  );
+};
+
 const TechnicianPreviewBoard = ({
   job,
   issues,
@@ -1394,30 +1474,14 @@ const TechnicianPreviewBoard = ({
             style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", padding: 20 }}
             onError={e => { e.target.style.display = "none"; }}
           />
-        ) : (
-          <svg viewBox="0 0 400 300" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-            <g stroke="var(--ink-700)" strokeWidth="2" fill="none">
-              <circle cx="160" cy="150" r="75" />
-              <circle cx="240" cy="150" r="75" />
-              <path d="M100 110 Q200 40 300 110 Q200 180 100 110Z" />
-              <path d="M100 190 Q200 260 300 190 Q200 120 100 190Z" />
-            </g>
-            <g>
-              <rect x="135" y="135" width="50" height="38" fill="url(#techRasterPat)" opacity="0.9" />
-              <defs>
-                <pattern id="techRasterPat" width="6" height="6" patternUnits="userSpaceOnUse">
-                  <rect width="6" height="6" fill="#d4a870" />
-                  <rect x="3" width="3" height="3" fill="#b8845a" />
-                  <rect y="3" width="3" height="3" fill="#b8845a" />
-                </pattern>
-              </defs>
-            </g>
-            <rect x="40" y="40" width="320" height="220" stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
-            <text x="44" y="36" fontSize="10" fill="var(--accent)" fontFamily="var(--font-mono)">
-              {job.preview_label || "Submission preview"}
-            </text>
-          </svg>
-        )}
+        ) : job.thumbnail_url ? (
+          <img
+            src={job.thumbnail_url}
+            alt={`${job.title || "Submission"} technician preview`}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", objectPosition: "center", padding: 18, boxSizing: "border-box" }}
+            onError={e => { e.target.style.display = "none"; }}
+          />
+        ) : <TechnicianSubmissionArtwork job={job} />}
 
         {editable && activeCode && (
           <div style={{
@@ -2273,6 +2337,27 @@ const TEACHER_REFLECTION_SAMPLES = [
   { student: "Ava L.", concept: "Kerf and tolerance", quality: "Strong reflection", text: "The slot failed because I ignored material thickness and kerf, not because the laser was wrong.", action: "Ask Coach for feedback wording" },
 ];
 
+const TeacherSectionVisual = ({ src, eyebrow, title, body, alt }) => (
+  <section className="dt-teacher-section-visual">
+    <div>
+      <div className="small-caps">{eyebrow}</div>
+      <h2>{title}</h2>
+      <p>{body}</p>
+    </div>
+    <div className="dt-teacher-section-visual__image">
+      {src ? (
+        <ZoomableImage
+          src={src}
+          alt={alt}
+          caption={`${alt}. The adjacent text provides the complete readable explanation.`}
+          className="rl-zoomable-image--fill"
+          imageClassName="rl-image--hero-contain"
+        />
+      ) : <PlaceholderImage label={alt} height={190} />}
+    </div>
+  </section>
+);
+
 const TeacherOverview = ({ jobs, onOpenAsk }) => {
   const compact = useCompactWidth(980);
   const [section, setSection] = React.useState("home");
@@ -2282,11 +2367,17 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
   const [editOpen, setEditOpen] = React.useState(false);
   const [editedPlanText, setEditedPlanText] = React.useState("");
   const [slidePreviewOpen, setSlidePreviewOpen] = React.useState(false);
+  const [clusterConcept, setClusterConcept] = React.useState(null);
   const [notice, setNotice] = React.useState("");
   const [savedPlans, setSavedPlans] = React.useState(0);
-  const heroSrc = roleAssetSrc_("heroTeacherMonitoring", "teacherIssueTrendsVisual", "heroConceptsBrowser", "heroSubmissionsTracker", "heroHomeLearningStudio", "modernMakerWorkspaceWithCreativeTools", "creativeWorkspaceWithFabricationWorkflow", "modernMakerWorkspaceWithLaserCuttingSetup");
-  const reteachHeroSrc = roleAssetSrc_("teacherReteachPlanVisual", "heroTeacherMonitoring", "heroConceptsBrowser", "heroSubmissionsTracker", "heroHomeLearningStudio");
-  const coachIconSrc = roleAssetSrc_("coachRobotMiniBadge", "coachBadgeReadyLoop", "coachRobotWaveIcon");
+  const [signalFilter, setSignalFilter] = React.useState("All classes");
+  const heroSrc = roleAssetSrc_("heroTeacherStudioV3", "heroTeacherMonitoring", "teacherIssueTrendsVisual", "heroConceptsBrowser", "heroSubmissionsTracker", "heroHomeLearningStudio", "modernMakerWorkspaceWithCreativeTools", "creativeWorkspaceWithFabricationWorkflow", "modernMakerWorkspaceWithLaserCuttingSetup");
+  const reteachHeroSrc = roleAssetSrc_("heroTeacherStudioV3", "teacherReteachPlanVisual", "heroTeacherMonitoring", "heroConceptsBrowser", "heroSubmissionsTracker", "heroHomeLearningStudio");
+  const signalVisualSrc = roleAssetSrc_("teacherSubmissionSignalsV4", "teacherIssueTrendsVisual", "heroTeacherMonitoring", "heroSubmissionsTracker");
+  const reflectionVisualSrc = roleAssetSrc_("teacherReflectionEvidenceV2", "teacherReflectionEvidenceVisual", "heroProgressLearningMap", "heroJourneyProgress");
+  const conceptsVisualSrc = roleAssetSrc_("teacherConceptsMapV2", "heroConceptsBrowser", "teacherReteachPlanVisual", "heroStudyStudio");
+  // Keep the Teacher coach mark identical to the Student Studio coach.
+  const coachIconSrc = roleAssetSrc_("coachRobotWaveIcon", "coachRobotWave", "coachRobotMiniBadge");
   const allClasses = [...new Set(jobs.map(j => j.class).filter(Boolean))].sort();
   const defaultClass = allClasses
     .slice()
@@ -2357,6 +2448,14 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
     setSelectedEvidence((prev) => prev.includes(label) ? prev.filter(x => x !== label) : [...prev, label]);
   };
   const teacherCopyPlan = () => copyRoleText_(currentPlanText, setNotice);
+  const openConceptInStudio = (concept) => {
+    if (TEACHER_PRIORITY_CONCEPTS.some(item => item.id === concept.id)) {
+      setSelectedConceptId(concept.id);
+      jump("studio");
+      return;
+    }
+    askTeacherCoach(concept.askPrompt || `Create a short IB DT teaching prompt for ${concept.title}.`);
+  };
   const exportList = () => {
     const csv = ["Student,Issue,Recommended intervention", ...followUpRows.map((job, index) => {
       const code = (job.issues || [])[0]?.code || (index % 2 ? "CHK-02" : "CAM-01");
@@ -2369,16 +2468,16 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
     <aside className="dt-role-sidebar">
       <div className="dt-role-nav">
         {TEACHER_NAV_ITEMS.map(item => (
-          <button key={item.id} className={`dt-role-nav-item ${section === item.id ? "active" : ""}`} type="button" onClick={() => jump(item.id)}>
+          <button key={item.id} className={`dt-role-nav-item ${section === item.id ? "active" : ""}`} type="button" aria-current={section === item.id ? "page" : undefined} onClick={() => jump(item.id)}>
             <Icon name={item.icon} size={18} />
             <span>{item.label}</span>
           </button>
         ))}
       </div>
-      <div className="dt-role-coach-card">
+      <div className="dt-role-coach-card dt-role-coach-card--teacher">
         <div className="small-caps">AI Teaching Coach</div>
         <p><strong>Local Coach v2, no live LLM.</strong> It matches teacher prompts to reviewed DT concept routes and keeps decisions with staff.</p>
-        {coachIconSrc ? <img className="dt-role-coach-image" src={coachIconSrc} alt="" aria-hidden="true" /> : <div className="dt-role-coach-bot" aria-hidden="true">●</div>}
+        {coachIconSrc ? <img className="dt-role-coach-image" src={coachIconSrc} alt="ReadyLoop Coach offering bounded teaching guidance" /> : <div className="dt-role-coach-bot" aria-hidden="true">●</div>}
         <div className="dt-role-coach-boundaries" aria-label="AI Teaching Coach boundaries">
           <span><Icon name="check" size={13} /> Explain and draft</span>
           <span><Icon name="x" size={13} /> No grading or approval</span>
@@ -2545,6 +2644,21 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
             <span>2 students need follow-up</span>
             <span>Local coach draft · editable by teacher</span>
           </div>
+          <div className="dt-role-hero-actions">
+            <Button
+              variant="accent"
+              icon="book"
+              size="lg"
+              onClick={() => {
+                setEditOpen(true);
+                window.setTimeout(() => document.querySelector(".dt-teaching-studio-grid")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+              }}
+            >
+              Build mini-lesson
+            </Button>
+            <Button variant="default" icon="users" size="lg" onClick={() => jump("signals")}>Review student signals</Button>
+            <Button variant="ghost" icon="sparkles" size="lg" onClick={() => askTeacherCoach(`Help me plan a calm five-minute reteach for ${selectedConcept.title}. Keep the draft editable and leave judgement with the teacher.`)}>Ask Coach</Button>
+          </div>
         </div>
         <div className="dt-role-hero-image">
           {reteachHeroSrc ? (
@@ -2639,9 +2753,16 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
   const signals = (
     <>
       <RoleSectionHeader eyebrow="Submission Signals" title="Turn repeated file returns into teaching evidence" body="Filter issue clusters by class, machine, or concept. These are learning signals, not grades." />
+      <TeacherSectionVisual
+        src={signalVisualSrc}
+        eyebrow="Signal map"
+        title="See the pattern before opening individual submissions"
+        body="Issue-code frequency, source confidence, and affected concepts stay together so a teacher can choose one proportionate reteach move."
+        alt="Teacher view of fabrication issue trends"
+      />
       <Card padding={18}>
         <div className="dt-role-filter-row">
-          {["All classes", myClass, "Laser", "3D Print", "Needs Fix", "This week"].map(label => <button key={label} type="button" onClick={() => setNotice(`${label} filter applied in demo.`)}>{label}</button>)}
+          {["All classes", myClass, "Laser", "3D Print", "Needs Fix", "This week"].map(label => <button key={label} type="button" className={signalFilter === label ? "active" : ""} aria-pressed={signalFilter === label} onClick={() => { setSignalFilter(label); setNotice(`${label} filter applied in demo.`); }}>{label}</button>)}
         </div>
       </Card>
       <Card padding={18} style={{ marginTop: 14 }}>
@@ -2674,7 +2795,7 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
             <h3 className="dt-role-card-title">{concept.title}</h3>
             <p className="dt-role-muted">{concept.misconception}</p>
             <div className="dt-role-button-row">
-              <Button size="sm" variant="default" icon="eye" onClick={() => openRoleDemoNote_({ title: `${concept.title} issue cluster`, summary: concept.explanation, details: [["Issue code", concept.issue], ["Student-safe phrasing", concept.misconception]] })}>Open issue cluster</Button>
+              <Button size="sm" variant="default" icon="eye" onClick={() => setClusterConcept(concept)}>Open issue cluster</Button>
               <Button size="sm" variant="ghost" icon="sparkles" onClick={() => askTeacherCoach(`Explain this repeated issue pattern for a teacher: ${concept.title}. Do not grade students; suggest one reteach task.`)}>Ask Coach</Button>
               <Button size="sm" variant="ghost" icon="book" onClick={() => { setSelectedConceptId(concept.id); jump("studio"); }}>Create reteach task</Button>
             </div>
@@ -2701,7 +2822,7 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
             <p><strong>Common misconception:</strong> {concept.misconception}</p>
             <p><strong>Quick check:</strong> {concept.quickCheck}</p>
             <div className="dt-role-button-row">
-              <Button size="sm" variant="accent" icon="book" onClick={() => { setSelectedConceptId(concept.id); jump("studio"); }}>Create mini-lesson</Button>
+              <Button size="sm" variant="accent" icon="book" onClick={() => openConceptInStudio(concept)}>{TEACHER_PRIORITY_CONCEPTS.some(item => item.id === concept.id) ? "Create mini-lesson" : "Open teaching prompt"}</Button>
               <Button size="sm" variant="default" icon="sparkles" onClick={() => askTeacherCoach(concept.askPrompt)}>Ask Coach</Button>
             </div>
           </Card>
@@ -2713,6 +2834,13 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
   const evidence = (
     <>
       <RoleSectionHeader eyebrow="Reflection Evidence" title="Look for reasoning, not grades" body="Reflection evidence shows whether students can name the concept, explain the fix, and choose a stronger next check." />
+      <TeacherSectionVisual
+        src={reflectionVisualSrc}
+        eyebrow="Evidence lens"
+        title="Make student thinking visible without turning it into an automatic grade"
+        body="Compare the named concept, the reason for the change, and the next self-check. Teacher judgement remains final."
+        alt="Teacher reflection evidence overview"
+      />
       <div className="dt-role-stat-grid">
         {["Strong reflection", "Needs clearer reasoning", "Good next check", "Missing evidence"].map((label, index) => (
           <TeacherStatCard key={label} label={label} value={String([8, 6, 11, 4][index])} sub="demo evidence signals" accent={index === 0 ? "var(--s-approved)" : index === 3 ? "var(--s-needs-fix)" : "var(--accent)"} icon={index === 3 ? "warn" : "check"} action={() => setNotice(`${label} evidence filter applied.`)} />
@@ -2754,6 +2882,30 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
     </>
   );
 
+  const concepts = (
+    <>
+      <RoleSectionHeader eyebrow="Concept Map" title="Connect workshop feedback to IB Design Technology concepts" body="Browse the concept behind each recurring fabrication issue, then open a focused teaching plan or ask for a bounded explanation." />
+      <TeacherSectionVisual
+        src={conceptsVisualSrc}
+        eyebrow="Concept relationships"
+        title="Move from issue code to teachable knowledge"
+        body="CAD, CAM, material behaviour, manufacturing constraints, and reflective practice are presented as connected learning—not isolated error codes."
+        alt="ReadyLoop Design Technology concept map"
+      />
+      <div className="dt-teacher-concept-map">
+        {TEACHER_PRIORITY_CONCEPTS.map((concept, index) => (
+          <button key={concept.id} type="button" className="dt-teacher-concept-card" onClick={() => openConceptInStudio(concept)}>
+            <span className="dt-teacher-concept-index">{String(index + 1).padStart(2, "0")}</span>
+            <span className="small-caps">{concept.issue}</span>
+            <strong>{concept.title}</strong>
+            <em>{concept.explanation}</em>
+            <span className="dt-teacher-concept-action">Build teaching move <Icon name="chevron-right" size={15} /></span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+
   const content = {
     home,
     pulse,
@@ -2761,7 +2913,7 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
     signals,
     library,
     evidence,
-    concepts: library,
+    concepts,
     help,
   }[section] || home;
 
@@ -2784,6 +2936,53 @@ const TeacherOverview = ({ jobs, onOpenAsk }) => {
               </div>
             ))}
           </div>
+        </RoleModal>
+      )}
+      {clusterConcept && (
+        <RoleModal title={`${clusterConcept.title} issue cluster`} onClose={() => setClusterConcept(null)}>
+          <section className="dt-teacher-cluster-modal">
+            <div className="dt-teacher-cluster-hero">
+              <div className="dt-teacher-cluster-hero-copy">
+                <span className="dt-teacher-cluster-code">{clusterConcept.issue}</span>
+                <span className="dt-teacher-cluster-count"><strong>{clusterConcept.count}</strong> repeated signals</span>
+                <h2>Turn a repeated return into one calm teaching move.</h2>
+                <p>{clusterConcept.explanation}</p>
+              </div>
+              {signalVisualSrc ? <img src={signalVisualSrc} alt="Fabrication submissions grouped into teaching insight" /> : null}
+            </div>
+
+            <div className="dt-teacher-cluster-flow" aria-label="Issue cluster teaching flow">
+              <article>
+                <span className="dt-teacher-cluster-step">1</span>
+                <div className="small-caps">Pattern observed</div>
+                <h3>What students are doing</h3>
+                <p>{clusterConcept.misconception}</p>
+              </article>
+              <article>
+                <span className="dt-teacher-cluster-step">2</span>
+                <div className="small-caps">Concept connection</div>
+                <h3>What to make explicit</h3>
+                <p>{clusterConcept.explanation}</p>
+              </article>
+              <article>
+                <span className="dt-teacher-cluster-step">3</span>
+                <div className="small-caps">Quick evidence</div>
+                <h3>Ask before resubmission</h3>
+                <p>{clusterConcept.quickCheck}</p>
+              </article>
+            </div>
+
+            <div className="dt-teacher-cluster-safety">
+              <span><Icon name="check" size={17} /></span>
+              <div><strong>Formative signal, not a grade</strong><p>This demo uses sample counts only. Use the cluster to plan support; teacher judgement remains final.</p></div>
+            </div>
+
+            <div className="dt-teacher-cluster-actions">
+              <Button variant="accent" icon="book" onClick={() => { setSelectedConceptId(clusterConcept.id); setClusterConcept(null); jump("studio"); }}>Build mini-lesson</Button>
+              <Button variant="default" icon="sparkles" onClick={() => { const prompt = `Explain this repeated issue pattern for a teacher: ${clusterConcept.title}. Do not grade students; suggest one reteach task.`; setClusterConcept(null); askTeacherCoach(prompt); }}>Ask Coach</Button>
+              <Button variant="ghost" icon="x" onClick={() => setClusterConcept(null)}>Close</Button>
+            </div>
+          </section>
         </RoleModal>
       )}
     </div>
@@ -2849,11 +3048,11 @@ const TeacherFollowUpTable = ({ rows, onAsk, onSignals }) => (
       {rows.map((job, index) => {
         const codes = (job.issues || []).map(issue => issue.code || issue).filter(Boolean);
         return (
-          <div key={`${job.id}-${index}`} className="dt-role-table-row">
+          <div key={`${job.id}-${index}`} className="dt-role-table-row dt-teacher-followup-row">
             <span><strong>{job.student || "Sample student"}</strong><em>{job.id}</em></span>
             <span>{job.title}</span>
             <span>{codes.slice(0, 2).map(code => <b key={code}>{code}</b>)}</span>
-            <Button size="sm" variant="default" icon="send" onClick={() => onAsk(`Draft a calm teacher nudge for ${job.student || "this student"} about ${(codes.join(" and ") || "their returned fabrication issue")}. Keep it supportive, non-punitive, and focused on one next action before resubmission.`)}>Nudge</Button>
+            <Button className="dt-teacher-followup-action" size="sm" variant="default" icon="send" onClick={() => onAsk(`Draft a calm teacher nudge for ${job.student || "this student"} about ${(codes.join(" and ") || "their returned fabrication issue")}. Keep it supportive, non-punitive, and focused on one next action before resubmission.`)}>Nudge</Button>
           </div>
         );
       })}
@@ -2955,7 +3154,7 @@ const StatusView = ({ job, onBack, onAsk, onCheckAgain }) => {
     : `${job.title} laser-cut preview`;
 
   return (
-    <div style={{ maxWidth: 1040, margin: "0 auto", padding: "24px 32px 80px" }}>
+    <div className="dt-status-shell" style={{ maxWidth: 1040, margin: "0 auto", padding: "24px 32px 80px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
         <Button variant="ghost" icon="arrow-left" size="sm" onClick={onBack}>Back</Button>
         <span style={{ color: "var(--ink-300)" }}>/</span>
@@ -3308,6 +3507,29 @@ const askPanelRecentHistory_ = (thread, introMessage) => normalizeAskPanelThread
   .filter(m => !(m.from === "ai" && m.text === introMessage))
   .slice(-ASK_PANEL_RECENT_HISTORY_MESSAGES);
 
+const COACH_SECTION_LABEL_RE = /^(why this matters|what this means|what to check|next action|try this|evidence limit|human decision|quick check|remember)\s*:\s*/i;
+
+const CoachMessageContent = ({ text }) => {
+  const lines = String(text || "").split(/\n+/).map(line => line.trim()).filter(Boolean);
+  return (
+    <div className="dt-ask-message-content">
+      {lines.map((line, index) => {
+        const match = line.match(COACH_SECTION_LABEL_RE);
+        if (match) {
+          return (
+            <section key={`${index}-${line.slice(0, 18)}`} className="dt-ask-answer-section">
+              <strong>{match[1]}</strong>
+              <span>{line.slice(match[0].length)}</span>
+            </section>
+          );
+        }
+        if (/^[-•]\s+/.test(line)) return <div key={`${index}-${line}`} className="dt-ask-answer-bullet"><span aria-hidden="true">•</span><span>{line.replace(/^[-•]\s+/, "")}</span></div>;
+        return <p key={`${index}-${line.slice(0, 18)}`}>{line}</p>;
+      })}
+    </div>
+  );
+};
+
 const AskPanel = ({ open, onClose, role = "student", year, actor, scopedContext, seedQuestion, conversationKey }) => {
   const panelRef = React.useRef(null);
   const messageScrollRef = React.useRef(null);
@@ -3316,8 +3538,14 @@ const AskPanel = ({ open, onClose, role = "student", year, actor, scopedContext,
   const autoSentSeedRef = React.useRef("");
   const loadedThreadStorageKeyRef = React.useRef("");
   const threadRef = React.useRef(null);
-  const introMessage = "I can help you understand DT concepts, workshop rules, file prep, and revision feedback. What are you trying to figure out?";
   const normalizedRole = ASK_PANEL_SUGGESTIONS_BY_ROLE[role] ? role : "student";
+  const introMessage = {
+    student: "I can help you understand one DT concept, prepare a file, or plan a revision. Tell me what you are trying to make or fix.",
+    teacher: "I can turn workshop patterns into a bounded explanation, mini-lesson, or student follow-up draft. Teacher judgement stays final.",
+    technician: "I can explain issue codes, file-analysis limits, and student-safe feedback wording. You retain every review and production decision.",
+    admin: "I can explain deployment health, access, audit, data, and AI safeguards. I cannot change system settings or approve operations.",
+    overview: "I can explain how ReadyLoop connects learning, file checks, human review, reteaching, and governance. What would you like to explore?",
+  }[normalizedRole] || "I can help with ReadyLoop and Design Technology questions.";
   const threadStorageKey = React.useMemo(() => askPanelThreadStorageKey_(normalizedRole), [normalizedRole]);
   const [q, setQ] = React.useState("");
   const [loading, setLoading] = React.useState(false);
@@ -3414,7 +3642,8 @@ const AskPanel = ({ open, onClose, role = "student", year, actor, scopedContext,
       })
       .catch(() => {
         setThread(t => {
-          const updatedThread = normalizeAskPanelThread_([...t, { from: "ai", text: "Sorry — I couldn't reach the AI right now. Check your connection or ask a technician." }], introMessage);
+          const fallbackPerson = normalizedRole === "student" ? "your teacher or technician" : normalizedRole === "teacher" ? "your school administrator or technician" : "another authorized staff member";
+          const updatedThread = normalizeAskPanelThread_([...t, { from: "ai", text: `I couldn't load the guidance route right now. Your work has not been changed. Try again, or check with ${fallbackPerson}.` }], introMessage);
           threadRef.current = updatedThread;
           return updatedThread;
         });
@@ -3444,24 +3673,25 @@ const AskPanel = ({ open, onClose, role = "student", year, actor, scopedContext,
 
   return (
     <>
-      <div onClick={onClose} aria-label="Close Ask Coach panel" style={{
+      <button type="button" onClick={onClose} aria-label="Close Ask Coach panel" className="dt-ask-backdrop" style={{
         position: "fixed", inset: 0, background: "rgba(13,13,11,0.3)", zIndex: ASK_COACH_BACKDROP_Z_INDEX,
       }} />
       <aside
+        className="dt-ask-panel"
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="ask-coach-title"
         tabIndex={-1}
         style={{
-        position: "fixed", top: 0, right: 0, bottom: 0, width: "min(420px, 100vw)",
+        position: "fixed", top: 0, right: 0, bottom: 0, width: "min(520px, 100vw)",
         background: "var(--ink-0)", borderLeft: "var(--border)",
         zIndex: ASK_COACH_PANEL_Z_INDEX, transform: "translateX(0)",
         transition: "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)",
         display: "flex", flexDirection: "column",
         boxShadow: "var(--shadow-pop)",
       }}>
-        <div style={{
+        <div className="dt-ask-header" style={{
           padding: "16px 20px", borderBottom: "var(--border)",
           display: "flex", alignItems: "center", justifyContent: "space-between",
         }}>
@@ -3476,8 +3706,8 @@ const AskPanel = ({ open, onClose, role = "student", year, actor, scopedContext,
               ) : <Icon name="sparkles" size={16} />}
             </div>
             <div>
-              <div id="ask-coach-title" style={{ fontSize: 14, fontWeight: 600 }}>Ask Coach</div>
-              <div style={{ fontSize: 11, color: "var(--ink-500)" }}>Guidance on DT concepts, machine rules, file prep, and revision steps.</div>
+              <div id="ask-coach-title" style={{ fontSize: 16, fontWeight: 750 }}>ReadyLoop Coach</div>
+              <div style={{ fontSize: 11.5, color: "var(--ink-500)" }}>{normalizedRole.charAt(0).toUpperCase() + normalizedRole.slice(1)} guidance · human decisions stay final</div>
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
@@ -3514,9 +3744,9 @@ const AskPanel = ({ open, onClose, role = "student", year, actor, scopedContext,
           {contextLabel}
         </div>
 
-        <div ref={messageScrollRef} style={{ flex: 1, overflow: "auto", padding: "18px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
+        <div ref={messageScrollRef} className="dt-ask-thread" aria-live="polite" style={{ flex: 1, overflow: "auto", padding: "18px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
           {thread.map((m, i) => (
-            <div key={i} style={{
+            <div key={i} className={`dt-ask-message dt-ask-message--${m.from === "me" ? "user" : "coach"}`} style={{
               alignSelf: m.from === "me" ? "flex-end" : "flex-start",
               maxWidth: "85%",
               padding: "10px 12px",
@@ -3526,8 +3756,8 @@ const AskPanel = ({ open, onClose, role = "student", year, actor, scopedContext,
               borderRadius: 10,
               fontSize: 13.5, lineHeight: 1.5, whiteSpace: "pre-wrap",
             }}>
-              {m.from === "ai" && <span className="ai-tag" style={{ display: "block", marginBottom: 4 }}>AI</span>}
-              {m.text}
+              {m.from === "ai" && <span className="ai-tag" style={{ display: "block", marginBottom: 7 }}>Coach guidance</span>}
+              {m.from === "ai" ? <CoachMessageContent text={m.text} /> : m.text}
             </div>
           ))}
           {loading && (
@@ -3537,8 +3767,8 @@ const AskPanel = ({ open, onClose, role = "student", year, actor, scopedContext,
               background: "var(--ai-bg)", border: "1px solid var(--ai-border)",
               borderRadius: 10, fontSize: 13.5, lineHeight: 1.5, color: "var(--ink-500)",
             }}>
-              <span className="ai-tag" style={{ display: "block", marginBottom: 4 }}>AI</span>
-              Thinking…
+              <span className="ai-tag" style={{ display: "block", marginBottom: 4 }}>Coach guidance</span>
+              Preparing a bounded answer…
             </div>
           )}
           {thread.length === 1 && (
@@ -3546,7 +3776,7 @@ const AskPanel = ({ open, onClose, role = "student", year, actor, scopedContext,
               <div className="small-caps" style={{ marginBottom: 8 }}>Try asking</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {suggestions.map(s => (
-                  <button key={s} onClick={() => send(s)}
+                  <button type="button" key={s} className="dt-ask-suggestion" onClick={() => send(s)}
                     style={{
                       textAlign: "left", padding: "9px 12px",
                       background: "var(--ink-50)", border: "1px solid var(--ink-150)",
@@ -3566,7 +3796,7 @@ const AskPanel = ({ open, onClose, role = "student", year, actor, scopedContext,
           <div style={{ display: "flex", gap: 8 }}>
             <TextInput placeholder={inputPlaceholder} value={q} onChange={e => setQ(e.target.value)}
               onKeyDown={e => e.key === "Enter" && q && send(q)} />
-            <Button variant="primary" icon="send" ariaLabel="Send Ask Coach question" onClick={() => q && send(q)} disabled={loading || !q} />
+            <Button variant="accent" icon="send" ariaLabel="Send Ask Coach question" onClick={() => q && send(q)} disabled={loading || !q} />
           </div>
           <div style={{ fontSize: 11, color: "var(--ink-400)", marginTop: 8, textAlign: "center" }}>
             GenAI-supported study guidance. Teachers and technicians make all review and fabrication decisions.

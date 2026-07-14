@@ -69,8 +69,9 @@ test("role readiness: final role POV panels explain ReadyLoop responsibilities",
   assert.match(roleSrc, /Turn workshop feedback into IB DT teaching evidence/);
   assert.match(roleSrc, /Technician POV/);
   assert.match(roleSrc, /Human-controlled fabrication review/);
-  assert.match(adminSrc, /Admin POV · ReadyLoop safeguards/);
-  assert.match(adminSrc, /Google Workspace layer over a real DT workflow/);
+  assert.match(adminSrc, /Authorized admin POV · governance & safeguards/);
+  assert.match(adminSrc, /Google Workspace layer/);
+  assert.match(adminSrc, /Teachers retain learning decisions; technicians retain fabrication approval and safety decisions/);
 });
 
 test("role readiness: admin user and audit surfaces handle unavailable live data honestly", () => {

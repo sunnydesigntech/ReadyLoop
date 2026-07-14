@@ -33,9 +33,27 @@ test("technician role UI completion: queue/detail polish keeps the review worksp
     "dt-tech-preview-card",
     "dt-tech-side-stack",
     "dt-tech-raw-data-toggle",
+    "dt-tech-filter",
+    "dt-tech-list-heading",
+    "Review queue",
     "Human review stays final",
     "Open sample storage fields",
   ].forEach(text => assert.ok(roleSrc.includes(text), `missing ${text}`));
+});
+
+test("technician role UI completion: each queued submission gets project-specific preview artwork", () => {
+  assert.match(roleSrc, /const TechnicianSubmissionArtwork = \(\{ job \}\)/);
+  [
+    "coursework-chassis",
+    "organiser-front",
+    "bookmark-pattern",
+    "diffuser-ring",
+    "trophy-base",
+    "animal-tag",
+    "stackable-tray",
+  ].forEach(kind => assert.ok(roleSrc.includes(`\"${kind}\"`), `missing ${kind} preview`));
+  assert.match(roleSrc, /data-preview-kind=\{kind\}/);
+  assert.match(roleSrc, /<TechnicianSubmissionArtwork job=\{job\} \/>/);
 });
 
 test("technician role UI completion: review actions are guarded and demo-visible", () => {

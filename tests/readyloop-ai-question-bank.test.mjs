@@ -296,7 +296,9 @@ test("Staff, admin, and judge question bank prompts return useful bounded answer
     ["What are the limitations?", roleContext, /limitations|cannot|human/i],
   ];
   for (const [question, context, pattern] of checks) {
-    assertQuality(await ask(question, context), question, pattern);
+    const answer = await ask(question, context);
+    assertQuality(answer, question, pattern);
+    assert.doesNotMatch(answer.text, /Start with Demo the AI coach/i, `${question}: contains awkward legacy demo wording`);
   }
 });
 

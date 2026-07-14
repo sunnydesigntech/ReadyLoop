@@ -949,6 +949,62 @@ function knownSidekickAnswer_(question, input) {
   var restrictedText = serverRestrictedAuthorityAnswer_(q);
   if (restrictedText) return restrictedText;
 
+  // Anchor size-cap guidance to the selected job even when another issue is
+  // listed first. This mirrors the browser coach and preserves follow-up context.
+  var sizeCapJob = null;
+  try {
+    sizeCapJob = input && input.current_job_json ? JSON.parse(input.current_job_json) : null;
+  } catch (sizeCapErr) {}
+  var sizeCapIssues = sizeCapJob && Array.isArray(sizeCapJob.issues) ? sizeCapJob.issues : [];
+  var hasYearGroupSizeIssue = sizeCapIssues.indexOf('LC_SIZE_OVER_YEAR_LIMIT') !== -1;
+  var asksYearGroupSizeCap = /(curriculum size cap|year[- ]group (size )?(cap|limit)|y9 (size )?(cap|limit)|size (cap|limit)|oversi[sz]e|too (large|big))/.test(q);
+  var continuesSizeCapCheck = hasYearGroupSizeIssue && /(name the checks|checks i will do earlier|check earlier next time|before the workshop (has to )?catch|what should i check before i resubmit)/.test(q);
+  if (hasYearGroupSizeIssue && (asksYearGroupSizeCap || continuesSizeCapCheck)) {
+    var sizeCapTitle = sizeCapJob && sizeCapJob.title ? sizeCapJob.title : 'this Y9 laser project';
+    var sizeCapDimensions = sizeCapJob && sizeCapJob.dimensions ? sizeCapJob.dimensions : '312 × 280 mm';
+    return sizeCapTitle + ' is being checked against a curriculum size cap, not the machine-bed limit. Your current file is ' + sizeCapDimensions + '; the Y9 laser cap is 250 × 250 mm (25 × 25 cm), so it is 62 mm too wide and 30 mm too tall.\n\nBefore you resubmit, check: 1) the document units are mm; 2) both the artboard and the combined cut-path bounding box are no more than 250 × 250 mm; 3) you scale proportionally rather than stretching the knot; 4) after scaling, you recheck kerf, slot widths, and vector paths for the 3 mm ply; and 5) you export a new version with a dimension screenshot. If the piece genuinely must stay larger, discuss a Special Request with your teacher instead of assuming approval.\n\nNext action: set the artboard to a maximum of 250 × 250 mm, select all artwork, scale proportionally, then record the final width and height from the Transform/Measure panel. A technician still makes the final fabrication review.';
+  }
+
+  // Keep technician wording anchored to the issue and selected project before
+  // broader FAQ/file-analysis routes can turn it into a generic explanation.
+  var wantsTechnicianNote = /(student[- ]friendly|student[- ]safe|learning note|feedback wording|write.*note|draft.*note|explain.*student)/.test(q);
+  if (wantsTechnicianNote) {
+    var issueDrafts = [
+      { codes: ['lc_open_paths', 'lc open paths', 'open paths'], code: 'LC_OPEN_PATHS', meaning: 'one or more cut paths may not form a complete closed loop', note: 'Please close the path gap, then re-export and check that the outline is one continuous vector loop.', verify: 'an unjoined start and end point' },
+      { codes: ['lc_raster_image', 'lc pixel layer found', 'raster image', 'pixel layer'], code: 'LC_RASTER_IMAGE', meaning: 'pixel content is being used where machine-readable vector geometry is needed', note: 'Please replace the raster content with vector paths, or clearly separate it as approved engraving/reference content.', verify: 'a pixel/image layer rather than editable vector paths' },
+      { codes: ['lc_text_not_outlined', 'lc_text_not_curves', 'text not converted', 'live text'], code: 'LC_TEXT_NOT_OUTLINED', meaning: 'live text still depends on a font instead of stable vector outlines', note: 'Please convert the live text to outlines or curves, then check its spacing and shape before re-exporting.', verify: 'a live text object rather than curves/outlines' },
+      { codes: ['lc_line_colour_rule', 'lc_wrong_colour_mapping', 'line colour mismatch', 'line color mismatch'], code: 'LC_LINE_COLOUR_RULE', meaning: 'line colours do not clearly match the workshop cut, score, and engrave rule', note: 'Please correct the line-colour mapping so each cut and engrave operation is unambiguous.', verify: 'a stroke colour that conflicts with the workshop operation rule' },
+      { codes: ['lc_duplicate_lines', 'duplicate lines', 'double lines'], code: 'LC_DUPLICATE_LINES', meaning: 'two or more cut paths overlap in the same location', note: 'Please remove duplicate overlapping paths so each cut edge appears once before re-exporting.', verify: 'stacked geometry or an edge that will be cut more than once' },
+      { codes: ['lc_missing_dimensions', 'p3_missing_dimensions', 'missing dimensions'], code: 'P3_MISSING_DIMENSIONS', meaning: 'the submission does not show enough size evidence for workshop review', note: 'Please add a clear dimension screenshot or key measurements so the intended size can be checked.', verify: 'missing or unclear width, height, depth, scale, or dimension evidence' },
+      { codes: ['pr_manifold_not_verified', 'p3_non_manifold', 'non manifold', 'non-manifold', 'manifold'], code: 'PR_MANIFOLD_NOT_VERIFIED', meaning: 'the model has not been proven watertight/manifold for slicing', note: 'Please check and repair manifold geometry in a slicer or mesh-repair tool, then export a fresh file.', verify: 'a slicer or repair-tool warning about holes, flipped faces, or invalid mesh geometry' },
+      { codes: ['pr_support_orientation_review', 'supports and orientation', 'support orientation'], code: 'PR_SUPPORT_ORIENTATION_REVIEW', meaning: 'support need and print orientation still require human review', note: 'Please show the intended print orientation and check where supports are required before resubmitting.', verify: 'the slicer orientation, overhangs, and support preview' }
+    ];
+    var matchedDraft = null;
+    for (var draftIndex = 0; draftIndex < issueDrafts.length && !matchedDraft; draftIndex++) {
+      for (var codeIndex = 0; codeIndex < issueDrafts[draftIndex].codes.length; codeIndex++) {
+        if (q.indexOf(issueDrafts[draftIndex].codes[codeIndex]) !== -1) {
+          matchedDraft = issueDrafts[draftIndex];
+          break;
+        }
+      }
+    }
+    if (matchedDraft) {
+      var draftProject = '';
+      var draftProjectMatch = String(question || '').match(/\bfor\s+(.+?)(?:\.|,|\s+do not\b|\s+without\b|\s+keep\b|$)/i);
+      if (draftProjectMatch && draftProjectMatch[1]) {
+        draftProject = draftProjectMatch[1].trim().replace(/^[A-Z0-9_]+\s+for\s+/i, '');
+      }
+      try {
+        var draftJob = input && input.current_job_json ? JSON.parse(input.current_job_json) : null;
+        if (!draftProject) draftProject = draftJob && draftJob.title ? draftJob.title : '';
+      } catch (draftErr) {}
+      if (!draftProject) {
+        draftProject = 'this project';
+      }
+      return 'Suggested learning note for ' + draftProject + '\n\nIssue selected: ' + matchedDraft.code + ' — ' + matchedDraft.meaning + '.\n\nStudent-facing note: "' + matchedDraft.note + '"\n\nCheck before sending: verify that the preview, issue pin, or file evidence actually shows ' + matchedDraft.verify + '. If the evidence does not match, choose a different issue code instead of sending this note.\n\nThis wording explains one fixable DT concept without approving, rejecting, or grading the work. The technician keeps the final review and production decision.';
+    }
+  }
+
   if (sidekickQuestionIncludes_(q, ['what should i check before laser cutting', 'check before laser cutting', 'before laser cutting', 'laser cutting checklist'])) {
     return 'Before laser cutting, check that cut paths are real vectors, open paths are closed, duplicate lines are removed, text is converted to outlines, line colours match the workshop rule, and material thickness/kerf are considered.\n\nWhy it matters: the laser follows vector instructions literally, so unclear paths or colour rules can cut the wrong thing or waste material.\n\nNext action: inspect one cut path in the vector editor, then run Pre-Submit Check. This is preparation evidence; the technician still makes the final fabrication review.';
   }
@@ -1291,7 +1347,16 @@ function knownSidekickAnswer_(question, input) {
     return 'AI does not approve, reject, schedule, or fabricate work. Final fabrication decisions stay with technicians and teachers. Issue tags help students because they connect a returned file to one fixable DT concept instead of a vague rejection. The coach can translate the issue into student-friendly language after the human decision is made.';
   }
   if (sidekickQuestionIncludes_(q, ['draft student-friendly feedback for open paths', 'draft student-friendly feedback for lc_open_paths', 'explain open paths without approving', 'open paths feedback', 'how should i explain lc_open_paths to a student', 'explain lc_open_paths', 'lc_open_paths to a student'])) {
-    return 'Open paths mean the laser may not see a complete shape to cut. A calm note could be: "Please close the path gap first, then re-export and check that the outline is one continuous vector loop." This explains the learning issue without approving, rejecting, or grading the work. The technician still makes the production decision.';
+    var openPathProject = '';
+    try {
+      var openPathJob = input && input.current_job_json ? JSON.parse(input.current_job_json) : null;
+      openPathProject = openPathJob && openPathJob.title ? openPathJob.title : '';
+    } catch (openPathErr) {}
+    if (!openPathProject) {
+      var openPathMatch = String(question || '').match(/\bfor\s+(.+?)(?:\.|,|\s+do not\b|\s+without\b|$)/i);
+      openPathProject = openPathMatch && openPathMatch[1] ? openPathMatch[1].trim() : 'this project';
+    }
+    return 'Suggested learning note for ' + openPathProject + '\n\nIssue selected: LC_OPEN_PATHS — one or more cut paths may not form a complete closed loop.\n\nStudent-facing note: "Please close the path gap first, then re-export and check that the outline is one continuous vector loop."\n\nCheck before sending: verify that the preview, issue pin, or file evidence actually shows an unjoined start and end point. This wording explains one fixable DT concept without approving, rejecting, or grading the work. The technician still makes the final review and production decision.';
   }
   if (sidekickQuestionIncludes_(q, ['what issue code should i attach for missing dimensions', 'missing dimensions issue code', 'attach for missing dimensions', 'p3_missing_dimensions', 'draft a student-friendly note for missing dimensions', 'student-friendly note for missing dimensions'])) {
     return 'Use P3_MISSING_DIMENSIONS when the blocker is missing or unclear size evidence for a 3D print or dimensional check. Ask the student to add a scale screenshot or key measurements so the workshop can confirm size before printing. The technician still owns the final review; AI only helps phrase the learning note.';

@@ -331,6 +331,18 @@ test("askSidekick: starter technician question remains evidence-based", async ()
   assert.match(r.text, /final review decision/i);
 });
 
+test("askSidekick: technician feedback stays anchored to project and selected issue", async () => {
+  const r = await askWithContext("Explain LC_OPEN_PATHS in student-friendly language for Bookmark pattern panel. Do not approve or reject the job; help the technician write one clear learning note.", {
+    currentJob: { title: "Bookmark pattern panel", issues: ["LC_OPEN_PATHS"] },
+    roleContext: { role: "technician" },
+  });
+  assert.match(r.text, /Bookmark pattern panel/);
+  assert.match(r.text, /LC_OPEN_PATHS/);
+  assert.match(r.text, /verify|preview|issue pin|file evidence/i);
+  assert.match(r.text, /technician.*final review|final review.*technician/i);
+  assert.doesNotMatch(r.text, /Current analysis mode: not available/i);
+});
+
 test("askSidekick: forwards phase 3 learning context to server backend", async () => {
   const originalGoogle = globalThis.google;
   const originalForceFallback = window.__DT_FORCE_FALLBACK;
