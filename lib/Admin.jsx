@@ -7,12 +7,12 @@ const AdminOverview = ({ jobs, onOpenAsk }) => {
   return (
     <div className="dt-admin-shell">
       <div className="dt-admin-page-heading">
-        <div className="small-caps" style={{ marginBottom: 6 }}>Admin</div>
+        <div className="small-caps" style={{ marginBottom: 6 }}>School IT & platform administration</div>
         <h1>
-          System operations
+          ReadyLoop system governance
         </h1>
         <p>
-          Keep demo safety, storage, audit, roles, and AI limits visible before any school-owned rollout.
+          A protected operations view for authorized school IT, digital-learning leadership, or an approved external administrator—not a student, teacher, or workshop-technician workspace.
         </p>
       </div>
       <AdminMissionPanel
@@ -27,10 +27,10 @@ const AdminOverview = ({ jobs, onOpenAsk }) => {
           onChange={setTab}
           size="sm"
           options={[
-            { value: "ops",      label: "Ops & storage",   icon: "eye" },
-            { value: "rules",    label: "Year-group rules", icon: "book" },
-            { value: "users",    label: "Users & roles",    icon: "user" },
-            { value: "machines", label: "Machines",         icon: "settings" },
+            { value: "ops",      label: "Deployment & storage", icon: "eye" },
+            { value: "rules",    label: "Policy rules",         icon: "book" },
+            { value: "users",    label: "Identity & access",    icon: "user" },
+            { value: "machines", label: "Machine registry",     icon: "settings" },
             { value: "audit",    label: "Audit log",        icon: "list" },
             { value: "safeguards", label: "AI safeguards",   icon: "check" },
           ]}
@@ -55,15 +55,15 @@ const adminAssetSrc_ = (...keys) => {
 };
 
 const AdminMissionPanel = ({ onOpenAsk, compact, onCheckHealth, onViewAudit }) => {
-  const adminHeroSrc = adminAssetSrc_("heroAdminSafety", "publicDemoSafetyVisual", "adminPreflightVisual");
+  const adminHeroSrc = adminAssetSrc_("heroAdminGovernanceV3", "heroAdminSafety", "publicDemoSafetyVisual", "adminPreflightVisual");
   return (
   <div className="dt-role-mission-card dt-role-mission-card--admin dt-admin-hero-card">
     <div className="dt-admin-hero-grid">
       <div className="dt-admin-hero-copy">
-        <div className="small-caps" style={{ marginBottom: 6 }}>Admin POV · ReadyLoop safeguards</div>
-        <div className="dt-role-mission-title">Keep the learning layer safe, auditable, and demo-ready</div>
+        <div className="small-caps" style={{ marginBottom: 6 }}>Authorized admin POV · governance & safeguards</div>
+        <div className="dt-role-mission-title">Operate the platform without entering teaching or workshop decisions</div>
         <div className="dt-role-mission-body">
-          ReadyLoop runs as a low-cost Google Workspace layer over a real DT workflow: Sheets for job data, Drive for files, Gmail for notifications, and Apps Script for the web app. Admin view makes the sample/demo boundary, role access, audit trail, and responsible-AI limits visible.
+          ReadyLoop runs as a Google Workspace layer: Sheets for job data, Drive for files, Gmail for notifications, and Apps Script for the web app. This view is for deployment health, identity and access, data governance, audit evidence, and responsible-AI controls. Teachers retain learning decisions; technicians retain fabrication approval and safety decisions.
         </div>
       </div>
       {adminHeroSrc ? (
@@ -73,16 +73,18 @@ const AdminMissionPanel = ({ onOpenAsk, compact, onCheckHealth, onViewAudit }) =
             alt="Admin safety dashboard showing public-demo boundaries and operational checks"
             caption="Admin safety dashboard visual showing public-demo boundaries and operational checks. The checklist beside it is the readable source of instruction."
             imageClassName="rl-image--hero-contain"
-            imageStyle={{ width: "100%", height: compact ? 190 : 220, objectFit: "contain", display: "block" }}
+            imageStyle={{ width: "100%", height: compact ? 220 : 300, objectFit: "contain", objectPosition: "center", display: "block" }}
           />
         </div>
       ) : null}
       <div className="dt-role-mission-points dt-admin-hero-checklist">
+        <div className="dt-admin-audience-badge"><Icon name="settings" size={14} /><span>School IT / authorized external administrator</span></div>
         <div className="dt-role-mission-point"><Icon name="check" size={13} /><span>Public demo uses sample data only</span></div>
         <div className="dt-role-mission-point"><Icon name="check" size={13} /><span>PUBLIC_DEMO does not write production records.</span></div>
         <div className="dt-role-mission-point"><Icon name="check" size={13} /><span>SCHOOL_INTERNAL requires approved Sheet, Drive folder, roles, audit policy, and staff UAT.</span></div>
         <div className="dt-role-mission-point"><Icon name="check" size={13} /><span>Emails are masked where demo-safe display is needed</span></div>
         <div className="dt-role-mission-point"><Icon name="check" size={13} /><span>AI supports explanation, not grading or approval</span></div>
+        <div className="dt-role-mission-point"><Icon name="check" size={13} /><span>Admins manage access and policy; they do not grade students or approve fabrication</span></div>
         <div className="dt-admin-hero-actions">
           <Button size="sm" variant="default" icon="eye" onClick={onCheckHealth}>
             Check system health
@@ -310,9 +312,9 @@ const AdminOps = ({ jobs, onOpenAsk }) => {
                 detail={mailMode === "SEND_ENABLED" ? "Real email enabled by config" : "Preview/log only by default"}
               />
               <IntegrationStatus
-                label="AI email drafting"
-                ready={!!ops?.integrations?.aiEnabled}
-                detail={ops?.integrations?.aiEnabled ? "Anthropic key present" : "Template fallback active"}
+                label="Coach guidance"
+                ready={readyLoopMode === "PUBLIC_DEMO" || !!ops?.integrations?.aiEnabled}
+                detail={readyLoopMode === "PUBLIC_DEMO" ? "Local deterministic Coach v2 routes" : (ops?.integrations?.aiEnabled ? "Approved school AI service configured" : "Template fallback active")}
               />
               <IntegrationStatus
                 label="Google Site"
@@ -533,7 +535,7 @@ const AdminOps = ({ jobs, onOpenAsk }) => {
 };
 
 const AdminRules = () => (
-  <Card>
+  <Card className="dt-admin-table-card">
     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
       <thead>
         <tr style={{ textAlign: "left", color: "var(--ink-500)", fontFamily: "var(--font-mono)", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.06em" }}>
@@ -972,7 +974,7 @@ const AdminUsers = ({ compact }) => {
   }
 
   return (
-    <Card>
+    <Card className="dt-admin-table-card">
       {privacyMode ? (
         <div className="chip" style={{ marginBottom: 12, background: "var(--ink-100)", color: "var(--ink-700)" }}>
           Demo privacy: emails are masked in this public/sample view.
@@ -1010,7 +1012,7 @@ const AdminUsers = ({ compact }) => {
 const AdminMachines = () => (
   <div className="dt-admin-grid">
     {Object.values(MACHINES).map(m => (
-      <Card key={m.id}>
+      <Card key={m.id} className="dt-admin-machine-card">
         <div className="small-caps" style={{ marginBottom: 6 }}>{m.kind}</div>
         <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>{m.name}</div>
         <div style={{ fontSize: 12, color: "var(--ink-500)", fontFamily: "var(--font-mono)", marginBottom: 10 }}>{m.process} · bed {m.bed}</div>
@@ -1047,7 +1049,7 @@ const AdminAudit = () => {
     };
   }, []);
   return (
-    <Card>
+    <Card className="dt-admin-table-card dt-admin-audit-card">
       {loadError && (
         <div style={{
           marginBottom: 12,
@@ -1126,8 +1128,8 @@ const AdminAISafeguards = ({ onOpenAsk }) => {
     ["Google Workspace fit", "Sheets, Drive, Gmail, and Apps Script provide a low-cost school deployment path with familiar admin controls."],
   ];
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <Card padding={18}>
+    <div className="dt-admin-safeguards-layout">
+      <Card padding={18} className="dt-admin-safeguards-lead">
         <div className="small-caps" style={{ marginBottom: 10 }}>AI safeguards</div>
         <h2 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 750, letterSpacing: 0, lineHeight: 1.1 }}>Bounded AI, human-led workflow</h2>
         <p style={{ margin: "0 0 14px", fontSize: 13.5, color: "var(--ink-600)", lineHeight: 1.6 }}>
@@ -1151,7 +1153,7 @@ const AdminAISafeguards = ({ onOpenAsk }) => {
       </Card>
       <div className="dt-admin-grid">
         {rules.map(([title, body]) => (
-          <Card key={title} padding={16}>
+          <Card key={title} padding={16} className="dt-admin-safeguard-card">
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
               <span style={{
                 width: 34,

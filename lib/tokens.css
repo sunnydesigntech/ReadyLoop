@@ -72,7 +72,7 @@
 
 html, body {
   margin: 0;
-  padding: 0;
+  padding: clamp(4px, 0.6vw, 10px);
   font-family: var(--font-sans);
   color: var(--ink-800);
   background: linear-gradient(180deg, #fbfaff 0%, #f7f7f5 100%);
@@ -359,9 +359,13 @@ input, textarea, select {
 
 /* ============ Technician review workspace ============ */
 .dt-tech-shell {
+  display: grid;
+  grid-template-columns: minmax(230px, 250px) minmax(340px, 0.82fr) minmax(560px, 1.18fr);
+  color: var(--ink-800);
+  font-family: var(--font-sans);
   background:
     radial-gradient(circle at 0% 0%, color-mix(in oklab, var(--accent-soft) 42%, transparent) 0, transparent 34%),
-    linear-gradient(180deg, var(--ink-0), color-mix(in oklab, var(--ink-50) 88%, white));
+    linear-gradient(180deg, #fbfaff, color-mix(in oklab, var(--ink-50) 74%, white));
 }
 
 .dt-tech-rail,
@@ -372,14 +376,70 @@ input, textarea, select {
 
 .dt-tech-rail {
   overflow: auto;
+  background: linear-gradient(180deg, rgba(255,255,255,0.98), color-mix(in oklab, var(--accent-soft) 20%, white)) !important;
 }
 
 .dt-tech-hero-visual {
-  box-shadow: var(--shadow-1);
+  background: linear-gradient(135deg, rgba(246,243,255,0.96), rgba(255,249,244,0.96)) !important;
+  box-shadow: 0 14px 32px rgba(79, 58, 139, 0.10);
+}
+
+.dt-tech-hero-visual img {
+  object-fit: contain !important;
+  object-position: center !important;
+  padding: 0 !important;
+}
+
+.dt-tech-mission .dt-role-mission-card {
+  padding: 15px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+.dt-tech-mission .dt-role-mission-title {
+  font-size: 20px;
+}
+
+.dt-tech-mission .dt-role-mission-body,
+.dt-tech-mission .dt-role-mission-point {
+  font-size: 12px;
+}
+
+.dt-tech-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  margin-bottom: 3px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-700);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dt-tech-filter:hover,
+.dt-tech-filter:focus-visible {
+  border-color: var(--ink-150);
+  background: var(--ink-50);
+  outline: none;
+}
+
+.dt-tech-filter.is-active {
+  border-color: color-mix(in oklab, var(--accent) 18%, var(--ink-150));
+  background: color-mix(in oklab, var(--accent-soft) 52%, white);
+  color: var(--accent-ink);
+  font-weight: 700;
 }
 
 .dt-tech-list-panel {
   padding: 0 10px 16px;
+  background: color-mix(in oklab, var(--accent-soft) 15%, var(--ink-50)) !important;
 }
 
 .dt-tech-list-header {
@@ -387,12 +447,27 @@ input, textarea, select {
   box-shadow: 0 8px 22px rgba(22, 18, 56, 0.05);
 }
 
+.dt-tech-list-heading {
+  display: grid;
+  gap: 3px;
+}
+
+.dt-tech-list-heading .small-caps {
+  color: var(--ink-500);
+  font-size: 9.5px;
+}
+
+.dt-tech-list-heading strong {
+  color: var(--ink-900);
+  font-size: 15px;
+}
+
 .dt-tech-queue-row {
   display: block;
-  margin: 9px 0;
+  margin: 8px 0;
   border: 1px solid var(--ink-150) !important;
   border-left: 4px solid transparent !important;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: rgba(255,255,255,0.72) !important;
   box-shadow: 0 10px 28px rgba(24, 20, 60, 0.055);
   color: var(--ink-800);
@@ -424,6 +499,7 @@ input, textarea, select {
 
 .dt-tech-row-subtitle {
   color: var(--ink-600) !important;
+  font-size: 12.5px !important;
   line-height: 1.4;
 }
 
@@ -432,7 +508,9 @@ input, textarea, select {
 }
 
 .dt-tech-detail {
-  max-width: 1180px;
+  max-width: 1280px;
+  margin: 0 auto;
+  color: var(--ink-800);
 }
 
 .dt-tech-detail-header {
@@ -505,11 +583,37 @@ input, textarea, select {
 }
 
 .dt-tech-progress-card {
+  border-radius: var(--radius-lg) !important;
+  background: linear-gradient(180deg, #fff, color-mix(in oklab, var(--accent-soft) 16%, white)) !important;
   box-shadow: var(--shadow-1);
 }
 
 .dt-tech-preview-card {
+  border-radius: var(--radius-lg) !important;
   box-shadow: var(--shadow-2) !important;
+}
+
+.dt-tech-detail-panel .dt-card,
+.dt-tech-side-stack .dt-card {
+  border-radius: var(--radius-lg);
+}
+
+.dt-tech-detail-panel .small-caps,
+.dt-tech-list-panel .small-caps,
+.dt-tech-rail .small-caps {
+  letter-spacing: 0.075em;
+}
+
+.dt-tech-detail-panel p,
+.dt-tech-detail-panel button,
+.dt-tech-detail-panel input,
+.dt-tech-detail-panel textarea,
+.dt-tech-detail-panel select {
+  font-family: var(--font-sans);
+}
+
+.dt-tech-detail-panel .btn {
+  border-radius: var(--radius-md);
 }
 
 .dt-tech-side-stack {
@@ -626,15 +730,19 @@ input, textarea, select {
 
 /* ============ Admin operations workspace ============ */
 .dt-admin-shell {
-  width: min(100%, 1240px);
+  width: min(100%, 1480px);
   margin: 0 auto;
   padding: clamp(22px, 2vw, 34px) clamp(20px, 2.4vw, 34px) 80px;
   color: var(--ink-800);
   font-family: var(--font-sans);
+  background:
+    radial-gradient(circle at 84% 3%, rgba(88, 201, 156, 0.10), transparent 27%),
+    radial-gradient(circle at 10% 8%, rgba(124, 92, 255, 0.05), transparent 24%);
 }
 
 .dt-admin-page-heading {
-  margin-bottom: 20px;
+  margin-bottom: 22px;
+  padding-left: 2px;
 }
 
 .dt-admin-page-heading h1 {
@@ -657,11 +765,12 @@ input, textarea, select {
 
 .dt-admin-hero-card {
   padding: clamp(16px, 1.6vw, 22px);
+  border-radius: 26px;
 }
 
 .dt-admin-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(260px, 0.74fr) minmax(270px, 0.78fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(390px, 0.95fr);
   gap: clamp(16px, 1.6vw, 22px);
   align-items: center;
 }
@@ -674,7 +783,8 @@ input, textarea, select {
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--ink-150);
-  border-radius: 22px;
+  height: clamp(300px, 27vw, 410px);
+  border-radius: 24px;
   background:
     radial-gradient(circle at 12% 6%, color-mix(in oklab, var(--accent-soft) 72%, transparent) 0, transparent 34%),
     linear-gradient(135deg, rgba(255,255,255,0.98), color-mix(in oklab, var(--warning-soft) 24%, white));
@@ -688,24 +798,82 @@ input, textarea, select {
 }
 
 .dt-admin-hero-visual img {
-  padding: 12px;
+  width: 100%;
+  height: 100% !important;
+  padding: 8px;
+  object-fit: contain;
+  object-position: center;
 }
 
 .dt-admin-hero-checklist {
-  align-content: center;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-content: start;
   margin-top: 0;
+  padding-top: 18px;
+  border-top: 1px solid color-mix(in oklab, #319271 16%, var(--ink-150));
 }
+
+.dt-admin-audience-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in oklab, var(--accent) 18%, var(--ink-150));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--accent-soft) 50%, white);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.3;
+  grid-column: 1 / -1;
+}
+
+.dt-admin-hero-checklist .dt-role-mission-point {
+  min-height: 58px;
+  padding: 11px 12px;
+  border: 1px solid color-mix(in oklab, #319271 14%, var(--ink-150));
+  border-radius: 13px;
+  background: rgba(255,255,255,0.76);
+}
+
+.dt-admin-hero-checklist .dt-role-mission-point svg { color: #238164; }
 
 .dt-admin-hero-actions {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 8px;
+  grid-column: 1 / span 2;
+}
+
+.dt-admin-hero-checklist > .dt-button {
+  justify-self: stretch;
+  align-self: end;
+  min-height: 42px;
+  margin-top: 8px !important;
+  border-radius: 12px;
 }
 
 .dt-admin-tabs {
-  margin-bottom: 20px;
+  position: sticky;
+  top: 56px;
+  z-index: 12;
+  margin: 0 0 20px;
+  padding: 7px;
+  overflow-x: auto;
+  border: 1px solid var(--ink-150);
+  border-radius: 15px;
+  background: rgba(248,247,253,0.94);
+  box-shadow: 0 10px 24px rgba(63,48,110,0.07);
+  backdrop-filter: blur(12px) saturate(130%);
+  scrollbar-width: thin;
 }
+
+.dt-admin-tabs .dt-segmented { width: max-content; min-width: 100%; }
 
 .dt-admin-stat-card {
   min-height: 178px;
@@ -713,6 +881,8 @@ input, textarea, select {
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
+  border-radius: 18px !important;
+  border-color: color-mix(in oklab, var(--accent) 10%, var(--ink-150)) !important;
   background:
     radial-gradient(circle at 100% 0%, color-mix(in oklab, var(--accent-soft) 44%, transparent) 0, transparent 42%),
     var(--ink-0) !important;
@@ -756,6 +926,52 @@ input, textarea, select {
   font-weight: 800;
   line-height: 1.12;
   letter-spacing: 0;
+}
+
+.dt-admin-shell .dt-card {
+  border-radius: 18px;
+  border-color: color-mix(in oklab, var(--accent) 9%, var(--ink-150));
+  box-shadow: 0 9px 26px rgba(63,48,110,0.055);
+}
+
+.dt-admin-ops-grid > .dt-card,
+.dt-admin-preflight-card { min-width: 0; }
+
+.dt-admin-table-card {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.dt-admin-table-card table { min-width: 720px; }
+
+.dt-admin-table-card thead th {
+  background: color-mix(in oklab, var(--accent-soft) 42%, white);
+  color: var(--ink-600) !important;
+  white-space: nowrap;
+}
+
+.dt-admin-table-card tbody tr:hover { background: rgba(124,92,255,0.035); }
+
+.dt-admin-machine-card {
+  min-height: 190px;
+  padding: 20px !important;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(88,201,156,0.10), transparent 36%),
+    var(--ink-0) !important;
+}
+
+.dt-admin-safeguards-layout { display: grid; gap: 16px; }
+
+.dt-admin-safeguards-lead {
+  border-top: 5px solid var(--accent) !important;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(124,92,255,0.10), transparent 35%),
+    var(--ink-0) !important;
+}
+
+.dt-admin-safeguard-card {
+  min-height: 170px;
+  background: linear-gradient(145deg, var(--ink-0), rgba(248,247,255,0.76)) !important;
 }
 
 /* ============ Full role studio shells ============ */
@@ -822,6 +1038,8 @@ input, textarea, select {
 }
 
 .dt-role-coach-card {
+  display: grid;
+  gap: 12px;
   padding: 18px;
   border: var(--border);
   border-radius: 18px;
@@ -829,11 +1047,26 @@ input, textarea, select {
   box-shadow: var(--shadow-1);
 }
 
+.dt-role-coach-card--teacher {
+  border-top: 5px solid var(--accent);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(124,92,255,0.10), transparent 36%),
+    linear-gradient(180deg, rgba(255,255,255,0.98), color-mix(in oklab, var(--ai-bg) 42%, white));
+}
+
 .dt-role-coach-card p {
-  margin: 10px 0 14px;
+  margin: 0;
   color: var(--ink-600);
   font-size: 13px;
   line-height: 1.55;
+}
+
+.dt-role-coach-card--teacher .small-caps {
+  color: var(--accent-ink);
+}
+
+.dt-role-coach-card--teacher > .btn {
+  min-height: 42px;
 }
 
 .dt-role-coach-bot {
@@ -854,19 +1087,24 @@ input, textarea, select {
 
 .dt-role-coach-image {
   display: block;
-  width: min(112px, 64%);
-  aspect-ratio: 1;
+  width: min(138px, 100%);
+  aspect-ratio: 1 / 1;
   object-fit: contain;
   object-position: center;
-  margin: 0 auto 12px;
+  margin: 2px auto 4px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 0;
   border-radius: 20px;
-  background: color-mix(in oklab, var(--accent-soft) 55%, white);
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 12px 24px rgba(20,24,30,0.12));
 }
 
 .dt-role-coach-boundaries {
   display: grid;
   gap: 6px;
-  margin: 0 0 12px;
+  margin: 0;
 }
 
 .dt-role-coach-boundaries span {
@@ -911,7 +1149,12 @@ input, textarea, select {
 }
 
 .dt-role-hero--compact {
-  grid-template-columns: minmax(0, 1.1fr) minmax(260px, 0.75fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.8fr);
+  min-height: 390px;
+}
+
+.dt-role-hero--compact .dt-role-hero-image {
+  height: clamp(210px, 20vw, 315px);
 }
 
 .dt-role-hero-copy {
@@ -976,6 +1219,56 @@ input, textarea, select {
   border-radius: 18px;
   overflow: hidden;
   background: color-mix(in oklab, var(--accent-soft) 55%, white);
+}
+
+/* Presentation-grade role separation: each workspace keeps the shared ReadyLoop
+   system while gaining an unmistakable visual purpose. */
+.dt-teacher-shell .dt-role-hero {
+  grid-template-columns: minmax(480px, 0.92fr) minmax(520px, 1.08fr);
+  border-top: 5px solid var(--accent);
+  background: linear-gradient(125deg, #ffffff 0 44%, #f2efff 100%);
+}
+
+.dt-teacher-shell .dt-role-hero-image {
+  height: clamp(330px, 28vw, 470px);
+  box-shadow: 0 22px 50px rgba(92, 61, 190, 0.18);
+}
+
+.dt-teacher-shell .dt-role-hero-image img {
+  object-fit: contain !important;
+  padding: 0 !important;
+}
+
+.dt-tech-shell {
+  background: linear-gradient(90deg, #faf8ff 0 250px, #f8f7fc 250px 100%);
+}
+
+.dt-tech-shell .dt-tech-rail {
+  border-top: 5px solid var(--accent);
+}
+
+.dt-tech-shell .dt-tech-hero-visual {
+  box-shadow: 0 16px 36px rgba(92, 61, 190, 0.14);
+}
+
+.dt-admin-shell {
+  background:
+    radial-gradient(circle at 84% 3%, rgba(88, 201, 156, 0.10), transparent 27%),
+    radial-gradient(circle at 10% 8%, rgba(124, 92, 255, 0.05), transparent 24%);
+}
+
+.dt-admin-hero-card {
+  border-top: 5px solid #319271 !important;
+}
+
+.dt-admin-hero-visual {
+  min-height: 300px;
+  box-shadow: 0 20px 48px rgba(25, 103, 79, 0.16);
+}
+
+.dt-admin-hero-visual img {
+  object-fit: contain !important;
+  padding: 0 !important;
 }
 
 .dt-role-hero-image > img,
@@ -1105,8 +1398,8 @@ input, textarea, select {
 }
 
 .rl-image-lightbox__panel {
-  width: min(1120px, 96vw);
-  max-height: 94vh;
+  width: min(1320px, 97vw);
+  max-height: 96vh;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
@@ -1151,18 +1444,43 @@ input, textarea, select {
   overflow: auto;
   display: grid;
   place-items: center;
-  padding: clamp(10px, 2vw, 22px);
+  padding: clamp(8px, 1.5vw, 18px);
   background: linear-gradient(180deg, var(--ink-50), var(--ink-0));
 }
 
 .rl-image-lightbox__image {
   display: block;
   max-width: 100%;
-  max-height: min(74vh, 760px);
+  max-height: min(82vh, 900px);
   width: auto;
   height: auto;
   object-fit: contain;
   border-radius: 12px;
+}
+
+@media (max-width: 640px) {
+  .dt-overview-feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rl-image-lightbox {
+    padding: 6px;
+  }
+
+  .rl-image-lightbox__panel {
+    width: 100%;
+    max-height: 98vh;
+    border-radius: 12px;
+  }
+
+  .rl-image-lightbox__header,
+  .rl-image-lightbox__caption {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .rl-image-lightbox__image {
+    max-height: 78vh;
+  }
 }
 
 .rl-image-lightbox__caption {
@@ -1324,6 +1642,130 @@ input, textarea, select {
   line-height: 1.45;
 }
 
+.dt-teacher-section-visual {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.86fr);
+  gap: clamp(16px, 2vw, 26px);
+  align-items: center;
+  padding: clamp(18px, 2vw, 26px);
+  border: 1px solid color-mix(in oklab, var(--accent) 16%, var(--ink-150));
+  border-radius: 20px;
+  background: linear-gradient(128deg, rgba(255,255,255,0.98), color-mix(in oklab, var(--accent-soft) 48%, white));
+  box-shadow: 0 12px 30px rgba(72, 55, 126, 0.07);
+  overflow: hidden;
+}
+
+.dt-teacher-section-visual h2 {
+  margin: 7px 0 9px;
+  color: var(--ink-900);
+  font-size: clamp(22px, 2.2vw, 32px);
+  line-height: 1.08;
+}
+
+.dt-teacher-section-visual p {
+  margin: 0;
+  max-width: 650px;
+  color: var(--ink-600);
+  font-size: 13.5px;
+  line-height: 1.58;
+}
+
+.dt-teacher-section-visual__image {
+  height: clamp(190px, 18vw, 255px);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--accent) 12%, var(--ink-150));
+  border-radius: 17px;
+  background: rgba(255,255,255,0.75);
+}
+
+.dt-teacher-section-visual__image .rl-zoomable-image,
+.dt-teacher-section-visual__image .rl-zoomable-image__trigger,
+.dt-teacher-section-visual__image img {
+  width: 100%;
+  height: 100%;
+}
+
+.dt-teacher-section-visual__image img {
+  display: block;
+  object-fit: contain !important;
+  object-position: center !important;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.dt-teacher-concept-map {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dt-teacher-concept-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px 10px;
+  align-content: start;
+  min-height: 210px;
+  padding: 17px;
+  border: 1px solid var(--ink-150);
+  border-radius: 17px;
+  background: linear-gradient(180deg, #fff, color-mix(in oklab, var(--accent-soft) 22%, white));
+  color: var(--ink-700);
+  text-align: left;
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.dt-teacher-concept-card:hover,
+.dt-teacher-concept-card:focus-visible {
+  border-color: color-mix(in oklab, var(--accent) 38%, white);
+  box-shadow: 0 14px 32px rgba(82, 61, 145, 0.11);
+  transform: translateY(-2px);
+}
+
+.dt-teacher-concept-index {
+  grid-row: span 2;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.dt-teacher-concept-card > strong,
+.dt-teacher-concept-card > em,
+.dt-teacher-concept-action {
+  grid-column: 1 / -1;
+}
+
+.dt-teacher-concept-card > strong {
+  margin-top: 5px;
+  color: var(--ink-900);
+  font-size: 17px;
+}
+
+.dt-teacher-concept-card > em {
+  color: var(--ink-600);
+  font-size: 12.5px;
+  font-style: normal;
+  line-height: 1.5;
+}
+
+.dt-teacher-concept-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: end;
+  margin-top: 5px;
+  color: var(--accent-ink);
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
 .dt-teaching-studio-grid {
   grid-template-columns: minmax(250px, 0.85fr) minmax(340px, 1.15fr) minmax(250px, 0.9fr);
   align-items: start;
@@ -1410,6 +1852,42 @@ input, textarea, select {
   color: var(--accent-ink);
   font-family: var(--font-mono);
   font-size: 10.5px;
+}
+
+.dt-teacher-followup-table {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dt-teacher-followup-row {
+  grid-template-columns: minmax(104px, 0.75fr) minmax(118px, 1fr) minmax(0, 0.9fr) auto;
+  gap: 9px;
+}
+
+.dt-teacher-followup-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dt-teacher-followup-row > span:nth-child(3) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.dt-teacher-followup-row > span:nth-child(3) b {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dt-teacher-followup-action {
+  justify-self: end;
+  min-width: 82px;
+  white-space: nowrap;
 }
 
 .dt-role-workflow-counts {
@@ -1547,6 +2025,14 @@ input, textarea, select {
   background: var(--accent-soft);
   color: var(--accent-ink);
   font-weight: 700;
+}
+
+.dt-role-filter-row button.active,
+.dt-role-filter-row button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 750;
 }
 
 .dt-role-cluster-grid {
@@ -1840,6 +2326,173 @@ input, textarea, select {
   margin-bottom: 14px;
 }
 
+.dt-teacher-cluster-modal {
+  display: grid;
+  gap: 16px;
+}
+
+.dt-teacher-cluster-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(220px, 0.95fr);
+  gap: 20px;
+  align-items: center;
+  padding: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(130, 96, 250, 0.2);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(248, 246, 255, 0.98), rgba(255, 252, 246, 0.96));
+}
+
+.dt-teacher-cluster-hero-copy {
+  min-width: 0;
+}
+
+.dt-teacher-cluster-code,
+.dt-teacher-cluster-count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  margin: 0 7px 10px 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.dt-teacher-cluster-code {
+  border: 1px solid rgba(130, 96, 250, 0.28);
+  background: white;
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+}
+
+.dt-teacher-cluster-count {
+  gap: 5px;
+  background: rgba(255, 127, 102, 0.12);
+  color: var(--ink-700);
+}
+
+.dt-teacher-cluster-count strong {
+  color: var(--s-needs-fix);
+  font-size: 15px;
+}
+
+.dt-teacher-cluster-hero h2 {
+  margin: 3px 0 9px;
+  max-width: 470px;
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+.dt-teacher-cluster-hero p,
+.dt-teacher-cluster-flow p,
+.dt-teacher-cluster-safety p {
+  margin: 0;
+  color: var(--ink-600);
+  line-height: 1.55;
+}
+
+.dt-teacher-cluster-hero img {
+  width: 100%;
+  max-height: 210px;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  border: 1px solid rgba(130, 96, 250, 0.16);
+  border-radius: 14px;
+  box-shadow: 0 16px 36px rgba(55, 43, 94, 0.12);
+}
+
+.dt-teacher-cluster-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dt-teacher-cluster-flow article {
+  position: relative;
+  min-height: 178px;
+  padding: 18px;
+  border: 1px solid var(--ink-150);
+  border-radius: 16px;
+  background: var(--ink-0);
+  box-shadow: 0 8px 22px rgba(20, 24, 30, 0.05);
+}
+
+.dt-teacher-cluster-step {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 800;
+}
+
+.dt-teacher-cluster-flow h3 {
+  margin: 22px 36px 8px 0;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.dt-teacher-cluster-safety {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border: 1px solid rgba(66, 181, 137, 0.24);
+  border-radius: 14px;
+  background: rgba(66, 181, 137, 0.08);
+}
+
+.dt-teacher-cluster-safety > span {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(66, 181, 137, 0.16);
+  color: var(--s-approved);
+}
+
+.dt-teacher-cluster-safety strong {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.dt-teacher-cluster-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+@media (max-width: 720px) {
+  .dt-teacher-cluster-hero,
+  .dt-teacher-cluster-flow {
+    grid-template-columns: 1fr;
+  }
+
+  .dt-teacher-cluster-hero img {
+    max-height: 180px;
+  }
+
+  .dt-teacher-cluster-flow article {
+    min-height: 0;
+  }
+
+  .dt-teacher-cluster-actions > * {
+    flex: 1 1 160px;
+  }
+}
+
 .dt-role-slide-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1870,6 +2523,11 @@ input, textarea, select {
   width: min(100%, 1480px);
   margin: 0 auto;
   padding: clamp(18px, 2.2vw, 30px) clamp(18px, 3.4vw, 64px) 28px;
+  color: var(--ink-800);
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(circle at 8% 2%, rgba(124, 92, 255, 0.055), transparent 28%),
+    radial-gradient(circle at 92% 8%, rgba(255, 176, 104, 0.07), transparent 24%);
 }
 
 .dt-overview-hero {
@@ -1877,7 +2535,15 @@ input, textarea, select {
   grid-template-columns: minmax(0, 1.08fr) minmax(360px, 0.92fr);
   align-items: center;
   gap: clamp(24px, 4vw, 64px);
-  margin-bottom: 18px;
+  margin-bottom: 20px;
+  padding: clamp(22px, 3vw, 42px);
+  border: 1px solid color-mix(in oklab, var(--accent) 16%, var(--ink-150));
+  border-top: 6px solid var(--accent);
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 82% 12%, rgba(124, 92, 255, 0.10), transparent 34%),
+    linear-gradient(145deg, rgba(255,255,255,0.97), rgba(250,248,255,0.92));
+  box-shadow: 0 18px 48px rgba(70, 52, 125, 0.09);
 }
 
 .dt-overview-hero-copy {
@@ -1933,8 +2599,20 @@ input, textarea, select {
   font-size: clamp(36px, 4.25vw, 61px);
   line-height: 1.04;
   letter-spacing: 0;
-  font-weight: 750;
+  font-weight: 780;
   color: var(--ink-900);
+}
+
+.dt-overview-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.dt-overview-hero-actions .dt-button {
+  min-height: 46px;
+  border-radius: 13px;
 }
 
 .dt-overview-intro {
@@ -1945,9 +2623,433 @@ input, textarea, select {
   line-height: 1.52;
 }
 
+.dt-overview-proof-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.dt-overview-proof-row span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid rgba(124, 92, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.84);
+  color: var(--ink-600);
+  font-size: 11.5px;
+  line-height: 1.25;
+  box-shadow: 0 7px 18px rgba(85, 62, 156, 0.06);
+}
+
+.dt-overview-proof-row strong {
+  margin-right: 4px;
+  color: var(--accent-ink);
+  font-size: 13px;
+}
+
+.dt-overview-origin-note {
+  max-width: 700px;
+  margin: 10px 0 0;
+  color: var(--ink-500);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+/* Whole-product interaction and presentation polish. */
+.dt-button,
+.dt-segmented button,
+.dt-tech-filter,
+.dt-overview-feature-item,
+.dt-overview-path-button {
+  min-height: 40px;
+}
+
+.dt-card,
+.dt-role-section,
+.dt-overview-card,
+.dt-admin-stat-card,
+.dt-tech-job-card {
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+button.dt-card:hover,
+.dt-overview-feature-item:hover,
+.dt-overview-path-button:hover,
+.dt-tech-job-card:hover {
+  border-color: color-mix(in oklab, var(--accent) 26%, var(--ink-150));
+  box-shadow: 0 14px 34px rgba(78, 61, 129, 0.11);
+}
+
+.dt-role-section-header,
+.dt-admin-page-heading {
+  scroll-margin-top: 78px;
+}
+
+@media (max-width: 1320px) {
+  .dt-teacher-shell .dt-role-hero {
+    grid-template-columns: minmax(0, 0.9fr) minmax(420px, 1.1fr);
+  }
+
+  .dt-teacher-shell .dt-role-hero-image {
+    height: clamp(300px, 31vw, 410px);
+  }
+
+  .dt-admin-hero-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 0.9fr);
+  }
+
+  .dt-admin-hero-checklist {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dt-admin-audience-badge,
+  .dt-admin-hero-actions,
+  .dt-admin-hero-checklist > .dt-button {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 980px) {
+  .dt-teacher-shell .dt-role-hero,
+  .dt-admin-hero-grid,
+  .dt-overview-hero {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .dt-teacher-shell .dt-role-hero-image,
+  .dt-overview-hero-visual {
+    height: clamp(300px, 62vw, 470px);
+  }
+
+  .dt-admin-hero-checklist {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dt-admin-hero-visual {
+    height: clamp(280px, 58vw, 410px);
+  }
+}
+
+@media (max-width: 640px) {
+  .dt-role-hero,
+  .dt-admin-hero-card,
+  .dt-overview-card {
+    border-radius: 16px;
+  }
+
+  .dt-admin-hero-visual {
+    height: 250px;
+    min-height: 0;
+  }
+
+  .dt-admin-tabs {
+    top: 52px;
+    margin-left: -4px;
+    margin-right: -4px;
+  }
+
+  .dt-teacher-shell .dt-role-hero-image,
+  .dt-overview-hero-visual {
+    height: clamp(240px, 72vw, 350px);
+  }
+
+  .dt-overview-proof-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dt-overview-proof-row span {
+    width: 100%;
+    border-radius: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Concept coach: focused practice workspace with the question and feedback visible together. */
+.dt-coach-demo-backdrop {
+  background:
+    radial-gradient(circle at 18% 10%, rgba(139, 108, 255, 0.16), transparent 30%),
+    rgba(19, 23, 34, 0.58) !important;
+}
+
+.dt-coach-demo-panel {
+  width: min(1120px, calc(100vw - 56px)) !important;
+  height: min(860px, calc(100vh - 48px));
+  max-height: calc(100vh - 48px) !important;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.dt-coach-demo-header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: rgba(255,255,255,0.96);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+
+.dt-coach-demo-topic-bar {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in oklab, var(--accent) 14%, white);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(246,243,255,0.92), rgba(255,255,255,0.98));
+}
+
+.dt-coach-demo-topics {
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  padding: 2px 2px 5px;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+
+.dt-coach-demo-topic {
+  flex: 0 0 auto;
+  min-height: 42px;
+  scroll-snap-align: start;
+  white-space: nowrap;
+}
+
+.dt-coach-demo-topic:hover {
+  border-color: color-mix(in oklab, var(--accent) 32%, white) !important;
+  transform: translateY(-1px);
+}
+
+.dt-coach-demo-topic:focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--accent) 28%, transparent);
+  outline-offset: 2px;
+}
+
+.dt-coach-demo-progress {
+  position: relative;
+}
+
+.dt-coach-demo-progress > div {
+  min-height: 76px;
+}
+
+.dt-coach-demo-workspace {
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr) !important;
+  gap: 16px !important;
+}
+
+.dt-coach-demo-question,
+.dt-coach-demo-response {
+  box-shadow: 0 14px 34px rgba(56, 43, 112, 0.07);
+}
+
+.dt-coach-demo-question button {
+  min-height: 48px;
+  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+
+.dt-coach-demo-question button:hover {
+  border-color: color-mix(in oklab, var(--accent) 30%, white) !important;
+  transform: translateY(-1px);
+}
+
+.dt-coach-demo-response-visual .rl-zoomable-image,
+.dt-coach-demo-response-visual .rl-zoomable-image__trigger {
+  width: 100%;
+  height: 100%;
+}
+
+.dt-coach-demo-response-visual img {
+  object-position: center !important;
+}
+
+@media (max-width: 980px) {
+  .dt-coach-demo-topic-bar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .dt-coach-demo-workspace {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .dt-coach-demo-backdrop {
+    padding: 8px !important;
+  }
+
+  .dt-coach-demo-panel {
+    width: calc(100vw - 16px) !important;
+    height: calc(100vh - 16px);
+    max-height: calc(100vh - 16px) !important;
+    border-radius: 18px !important;
+  }
+
+  .dt-coach-demo-header {
+    padding: 14px !important;
+  }
+
+  .dt-coach-demo-header #readyloop-demo-title {
+    font-size: 24px !important;
+  }
+
+  .dt-coach-demo-topic-bar {
+    margin-bottom: 10px;
+    padding: 10px;
+  }
+
+  .dt-coach-demo-progress {
+    grid-template-columns: repeat(4, minmax(128px, 1fr)) !important;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+
+  .dt-coach-demo-response-lead {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .dt-coach-demo-response-visual {
+    min-height: 190px !important;
+  }
+}
+
+/* ReadyLoop Coach uses the same spacious, soft visual language as Student Studio. */
+.dt-ask-backdrop {
+  padding: 0;
+  border: 0;
+  cursor: default;
+  backdrop-filter: blur(5px);
+}
+
+.dt-ask-panel {
+  color: var(--ink-800);
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in oklab, var(--accent-soft) 60%, transparent), transparent 34%),
+    linear-gradient(180deg, #fff, #fbfaff) !important;
+}
+
+.dt-ask-header {
+  min-height: 72px;
+  background: rgba(255,255,255,0.90);
+  backdrop-filter: blur(12px) saturate(135%);
+}
+
+.dt-ask-thread {
+  scrollbar-gutter: stable;
+  background: linear-gradient(180deg, rgba(248,247,253,0.58), rgba(255,255,255,0.84));
+}
+
+.dt-ask-message {
+  border-radius: 16px !important;
+  box-shadow: 0 8px 24px rgba(63, 48, 110, 0.055);
+}
+
+.dt-ask-message--coach {
+  max-width: 92% !important;
+  padding: 13px 14px !important;
+  background: linear-gradient(145deg, color-mix(in oklab, var(--ai-bg) 88%, white), #fff) !important;
+}
+
+.dt-ask-message--user {
+  max-width: 84% !important;
+  background: linear-gradient(135deg, var(--accent), color-mix(in oklab, var(--accent) 78%, #4b35a4)) !important;
+}
+
+.dt-ask-message-content {
+  display: grid;
+  gap: 9px;
+}
+
+.dt-ask-message-content p {
+  margin: 0;
+  color: inherit;
+  line-height: 1.58;
+}
+
+.dt-ask-answer-section {
+  display: grid;
+  gap: 4px;
+  padding: 9px 10px;
+  border: 1px solid color-mix(in oklab, var(--accent) 12%, var(--ink-150));
+  border-radius: 11px;
+  background: rgba(255,255,255,0.72);
+}
+
+.dt-ask-answer-section strong {
+  color: var(--accent-ink);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dt-ask-answer-section span {
+  color: var(--ink-700);
+  line-height: 1.5;
+}
+
+.dt-ask-answer-bullet {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+}
+
+.dt-ask-answer-bullet > span:first-child {
+  color: var(--accent);
+  font-weight: 900;
+}
+
+.dt-ask-suggestion {
+  min-height: 44px;
+  border-radius: 12px !important;
+  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+
+.dt-ask-suggestion:hover,
+.dt-ask-suggestion:focus-visible {
+  border-color: color-mix(in oklab, var(--accent) 36%, white) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+  outline: none;
+  transform: translateY(-1px);
+}
+
+@media (max-width: 600px) {
+  .dt-ask-panel {
+    width: 100vw !important;
+  }
+
+  .dt-ask-header {
+    padding: 13px 14px !important;
+  }
+
+  .dt-ask-thread {
+    padding: 14px !important;
+  }
+
+  .dt-ask-message--coach,
+  .dt-ask-message--user {
+    max-width: 96% !important;
+  }
+}
+
 .dt-overview-hero-visual {
   min-width: 0;
-  height: clamp(250px, 23vw, 350px);
+  height: clamp(360px, 33vw, 520px);
   border-radius: 24px;
   overflow: hidden;
   background: linear-gradient(135deg, rgba(244,242,255,0.98), rgba(255,247,241,0.96));
@@ -1961,8 +3063,69 @@ input, textarea, select {
   display: block;
   object-fit: contain;
   object-position: center center;
-  padding: clamp(10px, 1.2vw, 18px);
+  padding: clamp(4px, 0.6vw, 10px);
   box-sizing: border-box;
+}
+
+/* Technician workspace follows the same responsive rhythm as Student Studio. */
+@media (max-width: 1450px) and (min-width: 1181px) {
+  .dt-tech-shell {
+    grid-template-columns: minmax(210px, 230px) minmax(320px, 0.78fr) minmax(500px, 1.22fr) !important;
+  }
+
+  .dt-tech-detail {
+    padding: 18px !important;
+  }
+
+  .dt-tech-detail-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 1180px) {
+  .dt-tech-shell {
+    grid-template-columns: minmax(210px, 235px) minmax(0, 1fr) !important;
+    height: auto !important;
+    min-height: calc(100vh - 56px);
+  }
+
+  .dt-tech-detail-panel {
+    grid-column: 1 / -1;
+  }
+
+  .dt-tech-detail-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 0.72fr) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .dt-tech-shell {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .dt-tech-rail,
+  .dt-tech-list-panel,
+  .dt-tech-detail-panel {
+    grid-column: auto;
+    border-right: 0 !important;
+  }
+
+  .dt-tech-list-panel {
+    max-height: min(620px, 72vh);
+  }
+
+  .dt-tech-detail {
+    padding: 14px !important;
+  }
+
+  .dt-tech-detail-grid,
+  .dt-tech-detail-header {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .dt-tech-detail-copy h2 {
+    font-size: clamp(25px, 8vw, 34px);
+  }
 }
 
 .dt-overview-hero-fallback {
@@ -1985,7 +3148,7 @@ input, textarea, select {
 .dt-overview-card {
   background: rgba(255, 255, 255, 0.88);
   border: var(--border);
-  border-radius: 14px;
+  border-radius: 20px;
   box-shadow: var(--shadow-1);
 }
 
@@ -1994,7 +3157,8 @@ input, textarea, select {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px;
+  padding: 16px;
+  border-color: color-mix(in oklab, var(--accent) 10%, var(--ink-150));
 }
 
 .dt-overview-stat-icon,
@@ -2040,7 +3204,126 @@ input, textarea, select {
 
 .dt-overview-card {
   min-width: 0;
+  padding: clamp(16px, 1.6vw, 24px);
+}
+
+.dt-overview-story-card {
+  margin-bottom: 14px;
+  scroll-margin-top: 76px;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(124,92,255,0.08), transparent 31%),
+    rgba(255,255,255,0.92);
+}
+
+.dt-overview-section-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.7fr);
+  gap: 20px;
+  align-items: end;
+  margin-bottom: 18px;
+}
+
+.dt-overview-section-heading h2 {
+  max-width: 780px;
+  margin: 5px 0 0;
+  color: var(--ink-900);
+  font-size: clamp(25px, 2.4vw, 38px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.dt-overview-section-heading > p {
+  margin: 0;
+  color: var(--ink-600);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.dt-overview-story-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dt-overview-story-item {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--accent) 14%, var(--ink-150));
+  border-radius: 18px;
+  background: rgba(255,255,255,0.94);
+  box-shadow: 0 9px 26px rgba(70,52,125,0.07);
+}
+
+.dt-overview-story-visual {
+  height: clamp(190px, 17vw, 250px);
+  padding: 8px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f8f7ff, #fff5e9);
+  border-bottom: 1px solid color-mix(in oklab, var(--accent) 10%, var(--ink-150));
+}
+
+.dt-overview-story-visual .rl-zoomable-image,
+.dt-overview-story-visual .rl-zoomable-image__trigger,
+.dt-overview-story-visual img {
+  width: 100%;
+  height: 100%;
+}
+
+.dt-overview-story-visual img {
+  display: block;
+  object-fit: contain;
+  object-position: center;
+}
+
+.dt-overview-story-copy {
   padding: 16px;
+}
+
+.dt-overview-story-label {
+  margin-bottom: 6px;
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dt-overview-story-copy h3 {
+  margin: 0 0 7px;
+  color: var(--ink-900);
+  font-size: 18px;
+  line-height: 1.18;
+}
+
+.dt-overview-story-copy p {
+  min-height: 62px;
+  margin: 0 0 12px;
+  color: var(--ink-600);
+  font-size: 12.8px;
+  line-height: 1.5;
+}
+
+.dt-overview-story-copy button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 8px 11px;
+  border: 1px solid var(--ai-border);
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font: 750 12px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.dt-overview-story-copy button:hover,
+.dt-overview-story-copy button:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
+  outline: none;
 }
 
 .dt-overview-card-title {
@@ -2053,6 +3336,82 @@ input, textarea, select {
 
 .dt-overview-project-map-card {
   margin-bottom: 14px;
+}
+
+.dt-overview-feature-card {
+  margin-bottom: 14px;
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in oklab, var(--accent-soft) 44%, transparent) 0, transparent 35%),
+    var(--ink-0);
+}
+
+.dt-overview-feature-intro {
+  max-width: 880px;
+  margin: -2px 0 14px;
+  color: var(--ink-600);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.dt-overview-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dt-overview-feature-item {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 5px 10px;
+  align-items: start;
+  padding: 16px;
+  border: 1px solid color-mix(in oklab, var(--accent) 14%, var(--ink-150));
+  border-radius: 17px;
+  background: rgba(255,255,255,0.86);
+  color: var(--ink-800);
+  text-align: left;
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+}
+
+.dt-overview-feature-item:hover,
+.dt-overview-feature-item:focus-visible {
+  border-color: color-mix(in oklab, var(--accent) 42%, var(--ink-150));
+  background: var(--ink-0);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.dt-overview-feature-item > span {
+  grid-row: 1 / span 3;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.dt-overview-feature-item strong {
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.dt-overview-feature-item em {
+  color: var(--ink-600);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 1.42;
+}
+
+.dt-overview-feature-item b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-ink);
+  font-size: 11.5px;
 }
 
 .dt-overview-project-map-grid {
@@ -2178,7 +3537,7 @@ input, textarea, select {
 .dt-overview-step {
   min-width: 0;
   border: 1px solid var(--ink-150);
-  border-radius: 10px;
+  border-radius: 15px;
   padding: 13px;
   background: rgba(255,255,255,0.74);
 }
@@ -2378,7 +3737,7 @@ input, textarea, select {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 13px;
   border: 1px solid var(--ink-150);
   background: rgba(255,255,255,0.84);
   color: var(--ink-800);
@@ -2413,6 +3772,12 @@ input, textarea, select {
 }
 
 @media (max-width: 640px) {
+  .dt-guided-submit-shell,
+  .dt-needsfix-shell,
+  .dt-status-shell {
+    padding: 16px 14px 64px !important;
+  }
+
   .dt-form-grid    { grid-template-columns: 1fr; gap: 0; }
   .dt-pathway-grid { grid-template-columns: 1fr; }
   .dt-student-hero-grid,
@@ -2481,11 +3846,18 @@ input, textarea, select {
   .dt-overview-workflow-grid,
   .dt-overview-project-map-grid,
   .dt-overview-airea-grid,
+  .dt-overview-story-grid,
   .dt-overview-demo-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .dt-overview-role-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dt-overview-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dt-overview-section-heading {
+    grid-template-columns: minmax(0, 1fr);
   }
   .dt-overview-role:nth-child(odd) {
     border-left: none;
@@ -2536,9 +3908,26 @@ input, textarea, select {
   .dt-overview-workflow-grid,
   .dt-overview-project-map-grid,
   .dt-overview-airea-grid,
+  .dt-overview-story-grid,
   .dt-overview-role-grid,
   .dt-overview-demo-grid {
     grid-template-columns: 1fr !important;
+  }
+  .dt-overview-hero {
+    padding: 18px;
+    border-radius: 20px;
+  }
+  .dt-overview-hero-actions {
+    display: grid;
+  }
+  .dt-overview-hero-actions .dt-button {
+    width: 100%;
+  }
+  .dt-overview-story-visual {
+    height: 230px;
+  }
+  .dt-overview-story-copy p {
+    min-height: 0;
   }
   .dt-overview-row {
     grid-template-columns: 28px 1fr;
@@ -2748,6 +4137,49 @@ input, textarea, select {
   }
 }
 
+/* ============ Unified Student learning workflow surfaces ============ */
+.dt-studio-shell,
+.dt-guided-submit-shell,
+.dt-needsfix-shell,
+.dt-status-shell {
+  color: var(--ink-800);
+  font-family: var(--font-sans);
+}
+
+.dt-guided-submit-shell,
+.dt-needsfix-shell,
+.dt-status-shell {
+  background:
+    radial-gradient(circle at 84% 2%, rgba(124,92,255,0.055), transparent 28%),
+    radial-gradient(circle at 8% 8%, rgba(255,176,104,0.055), transparent 24%);
+}
+
+.dt-guided-submit-shell .dt-card,
+.dt-needsfix-shell .dt-card,
+.dt-status-shell .dt-card,
+.dt-studio-shell .dt-card {
+  border-radius: 20px;
+  border-color: color-mix(in oklab, var(--accent) 9%, var(--ink-150));
+  box-shadow: 0 9px 28px rgba(63,48,110,0.055);
+}
+
+.dt-guided-submit-hero,
+.dt-page-hero-card {
+  border-top: 5px solid var(--accent) !important;
+}
+
+.dt-needsfix-shell h1,
+.dt-status-shell h1,
+.dt-guided-submit-shell h1 {
+  font-family: var(--font-sans) !important;
+  font-weight: 780 !important;
+  letter-spacing: -0.025em !important;
+}
+
+.dt-guided-submit-shell img,
+.dt-needsfix-shell img,
+.dt-status-shell img { max-width: 100%; }
+
 /* ============ Phase 12 student studio shell ============ */
 .dt-studio-shell {
   max-width: min(1600px, calc(100vw - 12px));
@@ -2763,6 +4195,23 @@ input, textarea, select {
   position: sticky;
   top: 64px;
   overflow: visible;
+}
+
+.dt-studio-nav-button {
+  min-height: 44px;
+  transition: color 150ms ease, background 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.dt-studio-nav-button:hover,
+.dt-studio-nav-button:focus-visible {
+  color: var(--accent-ink) !important;
+  background: rgba(130, 96, 250, 0.08) !important;
+  box-shadow: inset 0 0 0 1px rgba(130, 96, 250, 0.14);
+  outline: none;
+}
+
+.dt-studio-nav-button.is-active {
+  box-shadow: inset 3px 0 0 var(--accent), 0 8px 20px rgba(78, 61, 129, 0.06);
 }
 
 .dt-studio-coach-card {
@@ -2991,6 +4440,10 @@ input, textarea, select {
   text-wrap: balance;
 }
 
+.dt-studio-home-hero-card .dt-page-hero-title {
+  max-width: 640px !important;
+}
+
 .dt-page-hero-body {
   max-width: 540px;
   color: var(--ink-600);
@@ -3021,6 +4474,34 @@ input, textarea, select {
 .dt-studio-action-grid {
   grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
   align-items: stretch;
+}
+
+.dt-studio-action-tile,
+.dt-studio-build-choice {
+  position: relative;
+}
+
+.dt-studio-action-tile::after,
+.dt-studio-build-choice::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px transparent;
+  transition: box-shadow 150ms ease;
+}
+
+.dt-studio-action-tile:focus-visible,
+.dt-studio-build-choice:focus-visible {
+  outline: none;
+  transform: translateY(-2px);
+  box-shadow: 0 18px 38px rgba(20, 24, 30, 0.10) !important;
+}
+
+.dt-studio-action-tile:focus-visible::after,
+.dt-studio-build-choice:focus-visible::after {
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .dt-studio-home-lower-grid {
@@ -3204,6 +4685,7 @@ input, textarea, select {
 .dt-studio-lesson-tile {
   width: 100%;
   min-width: 0;
+  box-sizing: border-box;
   overflow: hidden;
   transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
@@ -3226,14 +4708,22 @@ input, textarea, select {
 }
 
 .dt-studio-thumb-frame {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   aspect-ratio: 16 / 10;
   height: auto !important;
   min-height: 174px;
+  overflow: hidden;
 }
 
 .dt-studio-thumb-image {
   width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
   height: 100% !important;
+  box-sizing: border-box !important;
   object-fit: contain !important;
   object-position: center center;
   padding: 8px !important;
@@ -3409,6 +4899,15 @@ input, textarea, select {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .dt-teacher-section-visual,
+  .dt-teacher-concept-map {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dt-teacher-section-visual__image {
+    height: clamp(220px, 55vw, 360px);
+  }
+
   .dt-role-table-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3419,8 +4918,45 @@ input, textarea, select {
   }
 
   .dt-studio-sidebar {
-    position: static;
+    position: sticky;
+    top: 54px;
+    z-index: 25;
     overflow: visible;
+    margin: -2px -14px 2px;
+    padding: 8px 14px 0;
+    background: rgba(250, 250, 253, 0.94);
+    backdrop-filter: blur(12px) saturate(140%);
+    border-bottom: 1px solid var(--ink-150);
+  }
+
+  .dt-studio-nav {
+    display: flex !important;
+    gap: 6px !important;
+    margin-bottom: 8px !important;
+    padding-bottom: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .dt-studio-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dt-studio-nav-button {
+    flex: 0 0 auto;
+    width: auto !important;
+    min-height: 40px;
+    padding: 9px 12px !important;
+    white-space: nowrap;
+    border: 1px solid var(--ink-150) !important;
+    background: rgba(255,255,255,0.86) !important;
+  }
+
+  .dt-studio-nav-button.is-active {
+    border-color: rgba(130,96,250,0.28) !important;
+    background: var(--accent-soft) !important;
+    box-shadow: 0 7px 18px rgba(78, 61, 129, 0.10);
   }
 
   .dt-studio-hero-grid,
@@ -3450,6 +4986,17 @@ input, textarea, select {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .dt-studio-stepper {
+    grid-template-columns: repeat(5, minmax(132px, 1fr)) !important;
+    overflow-x: auto;
+    padding: 4px 2px 12px;
+    scroll-snap-type: x proximity;
+  }
+
+  .dt-studio-stepper > * {
+    scroll-snap-align: start;
+  }
+
   .dt-studio-submission-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3463,9 +5010,43 @@ input, textarea, select {
   }
 }
 
+@media (min-width: 981px) and (max-width: 1220px) {
+  .dt-teacher-concept-map {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1180px) and (min-width: 981px) {
   .dt-teacher-shell .dt-role-right-rail {
     grid-column: 1 / -1;
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  }
+}
+
+/* Final Technician overrides must follow the legacy queue breakpoints above. */
+@media (max-width: 1180px) {
+  .dt-queue-grid.dt-tech-shell {
+    grid-template-columns: minmax(210px, 235px) minmax(0, 1fr) !important;
+    height: auto !important;
+  }
+
+  .dt-tech-detail-panel {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .dt-queue-grid.dt-tech-shell {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .dt-tech-rail,
+  .dt-tech-list-panel,
+  .dt-tech-detail-panel {
+    grid-column: auto;
+  }
+
+  .dt-tech-detail-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 }

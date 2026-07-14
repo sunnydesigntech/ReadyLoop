@@ -1,6 +1,6 @@
 # ReadyLoop Product Requirements Document
 
-Updated: 2026-05-18 HKT  
+Updated: 2026-05-15 HKT  
 Current public deployment: Apps Script `@190`  
 Public demo URL: `https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec`  
 Public demo deployment ID: `AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g`  

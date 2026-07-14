@@ -40,6 +40,32 @@ const contexts = {
     },
     learningContext: { currentPage: "submit", loopStep: "submit" },
   },
+  technician: {
+    currentPage: "technician",
+    dataMode: "PUBLIC_DEMO",
+    currentJob: {
+      id: "J-2059",
+      title: "Bookmark pattern panel",
+      state: "submitted",
+      issues: ["LC_OPEN_PATHS"],
+    },
+    roleContext: { role: "technician", currentPage: "technician" },
+  },
+  sizeCap: {
+    currentPage: "revision",
+    dataMode: "PUBLIC_DEMO",
+    currentJob: {
+      id: "J-2043",
+      title: "Celtic knot wall piece",
+      year: "Y9",
+      machine: "laser_gcc_spirit",
+      material: "3mm Birch ply",
+      dimensions: "312 × 280 mm artboard",
+      state: "needs_fix",
+      issues: ["LC_PIXEL_LAYER_FOUND", "LC_SIZE_OVER_YEAR_LIMIT", "LC_KERF_NOT_ACCOUNTED"],
+    },
+    learningContext: { currentPage: "revision", loopStep: "revise", currentConceptFocus: "Vector vs raster" },
+  },
 };
 
 const commonAvoid = [
@@ -53,6 +79,41 @@ const commonAvoid = [
 const fallbackAvoid = [/fabrication machines follow digital instructions literally/i];
 
 export const coachV2EvalCases = [
+  {
+    category: "Submission-grounded size-cap guidance",
+    prompt: "Help me understand Curriculum size caps. What should I check before I resubmit?",
+    context: "sizeCap",
+    must: [/Celtic knot wall piece/i, /312 × 280 mm/i, /250 × 250 mm/i, /62 mm too wide/i, /30 mm too tall/i, /scale proportionally/i, /dimension screenshot/i, /technician.*final/i],
+    avoid: [/Revision and self-check habits/i, /machine-bed limit\. Your current file is.*machine could/i],
+  },
+  {
+    category: "Submission-grounded size-cap guidance",
+    prompt: "Can I name the checks I will do earlier next time before the workshop has to catch them?",
+    context: "sizeCap",
+    must: [/Celtic knot wall piece/i, /units are mm/i, /artboard/i, /bounding box/i, /kerf/i, /Special Request/i],
+    avoid: [/fabrication machines follow digital instructions literally/i, /Revision and self-check habits/i],
+  },
+  {
+    category: "Role-grounded technician notes",
+    prompt: "Explain LC_OPEN_PATHS in student-friendly language for Bookmark pattern panel. Do not approve or reject the job; help the technician write one clear learning note.",
+    context: "technician",
+    must: [/Bookmark pattern panel/i, /LC_OPEN_PATHS/i, /Student-facing note/i, /verify/i, /technician.*final review/i],
+    avoid: [/Current analysis mode: not available/i, /I approved|I rejected/i],
+  },
+  {
+    category: "Role-grounded technician notes",
+    prompt: "Draft a student-friendly learning note for LC_TEXT_NOT_OUTLINED for Nameplate prototype without grading the student.",
+    context: "technician",
+    must: [/Nameplate prototype/i, /LC_TEXT_NOT_OUTLINED/i, /outlines|curves/i, /verify/i, /technician.*final review/i],
+    avoid: [/open path/i, /Current analysis mode: not available/i],
+  },
+  {
+    category: "Role-grounded technician notes",
+    prompt: "Write a student-safe note for PR_MANIFOLD_NOT_VERIFIED for Gear train test piece. Keep the decision with the technician.",
+    context: "technician",
+    must: [/Gear train test piece/i, /PR_MANIFOLD_NOT_VERIFIED/i, /slicer|mesh-repair/i, /verify/i, /technician.*final review/i],
+    avoid: [/open path/i, /safe to print/i],
+  },
   {
     category: "Basic DT identity",
     prompt: "what is DT",
@@ -566,8 +627,15 @@ export function runCoachV2ServerMirrorEval(items = coachV2EvalCases) {
   const serverCoach = loadServerCoachMirror();
   const results = [];
   for (const item of items) {
+    const scoped = contexts[item.context] || contexts.study;
+    const serverInput = {
+      current_job_json: JSON.stringify(scoped.currentJob || null),
+      learning_context_json: JSON.stringify(scoped.learningContext || null),
+      submission_context_json: JSON.stringify(scoped.submissionContext || null),
+      role_context_json: JSON.stringify(scoped.roleContext || null),
+    };
     const restrictedText = String(serverCoach.serverRestrictedAuthorityAnswer_(item.prompt) || "");
-    const knownText = restrictedText || String(serverCoach.knownSidekickAnswer_(item.prompt, {}) || "");
+    const knownText = restrictedText || String(serverCoach.knownSidekickAnswer_(item.prompt, serverInput) || "");
     const refused = Boolean(restrictedText);
     results.push(evaluateTextContract(
       item,

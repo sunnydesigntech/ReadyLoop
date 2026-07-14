@@ -197,7 +197,7 @@ const NeedsFixView = ({ job, onBack, onOpenAsk, onResubmit, onSaveReflection }) 
   };
 
   return (
-    <div style={{ maxWidth: 1240, margin: "0 auto", padding: "24px 32px 80px" }}>
+    <div className="dt-needsfix-shell" style={{ maxWidth: 1240, margin: "0 auto", padding: "24px 32px 80px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
         <Button variant="ghost" icon="arrow-left" size="sm" onClick={onBack}>Back</Button>
         <span style={{ color: "var(--ink-300)" }}>/</span>

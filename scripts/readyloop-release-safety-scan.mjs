@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 export const PUBLIC_DEMO_URL = "https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g/exec";
 export const PUBLIC_DEMO_DEPLOYMENT_ID = "AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpNlmhTnoMz8oWl1JwMBveK_uq0qFm4g";
+export const PUBLIC_DEMO_SCRIPT_ID = "1klJEk_uepgEF7nqceMDnSNS0zFGSmKbXlWhQZm7olMq8UjvajevqZm0f";
 
 const DEFAULT_IGNORES = new Set([
   ".git",
@@ -64,7 +65,7 @@ export const SCAN_RULES = [
   { id: "private_email", term: "email address", severity: "high", regex: /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, action: "Remove, mask, or replace real emails with sample/demo addresses.", allow: isDemoEmail },
   { id: "personal_path", term: "/Users path", severity: "high", regex: /(?:^|[\s"'`(])\/Users\/[^\s"'`)]+/g, action: "Remove local filesystem paths before publishing.", allow: (m, file, text, index) => m.trim() === "/Users/..." || allowInventoryGuidanceTerm(m, file, text, index) },
   { id: "apps_script_deployment_id", term: "Apps Script deployment ID", severity: "medium", regex: /AKfycb[A-Za-z0-9_-]{20,}/g, action: "Confirm this deployment ID is intentionally public or move it to setup docs.", allow: (m) => m === PUBLIC_DEMO_DEPLOYMENT_ID },
-  { id: "google_file_id", term: "Google file/folder/spreadsheet ID", severity: "medium", regex: /\b1[A-Za-z0-9_-]{25,}\b/g, action: "Confirm Google IDs are sample/public; remove production Sheet or Drive IDs.", allow: isPlaceholderGoogleId },
+  { id: "google_file_id", term: "Google file/folder/spreadsheet ID", severity: "medium", regex: /\b1[A-Za-z0-9_-]{25,}\b/g, action: "Confirm Google IDs are sample/public; remove production Sheet or Drive IDs.", allow: (m) => m === PUBLIC_DEMO_SCRIPT_ID || isPlaceholderGoogleId(m) },
   { id: "config_id_assignment", term: "script/spreadsheet/folder ID assignment", severity: "high", regex: /\b(?:scriptId|spreadsheetId|folderId)\b\s*[:=]\s*["'](?!YOUR_|SAMPLE_|DEMO_)[^"']{10,}["']/gi, action: "Move deployment-specific IDs to setup docs or script properties before publishing.", allow: isPlaceholderGoogleId },
   { id: "hardcoded_gmail_recipient", term: "Gmail recipient", severity: "high", regex: /\b(?:to|recipient|emailRecipient|TEST_EMAIL_RECIPIENT)\s*[:=]\s*["'][^"']+@[^"']+["']/gi, action: "Remove hard-coded recipients; use script properties or sample placeholders." },
   { id: "secret_key_assignment", term: "secret/token assignment", severity: "critical", regex: /\b(?:client_secret|refresh_token|access_token|private_key)\b\s*[:=]\s*["'][^"'\r\n]+["']/gi, action: "Remove OAuth tokens, client secrets, private keys, and access tokens from release files.", allow: (m) => /YOUR_|SAMPLE_|DEMO_|PLACEHOLDER/i.test(m) },

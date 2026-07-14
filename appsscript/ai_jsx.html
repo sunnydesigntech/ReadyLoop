@@ -2263,7 +2263,7 @@
       "It builds on the existing fabrication submission dashboard and turns short questions, pre-submit checks, returned issues, and reflections into guided learning moments.",
       "It does not approve, reject, grade, fabricate work, or replace teachers or technicians.",
       "The practical value is that students learn the concept behind a mistake before they submit or resubmit.",
-      "Start with Demo the AI coach, answer one question incorrectly, then retry after the concept refresher."
+      "Open the AI Coach demo, answer one question incorrectly, then retry after the concept refresher."
     ),
     how_ai_helps: competitionGuide(
       ["how does the ai help", "how is ai helping", "what does the ai do", "how does genai help"],
@@ -3072,6 +3072,40 @@
           ...((fileAnalysisContext.issues || []).map(issue => issue.issueCode || issue.code)),
         ]).slice(0, 6)
       : [];
+
+    // Keep curriculum-cap questions anchored to the selected submission. A job can
+    // have several issues, so using only issues[0] can incorrectly route an
+    // oversize-file question to raster/vector or generic revision guidance.
+    const currentIssueCodes = Array.isArray(currentJob?.issues) ? currentJob.issues : [];
+    const hasYearGroupSizeIssue = currentIssueCodes.includes("LC_SIZE_OVER_YEAR_LIMIT");
+    const asksYearGroupSizeCap = /(curriculum size cap|year[- ]group (size )?(cap|limit)|y9 (size )?(cap|limit)|size (cap|limit)|oversi[sz]e|too (large|big))/.test(q);
+    const continuesSizeCapCheck = hasYearGroupSizeIssue
+      && /(name the checks|checks i will do earlier|check earlier next time|before the workshop (has to )?catch|what should i check before i resubmit)/.test(q);
+
+    if (hasYearGroupSizeIssue && (asksYearGroupSizeCap || continuesSizeCapCheck)) {
+      const title = currentJob?.title || "this Y9 laser project";
+      const dimensions = currentJob?.dimensions || "312 × 280 mm";
+      return {
+        text: L === "zh-Hant"
+          ? `${title} 的重點是課程尺寸上限，不是機器床限制。你目前的檔案是 ${dimensions}；Y9 雷射切割上限是 250 × 250 mm（25 × 25 cm），所以寬度超出 62 mm、高度超出 30 mm。\n\n重新提交前請檢查：1）單位是 mm；2）畫板和所有切割路徑的整體 bounding box 都不超過 250 × 250 mm；3）等比例縮放，避免拉伸圖案；4）縮放後重新檢查 3 mm 夾板的 kerf、槽寬和向量路徑；5）匯出新版本並附上尺寸截圖。若作品必須保持更大，請先與老師討論 Special Request，不要自行假設已獲批准。\n\n下一步：把畫板設為最多 250 × 250 mm，選取全部圖稿並等比例縮放，再用 Transform/Measure 面板記錄最後寬高。技術員仍會作最終製作審核。`
+          : `${title} is being checked against a curriculum size cap, not the machine-bed limit. Your current file is ${dimensions}; the Y9 laser cap is 250 × 250 mm (25 × 25 cm), so it is 62 mm too wide and 30 mm too tall.\n\nBefore you resubmit, check: 1) the document units are mm; 2) both the artboard and the combined cut-path bounding box are no more than 250 × 250 mm; 3) you scale proportionally rather than stretching the knot; 4) after scaling, you recheck kerf, slot widths, and vector paths for the 3 mm ply; and 5) you export a new version with a dimension screenshot. If the piece genuinely must stay larger, discuss a Special Request with your teacher instead of assuming approval.\n\nNext action: set the artboard to a maximum of 250 × 250 mm, select all artwork, scale proportionally, then record the final width and height from the Transform/Measure panel. A technician still makes the final fabrication review.`,
+        model: "pre-authored-v14-size-cap-context",
+      };
+    }
+
+    // Technician wording requests should stay anchored to the selected project
+    // and issue instead of being swallowed by the broader file-analysis route.
+    const technicianFriendlyIssue = contextualIssueFromQuestion_(q);
+    const wantsStudentFriendlyNote = /(student[- ]friendly|student[- ]safe|learning note|feedback wording|write.*note|draft.*note|explain.*student)/.test(q);
+    if (technicianFriendlyIssue && wantsStudentFriendlyNote) {
+      const promptProjectRaw = String(question || "").match(/\bfor\s+(.+?)(?:\.|,|\s+do not\b|\s+without\b|\s+keep\b|$)/i)?.[1]?.trim();
+      const promptProject = promptProjectRaw?.replace(/^[A-Z0-9_]+\s+for\s+/i, "").trim();
+      const projectTitle = promptProject || currentJob?.title || roleContext?.selectedJob?.title || roleContext?.latestSubmission?.title || "this project";
+      return {
+        text: `Suggested learning note for ${projectTitle}\n\nIssue selected: ${technicianFriendlyIssue.code} — ${technicianFriendlyIssue.meaning}\n\nStudent-facing note: "${technicianFriendlyIssue.technicianNote}"\n\nCheck before sending: verify that the preview, issue pin, or file evidence actually shows this problem. If it does, ask the student to ${technicianFriendlyIssue.fix.charAt(0).toLowerCase()}${technicianFriendlyIssue.fix.slice(1)}\n\nThis wording explains one fixable DT concept without approving, rejecting, or grading the work. The technician keeps the final review and production decision.`,
+        model: "pre-authored-v13-role-context",
+      };
+    }
 
     const asksFileAnalysis = /(what did the analysis find|what did analysis inspect|what did the analysis actually inspect|what did it inspect|what did it not inspect|what was not inspected|file analysis|analysis find|how reliable is this analysis|how reliable is file analysis|is this analysis reliable|can i trust this analysis|raster image|why is text not converted|text not converted a problem|possible open path|open path possible|why can.t it check manifold|why can’t it check manifold|manifold geometry|can i submit anyway|does this analysis approve|what still needs manual checking|what can read(yloop)? detect automatically|can readyloop inspect drive files|inspect drive files|drive files in public demo|hidden drive|what file analysis is enabled|svg heuristic|external service)/.test(q)
       || ((/is my file ready|what should i fix first/.test(q)) && fileAnalysisContext);

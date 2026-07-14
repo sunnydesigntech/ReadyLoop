@@ -688,6 +688,8 @@ const OVERVIEW_ASK_PROMPT = "Explain how ReadyLoop uses IB Design Technology fab
 
 const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
   const heroSrc = overviewAssetSrc_(
+    "heroOverviewSystemLoopV3",
+    "heroOverviewReadyLoopV2",
     "heroOverviewReadyLoop",
     "heroHomeLearningStudio",
     "heroStudyStudio",
@@ -703,6 +705,32 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
     { label: "Owner-reported requests", value: "1200+", icon: "history" },
     { label: "Role views", value: "5", icon: "users" },
     { label: "Learning loops", value: "186", icon: "history" },
+  ];
+  const visualStory = [
+    {
+      label: "1 · Learn and check",
+      title: "Understand the idea before the machine",
+      body: "Study Studio and Pre-Submit Check turn common file risks into visual DT concepts, a clear check, and one safe next action.",
+      src: overviewAssetSrc_("heroStudyStudio", "heroHomeLearningStudio"),
+      alt: "ReadyLoop student learning studio with fabrication concepts and checks",
+      onClick: () => onJumpTo("student", { name: "studio", jobId: null }),
+    },
+    {
+      label: "2 · Submit and review",
+      title: "Keep workshop decisions human-controlled",
+      body: "Structured evidence reaches the technician queue, where staff—not AI—review files, apply issue codes, and decide what happens next.",
+      src: overviewAssetSrc_("heroTechnicianReviewV3", "heroTechnicianQueue"),
+      alt: "ReadyLoop technician workspace for human-controlled fabrication review",
+      onClick: () => onJumpTo("technician"),
+    },
+    {
+      label: "3 · Revise and teach",
+      title: "Return feedback as learning evidence",
+      body: "Students revise and reflect while teachers see patterns they can turn into focused follow-up and calm mini-lessons.",
+      src: overviewAssetSrc_("heroTeacherStudioV3", "heroTeacherMonitoring", "heroJourneyProgress"),
+      alt: "ReadyLoop teacher studio turning workshop feedback into learning evidence",
+      onClick: () => onJumpTo("teacher"),
+    },
   ];
   const projectMap = [
     {
@@ -776,6 +804,16 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
     { icon: "settings", label: "Technician queue", onClick: () => onJumpTo("technician") },
     { icon: "info", label: "Admin safeguards", onClick: () => onJumpTo("admin") },
   ];
+  const featureOverview = [
+    { icon: "book", title: "Study Studio", body: "Concept pathways, mini-lessons, common mistakes, and quick checks before making.", onClick: () => onJumpTo("student", { name: "studio", jobId: null }) },
+    { icon: "check", title: "Pre-Submit Check", body: "Machine-aware checks explain likely file risks and the next safe action.", onClick: () => onJumpTo("student", { name: "presubmit", jobId: null }) },
+    { icon: "upload", title: "Guided Submission", body: "A structured fabrication request flow captures intent, material, machine, files, and evidence.", onClick: () => onJumpTo("student", { name: "submissions", jobId: null }) },
+    { icon: "history", title: "Revision Clinic", body: "Returned issue codes become visual explanations, coached retries, and reflection prompts.", onClick: () => onJumpTo("student", { name: "revision", jobId: "J-2043" }) },
+    { icon: "sparkles", title: "ReadyLoop Coach", body: "Role-aware help explains concepts and next checks without grading or approval.", onClick: () => onOpenAsk(OVERVIEW_ASK_PROMPT) },
+    { icon: "grid", title: "Teacher Studio", body: "Class signals become targeted reteach plans, follow-up prompts, and learning evidence.", onClick: () => onJumpTo("teacher") },
+    { icon: "settings", title: "Technician Workspace", body: "A human-controlled queue combines submission preview, review evidence, issue codes, and workflow actions.", onClick: () => onJumpTo("technician") },
+    { icon: "shield", title: "System Governance", body: "Authorized administrators monitor deployment, storage, access, audit, privacy, and AI safeguards.", onClick: () => onJumpTo("admin") },
+  ];
 
   return (
     <div className="dt-overview-shell">
@@ -787,10 +825,23 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
           <div className="dt-overview-project-title">ReadyLoop: AI-Supported IB Design Technology Learning Before Fabrication</div>
           <div className="dt-overview-loop-tagline">準備好，先好交 · Learn · Check · Submit · Revise · Reflect</div>
           <h1 id="overview-hero-title" className="dt-overview-headline">
-            An AI-supported IB Design Technology self-study platform, using real workshop feedback as the teaching material.
+            Meet ReadyLoop: learn, check, submit, revise, and reflect before fabrication.
           </h1>
           <p className="dt-overview-intro">
-            ReadyLoop / DT Learning Studio grew from a real Google Forms and Google Workspace DT fabrication request workflow first built in two days. Repo evidence records nearly 500 early laser cutting and 3D printing submissions; the owner reports the wider workflow has since handled 1200+ requests. ReadyLoop adds the missing learning layer before submission: concept cards, pre-submit checks, AI explanation, technician feedback, revision coaching, and reflection.
+            ReadyLoop turns real workshop feedback into learning before fabrication. Students learn, check, submit, revise, and reflect while teachers, technicians, and authorized administrators remain in clearly bounded human-led roles.
+          </p>
+          <div className="dt-overview-hero-actions" aria-label="Start exploring ReadyLoop">
+            <Button variant="accent" icon="book" onClick={() => onJumpTo("student", { name: "home", jobId: null })}>Start student demo</Button>
+            <Button variant="secondary" icon="arrow-right" onClick={() => document.getElementById("overview-connected-loop")?.scrollIntoView({ behavior: "smooth", block: "start" })}>See the connected loop</Button>
+            <Button variant="ghost" icon="sparkles" onClick={() => onOpenAsk(OVERVIEW_ASK_PROMPT)}>Ask ReadyLoop Coach</Button>
+          </div>
+          <div className="dt-overview-proof-row" aria-label="ReadyLoop origin and scale">
+            <span><strong>2-day</strong> original workflow build</span>
+            <span><strong>500+</strong> early submissions in repo evidence</span>
+            <span><strong>1200+</strong> wider requests owner-reported</span>
+          </div>
+          <p className="dt-overview-origin-note">
+            ReadyLoop / DT Learning Studio grew from a real Google Forms and Google Workspace DT fabrication request workflow first built in two days. Repo evidence records nearly 500 early laser cutting and 3D printing submissions; the owner reports the wider workflow has since handled 1200+ requests. ReadyLoop adds the missing learning layer before submission.
           </p>
         </div>
         <div className="dt-overview-hero-visual" aria-label="CAD, 3D modelling, and laser cutting studio visual">
@@ -816,14 +867,35 @@ const JudgeLanding = ({ onJumpTo, onOpenAsk }) => {
         {stats.map((stat) => <OverviewStat key={stat.label} {...stat} />)}
       </section>
 
-      <section className="dt-overview-card dt-overview-project-map-card" aria-label="ReadyLoop project map">
+      <section id="overview-connected-loop" className="dt-overview-card dt-overview-story-card" aria-labelledby="overview-story-title">
+        <div className="dt-overview-section-heading">
+          <div>
+            <div className="dt-overview-card-title">ONE CONNECTED READYLOOP</div>
+            <h2 id="overview-story-title">From a student question to safer making—and back to learning.</h2>
+          </div>
+          <p>Three purpose-built views share one learning loop while preserving the different responsibilities of students, teachers, and technicians.</p>
+        </div>
+        <div className="dt-overview-story-grid">
+          {visualStory.map((item) => <OverviewStory key={item.label} {...item} />)}
+        </div>
+      </section>
+
+      <section id="overview-features" className="dt-overview-card dt-overview-feature-card" aria-label="ReadyLoop feature overview">
+        <div className="dt-overview-card-title">READYLOOP AT A GLANCE · EXPLORE EVERY MAJOR FEATURE</div>
+        <p className="dt-overview-feature-intro">Start here for the complete product summary, then open any feature to demonstrate the connected student, teacher, technician, or administrator experience.</p>
+        <div className="dt-overview-feature-grid">
+          {featureOverview.map((feature) => <OverviewFeature key={feature.title} {...feature} />)}
+        </div>
+      </section>
+
+      <section id="overview-origin" className="dt-overview-card dt-overview-project-map-card" aria-label="ReadyLoop project map">
         <div className="dt-overview-card-title">PROJECT MAP · FROM REQUEST DASHBOARD TO LEARNING PLATFORM</div>
         <div className="dt-overview-project-map-grid">
           {projectMap.map((item) => <OverviewProjectMapItem key={item.label} {...item} />)}
         </div>
       </section>
 
-      <section className="dt-overview-card dt-overview-airea-card" aria-label="AIREA judging evidence snapshot">
+      <section id="overview-evidence" className="dt-overview-card dt-overview-airea-card" aria-label="AIREA judging evidence snapshot">
         <div className="dt-overview-card-title">AIREA JUDGING EVIDENCE SNAPSHOT</div>
         <div className="dt-overview-airea-grid">
           {aireaEvidence.map((item) => <OverviewEvidence key={item.label} {...item} />)}
@@ -899,6 +971,28 @@ const OverviewStat = ({ label, value, icon }) => (
   </div>
 );
 
+const OverviewStory = ({ label, title, body, src, alt, onClick }) => (
+  <article className="dt-overview-story-item">
+    <div className="dt-overview-story-visual">
+      {src ? (
+        <ZoomableImage
+          src={src}
+          alt={alt}
+          caption={alt}
+          className="rl-zoomable-image--fill"
+          imageClassName="rl-image--hero-contain"
+        />
+      ) : <div className="dt-overview-hero-fallback"><Icon name="sparkles" size={38} /></div>}
+    </div>
+    <div className="dt-overview-story-copy">
+      <div className="dt-overview-story-label">{label}</div>
+      <h3>{title}</h3>
+      <p>{body}</p>
+      <button type="button" onClick={onClick}>Open this view <Icon name="chevron-right" size={14} /></button>
+    </div>
+  </article>
+);
+
 const OverviewStep = ({ num, icon, title, body }) => (
   <div className="dt-overview-step">
     <div className="dt-overview-step-top">
@@ -955,6 +1049,15 @@ const OverviewRole = ({ icon, label, body }) => (
     <div className="dt-overview-role-title">{label}</div>
     <div className="dt-overview-role-body">{body}</div>
   </div>
+);
+
+const OverviewFeature = ({ icon, title, body, onClick }) => (
+  <button type="button" className="dt-overview-feature-item" onClick={onClick}>
+    <span><Icon name={icon} size={19} /></span>
+    <strong>{title}</strong>
+    <em>{body}</em>
+    <b>Open feature <Icon name="chevron-right" size={14} /></b>
+  </button>
 );
 
 const OverviewPathButton = ({ icon, label, onClick }) => (

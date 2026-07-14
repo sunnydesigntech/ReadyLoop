@@ -388,8 +388,13 @@ const openReferenceWindow = ({ title, summary, details = [] }) => {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-  const popup = window.open("", "_blank", "noopener,noreferrer,width=760,height=640");
+  // `noopener` in the feature string makes Chromium return `null` even when it
+  // successfully creates a tab, which left reference buttons looking dead.
+  // Open synchronously from the user gesture, retain the handle long enough to
+  // render the bounded demo content, then sever the opener relationship.
+  const popup = window.open("", "_blank", "width=760,height=640");
   if (!popup) return;
+  try { popup.opener = null; } catch (_) {}
   const rows = details
     .filter(([label, value]) => value != null && String(value).trim() !== "")
     .map(([label, value]) => `

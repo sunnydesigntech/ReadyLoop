@@ -129,8 +129,8 @@ test("student asset usage has meaningful visual accessibility labels", () => {
     "Laser cutting pathway visual",
     "3D printing pathway visual",
     "Technical drawing pathway visual",
-    "Returned-work revision issue visual",
-    "Reflection concept thumbnail",
+    "Common fabrication mistake",
+    "Reflection project",
   ].forEach((needle) => assert.ok(studioSrc.includes(needle), `StudentStudio missing accessibility label: ${needle}`));
 });
 
@@ -307,10 +307,21 @@ test("dashboard surfaces use stable image keys rather than numbered source paths
 
 test("role dashboard images use contained display-fit rules instead of crop-first screenshots", () => {
   assert.match(roleSrc, /<ZoomableImage[\s\S]*alt="Technician queue and fabrication review dashboard"[\s\S]*imageClassName="rl-image--card-close"/);
-  assert.match(roleSrc, /imageStyle=\{\{ width: "100%", height: 138, objectFit: "contain"/);
+  assert.match(roleSrc, /imageStyle=\{\{ width: "100%", height: 190, objectFit: "contain"/);
   assert.match(roleSrc, /<ZoomableImage[\s\S]*src=\{heroSrc\}[\s\S]*imageClassName="rl-image--hero-contain"/);
   assert.match(roleSrc, /<ZoomableImage[\s\S]*src=\{reteachHeroSrc\}[\s\S]*imageClassName="rl-image--hero-contain"/);
   assert.match(tokensSrc, /\.dt-role-hero-image > \.rl-zoomable-image > \.rl-zoomable-image__trigger > img\s*\{[^}]*object-fit:\s*contain;/s);
+});
+
+test("Coach demo scenarios use the refined context-specific image set", () => {
+  [
+    "pathwayCadCamLogicV3",
+    "lessonVectorRasterV2",
+    "issueOpenPathTeachingV2",
+    "conceptManifoldPrintabilityV2",
+    "lessonKerfFitV2",
+    "conceptOrthographicDimensioningV2",
+  ].forEach((key) => assert.ok(roleSrc.includes(key) || studioSrc.includes(key), `missing refined Coach image key ${key}`));
 });
 
 test("submission learning images use contained display-fit rules for analysis concepts", () => {
@@ -432,32 +443,105 @@ test("submission image resolver cannot override the Student Home resolver", () =
 
 test("Study Studio quick lessons route to more specific visual keys", () => {
   [
-    /dt foundation\|design technology\|learn dt\|dt ideas\|foundation\|communicated\|sized\|prepared[\s\S]*pathwayLearnCheckSubmit/,
-    /revision\|self-check\|self check\|habit\|returned[\s\S]*thumbFixReturned/,
-    /laser\|cutting\|engrave\|engraving[\s\S]*pathwayLaserCutBasics/,
+    /dt foundation\|design technology\|learn dt\|dt ideas\|foundation\|communicated\|sized\|prepared[\s\S]*pathwayDtFoundationsV2/,
+    /revision\|self-check\|self check\|habit\|returned[\s\S]*conceptRevisionSelfCheckV2/,
+    /laser\|cutting\|engrave\|engraving[\s\S]*pathwayLaserEssentialsV2/,
     /file format\|file formats\|export\|exports\|svg\|dxf\|pdf\|png\|jpg\|3mf\|stl[\s\S]*conceptFileFormatsExports/,
     /support\|orientation\|overhang\|slice[\s\S]*issueSupportOrientationPreview/,
+    /wall thickness\|thin wall\|minimum wall[\s\S]*conceptWallThicknessV2/,
+    /non\.manifold\|manifold\|printable geometry\|watertight\|mesh repair[\s\S]*conceptManifoldPrintabilityV2/,
     /3d\|print\|printer\|mesh\|wall[\s\S]*lesson3dPrintBasics/,
     /cut vs engrave\|cutting vs engraving\|engrave logic\|engraving logic[\s\S]*lessonLineColourRules/,
-    /layer\|clean geometry[\s\S]*issueOpenPathPreview/,
-    /cad foundation\|editable design\|design space\|relationships[\s\S]*conceptCadFoundations/,
-    /cam foundation\|toolpath\|machine interprets\|machine-ready\|machine ready[\s\S]*conceptCamFoundations/,
+    /layer logic\|clean geometry\|layer[\s\S]*conceptLayerCleanGeometryV2/,
+    /cad foundation\|editable design\|design space\|relationships[\s\S]*conceptCadFoundationsV2/,
+    /cam foundation\|toolpath\|machine interprets\|machine-ready\|machine ready[\s\S]*conceptCamFoundationsV2/,
     /orthographic\|dimensioning\|front view\|plan view\|side view[\s\S]*conceptOrthographicDimensioning/,
-    /exploded\|net\|nets\|flat development\|assembly sequence\|fold[\s\S]*conceptExplodedNetViews/,
+    /exploded\|\\bnets\?\\b\|flat development\|assembly sequence[\s\S]*conceptExplodedNetViewsV2/,
     /isometric\|visual communication\|visualisation\|visualization\|form[\s\S]*conceptIsometricVisualisation/,
     /technical representation\|technical drawing\|drawing\|views\|annotation[\s\S]*conceptTechnicalRepresentation/,
-    /material thickness\|tolerance\|dimension\|scale[\s\S]*conceptMaterialThicknessTolerance/,
-    /machine constraint\|workflow cap\|queue planning\|workflow\|queue[\s\S]*conceptMachineConstraints/,
+    /material thickness\|tolerance\|dimension\|scale[\s\S]*conceptMaterialToleranceScaleV2/,
+    /machine constraint\|workflow cap[\s\S]*conceptMachineConstraintsV2/,
+    /queue planning\|workflow and queue\|production queue\|job queue\|queue[\s\S]*conceptWorkflowQueuePlanningV2/,
   ].forEach((pattern) => assert.match(studioSrc, pattern));
+});
+
+test("remaining Study Studio concepts use high-resolution topic-specific V2 artwork", () => {
+  [
+    "concept-file-formats-exports-v2.jpg",
+    "concept-orthographic-dimensioning-v2.jpg",
+    "concept-isometric-visualisation-v2.jpg",
+    "concept-technical-representation-v2.jpg",
+    "concept-material-tolerance-scale-v2.jpg",
+    "concept-joints-assembly-v2.jpg",
+  ].forEach((file) => {
+    assert.ok(existsSync(path.join(root, "assets", "images", "readyloop-dashboard", file)), `missing refined concept artwork ${file}`);
+  });
+  [
+    "conceptFileFormatsExportsV2",
+    "conceptOrthographicDimensioningV2",
+    "conceptIsometricVisualisationV2",
+    "conceptTechnicalRepresentationV2",
+    "conceptMaterialToleranceScaleV2",
+    "conceptJointsAssemblyV2",
+  ].forEach((key) => assert.ok(studioSrc.includes(key), `Study Studio missing refined asset key ${key}`));
+});
+
+test("Study Studio mistake cards choose artwork that matches each mistake", () => {
+  assert.match(studioSrc, /function studentAssetKeyForMistake_/);
+  assert.match(studioSrc, /vector\|raster\|pixel[\s\S]*lessonVectorRasterV2/);
+  assert.match(studioSrc, /year\.group\|workflow cap\|queue cap\|size cap\|size limit[\s\S]*conceptMachineConstraintsV2/);
+  assert.match(studioSrc, /kerf\|joint\|fit[\s\S]*lessonKerfFitV2/);
+  assert.match(studioSrc, /<MistakeArt mistake=\{mistake\} \/>/);
+  assert.match(studioSrc, /const MistakeArt = \(\{ mistake \}\) =>/);
+  assert.doesNotMatch(studioSrc, /const MistakeArt = \(\) => \{\s*const src = studentAssetSrc_\("thumbFixReturned"\)/);
+});
+
+test("enlarged images use the available desktop and mobile viewport", () => {
+  assert.match(tokensSrc, /\.rl-image-lightbox__panel\s*\{[^}]*width:\s*min\(1320px, 97vw\)[^}]*max-height:\s*96vh/s);
+  assert.match(tokensSrc, /\.rl-image-lightbox__image\s*\{[^}]*max-height:\s*min\(82vh, 900px\)[^}]*object-fit:\s*contain/s);
+  assert.match(tokensSrc, /@media \(max-width: 640px\)[\s\S]*\.rl-image-lightbox__image\s*\{[^}]*max-height:\s*78vh/s);
+});
+
+test("Study Studio thumbnails stay inside every lesson-card border", () => {
+  assert.match(tokensSrc, /\.dt-studio-lesson-tile\s*\{[^}]*box-sizing:\s*border-box[^}]*overflow:\s*hidden/s);
+  assert.match(tokensSrc, /\.dt-studio-thumb-frame\s*\{[^}]*width:\s*100%[^}]*max-width:\s*100%[^}]*min-width:\s*0[^}]*box-sizing:\s*border-box[^}]*overflow:\s*hidden/s);
+  assert.match(tokensSrc, /\.dt-studio-thumb-image\s*\{[^}]*max-width:\s*100%\s*!important[^}]*box-sizing:\s*border-box\s*!important[^}]*object-fit:\s*contain\s*!important/s);
+  assert.ok(existsSync(path.join(root, "assets", "images", "readyloop-dashboard", "concept-workflow-queue-planning-v2.jpg")));
+});
+
+test("pathways, issue teaching, mistakes, and submission projects use distinct V2 artwork", () => {
+  [
+    "pathway-dt-foundations-v2.jpg", "pathway-cad-cam-logic-v2.jpg", "pathway-cad-cam-logic-v3.jpg",
+    "pathway-laser-essentials-v2.jpg", "pathway-3d-print-essentials-v2.jpg",
+    "issue-open-path-teaching-v2.jpg", "lesson-vector-raster-v2.jpg", "lesson-kerf-fit-v2.jpg",
+    "project-nameplate-prototype-v2.jpg", "project-celtic-knot-v2.jpg",
+    "project-gear-train-v2.jpg", "project-desk-organiser-v2.jpg",
+  ].forEach((file) => assert.ok(existsSync(path.join(root, "assets", "images", "readyloop-dashboard", file)), `missing ${file}`));
+  assert.match(studioSrc, /nameplate[\s\S]*projectNameplatePrototypeV2/);
+  assert.match(studioSrc, /celtic\|knot[\s\S]*projectCelticKnotV2/);
+  assert.match(studioSrc, /gear train\|gear[\s\S]*projectGearTrainV2/);
+  assert.match(studioSrc, /rib test[\s\S]*projectDeskOrganiserRibTestV2/);
+  assert.match(studioSrc, /desk organiser\|desk organizer[\s\S]*projectDeskOrganiserV2/);
+  assert.match(studioSrc, /studentAssetKeyForMachine_\(machine, title\)/);
+});
+
+test("latest screenshot-specific image mismatches use project and issue artwork", () => {
+  ["analysis-laser-issue-inspection-v2.jpg", "project-desk-organiser-rib-test-v2.jpg"].forEach((file) => {
+    assert.ok(existsSync(path.join(root, "assets", "images", "readyloop-dashboard", file)), `missing ${file}`);
+  });
+  assert.match(studioSrc, /presubmitLaserAnalysis:\s*"analysisLaserIssueInspectionV2"/);
+  assert.match(studioSrc, /raster\|pixel\|image\|lc_raster[\s\S]*lessonVectorRasterV2/);
+  assert.match(studioSrc, /<ReflectionThumb job=\{job\} \/>/);
+  assert.match(studioSrc, /const ReflectionThumb = \(\{ job \}\) =>/);
 });
 
 test("Study Studio pathway art uses pathway-specific image keys", () => {
   [
     /function studentAssetKeyForPathway_/,
-    /laser\|cut\|engrave\|kerf[\s\S]*pathwayLaserCutBasics/,
-    /3d\|print\|stl\|mesh\|support[\s\S]*pathway3dPrintBasics/,
-    /cad\|cam[\s\S]*lessonCadCamFoundations/,
-    /foundation\|communicated\|sized\|prepared\|technical\|drawing[\s\S]*pathwayLearnCheckSubmit/,
+    /laser\|cut\|engrave\|kerf[\s\S]*pathwayLaserEssentialsV2/,
+    /3d\|print\|stl\|mesh\|support[\s\S]*pathway3dPrintEssentialsV2/,
+    /cad\|cam[\s\S]*pathwayCadCamLogicV3/,
+    /foundation\|communicated\|sized\|prepared\|technical\|drawing[\s\S]*pathwayDtFoundationsV2/,
     /<PathwayArt icon=\{pathway\.icon \|\| "book"\} pathway=\{pathway\} \/>/,
   ].forEach((pattern) => assert.match(studioSrc, pattern));
 });

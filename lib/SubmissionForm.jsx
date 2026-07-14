@@ -383,7 +383,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel, revis
   };
 
   return (
-    <div style={{ maxWidth: 1100, margin: "0 auto", padding: "24px 32px 80px" }}>
+    <div className="dt-guided-submit-shell" style={{ maxWidth: 1100, margin: "0 auto", padding: "24px 32px 80px" }}>
       {revisionSourceJob ? (
         <Card padding={14} style={{ marginBottom: 16, background: "var(--accent-soft)", borderColor: "color-mix(in oklab, var(--accent) 24%, white)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
@@ -399,7 +399,7 @@ const SubmissionForm = ({ onCancel, onSubmit, onOpenAsk, year, genaiLevel, revis
           </div>
         </Card>
       ) : null}
-      <Card padding={0} style={{ overflow: "hidden", marginBottom: 22, borderRadius: 24, boxShadow: "var(--shadow-pop)" }}>
+      <Card padding={0} className="dt-guided-submit-hero" style={{ overflow: "hidden", marginBottom: 22, borderRadius: 24, boxShadow: "var(--shadow-pop)" }}>
         <div className="dt-student-hero-grid" style={{ alignItems: "stretch" }}>
           <div style={{ padding: "24px 26px 20px" }}>
             <div className="small-caps" style={{ marginBottom: 10, color: "var(--accent-ink)" }}>Guided upload flow</div>

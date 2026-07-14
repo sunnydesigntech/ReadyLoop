@@ -142,11 +142,11 @@ function checkCoachEvalReport(root) {
   const text = readText(path.join(root, rel));
   const required = [
     "Automated Eval Decision: PASS",
-    "Prompts checked: 42",
-    "Passed: 42",
+    "Prompts checked: 47",
+    "Passed: 47",
     "Failed: 0",
-    "Server mirror prompts checked: 42",
-    "Server mirror passed: 42",
+    "Server mirror prompts checked: 47",
+    "Server mirror passed: 47",
     "Server mirror failed: 0",
     "Robustness probes checked: 12",
     "Robustness probes passed: 12",
