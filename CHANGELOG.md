@@ -2,6 +2,55 @@
 
 All notable ReadyLoop source releases are documented here.
 
+## v0.3.0 - 2026-07-15
+
+Presentation-ready public-demo release for ReadyLoop Apps Script `@229`.
+
+### Complete Role Experience
+
+- Brings Student, Teacher, Technician, Admin, Overview, and AI Coach into one coherent ReadyLoop visual system.
+- Completes functional, demo-safe actions across student learning, teacher planning, technician review, and administration/governance surfaces.
+- Clarifies the responsibility boundary for every role and keeps teacher and technician judgement final.
+
+### Student Learning Loop
+
+- Refines Study Studio, Pre-Submit Check, guided submission, Submissions, Revision Clinic, Concepts, My Progress, Reflect, and Help.
+- Improves the Interactive Concept Coach with clearer concept selection, inspect/retry/apply stages, scenario questions, answer feedback, and contextual next steps.
+- Adds project-specific previews and improves zoom, containment, borders, and responsive image presentation.
+
+### Teacher, Technician, And Admin
+
+- Completes teacher Class Pulse, Teaching Studio, Submission Signals, Reteach Library, Reflection Evidence, and Concepts workflows.
+- Improves technician queue scanning, distinct submission previews, issue-code review, workflow progress, evidence, actions, and audit history.
+- Reframes Admin as an authorized school IT/external administrator workspace for deployment health, access, policy, audit, machine registry, and AI safeguards.
+
+### AI Coach
+
+- Expands role-aware, page-aware, submission-aware, and issue-aware deterministic guidance.
+- Improves fabrication explanations, revision coaching, reflection support, and student-safe feedback wording.
+- Preserves refusal boundaries for grading, approval, rejection, scheduling, hidden-file inspection, and production decisions.
+- Keeps the public demo free of live provider keys and real student information.
+
+### Contextual Artwork
+
+- Replaces generic visuals with fabrication-specific artwork for dimension proof, line-colour rules, text-to-curves, support/orientation, and the nameplate prototype.
+- Removes obsolete placeholder SVGs for migrated image contexts.
+- Synchronizes the local asset registry, manifest, generated Apps Script bundle, and public deployment.
+
+### Verification
+
+- Source and generated-bundle tests: `517 passed, 0 failed`.
+- Frontend-to-Apps-Script synchronization: `PASS`.
+- Apps Script source push: `PASS`.
+- Public deployment: Apps Script `@229`.
+- Public embedded JPEG asset verification: `PASS`.
+
+### Safety And Scope
+
+- `PUBLIC_DEMO` remains sample/session-only.
+- `SCHOOL_INTERNAL` remains disabled pending school-owned setup and approval.
+- No live LLM provider, production Sheet writes, real Gmail sending, private Drive fetch, autonomous grading, or autonomous fabrication approval is enabled.
+
 ## v0.2.0 - 2026-05-14
 
 Public-demo refresh for ReadyLoop Apps Script `@190`.
