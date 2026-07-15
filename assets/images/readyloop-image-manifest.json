@@ -131,11 +131,11 @@
     },
     {
       "source": "16.png",
-      "optimized": "issue-missing-dimensions-preview.svg",
+      "optimized": "issue-missing-dimensions-preview.jpg",
       "key": "issueMissingDimensionsPreview",
       "pageRole": "Pre-Submit/File Analysis",
       "purpose": "missing dimensions issue preview",
-      "status": "SUITABLE_TEXT_FREE_VARIANT"
+      "status": "SUITABLE_GENERATED_CONTEXTUAL_3D_DIMENSION_PROOF"
     },
     {
       "source": "17.png",
@@ -497,7 +497,7 @@
     },
     {
       "key": "issueMissingDimensionsPreview",
-      "reason": "Uses a text-free or close-up SVG override for readability at small/card/dashboard sizes while preserving the stable asset key."
+      "reason": "Uses a generated text-free 3D CAD measurement illustration so dimension proof is readable in the issue card, lesson view, and zoom view."
     },
     {
       "key": "issueOpenPathPreview",

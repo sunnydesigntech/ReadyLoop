@@ -175,7 +175,6 @@ test("new generated dashboard images are inventoried and optimized under stable 
     "issueTextNotOutlinedPreview",
     "issueLineColourPreview",
     "issueDuplicateLinesPreview",
-    "issueMissingDimensionsPreview",
     "issueScaleUnclearPreview",
     "analysisLevelsVisual",
     "analysisDetectedPossibleManual",
@@ -238,7 +237,6 @@ test("display-fit SVG overrides replace unreadable small-card screenshots with t
     "issueTextNotOutlinedPreview",
     "issueLineColourPreview",
     "issueDuplicateLinesPreview",
-    "issueMissingDimensionsPreview",
     "issueScaleUnclearPreview",
     "analysisDetectedPossibleManual",
     "sampleSvgAnalysisVisual",
@@ -256,6 +254,12 @@ test("display-fit SVG overrides replace unreadable small-card screenshots with t
     assert.match(svg, /<svg xmlns=/, `${entry.optimized} should be SVG`);
     assert.doesNotMatch(svg, /<text\b|MakeReady|CardQuest|HKDSE|DSE|@|scriptId|spreadsheetId|folderId/i, `${entry.optimized} should not contain unreadable embedded text or sensitive markers`);
   });
+
+  const dimensionProof = dashboardManifest.entries.find((item) => item.key === "issueMissingDimensionsPreview");
+  assert.ok(dimensionProof, "manifest missing issueMissingDimensionsPreview");
+  assert.equal(dimensionProof.optimized, "issue-missing-dimensions-preview.jpg");
+  assert.equal(dimensionProof.status, "SUITABLE_GENERATED_CONTEXTUAL_3D_DIMENSION_PROOF");
+  assert.ok(existsSync(path.join(dashboardManifest.optimizedDirectory, dimensionProof.optimized)));
 });
 
 test("Study Studio pathway thumbnails have generated text-free display-fit overrides", () => {
@@ -360,7 +364,6 @@ test("Pre-Submit Check issue visuals use clearer text-free diagrams and containe
     "issue-text-not-outlined-preview.svg",
     "issue-line-colour-preview.svg",
     "issue-duplicate-lines-preview.svg",
-    "issue-missing-dimensions-preview.svg",
     "issue-scale-unclear-preview.svg",
   ].forEach((file) => {
     assert.ok(displayFitGeneratorSrc.includes(file), `display-fit generator missing ${file}`);
@@ -370,6 +373,7 @@ test("Pre-Submit Check issue visuals use clearer text-free diagrams and containe
     assert.match(svg, /<svg xmlns=/, `${file} should be SVG`);
     assert.doesNotMatch(svg, /<text\b|MakeReady|CardQuest|HKDSE|DSE|@|scriptId|spreadsheetId|folderId/i, `${file} should stay text-free and sanitized`);
   });
+  assert.ok(existsSync(path.join(root, "assets", "images", "readyloop-dashboard", "issue-missing-dimensions-preview.jpg")));
   assert.match(displayFitGeneratorSrc, /function preSubmitAnalysisMap\(\)/);
   assert.match(displayFitGeneratorSrc, /"analysis-detected-possible-manual\.svg": preSubmitAnalysisMap\(\)/);
   assert.match(displayFitGeneratorSrc, /function lineColourIssue\(\)/);
