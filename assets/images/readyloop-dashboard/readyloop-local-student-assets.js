@@ -76,7 +76,7 @@ window.STUDENT_IMAGE_ASSETS = Object.assign(window.STUDENT_IMAGE_ASSETS || {}, {
   "heroTechnicianReviewV3": "assets/images/readyloop-dashboard/hero-technician-review-v3.jpg",
   "issueDuplicateLinesPreview": "assets/images/readyloop-dashboard/issue-duplicate-lines-preview.svg",
   "issueLineColourPreview": "assets/images/readyloop-dashboard/issue-line-colour-preview.svg",
-  "issueMissingDimensionsPreview": "assets/images/readyloop-dashboard/issue-missing-dimensions-preview.svg",
+  "issueMissingDimensionsPreview": "assets/images/readyloop-dashboard/issue-missing-dimensions-preview.jpg",
   "issueOpenPathTeachingV2": "assets/images/readyloop-dashboard/issue-open-path-teaching-v2.jpg",
   "issueRasterImagePreview": "assets/images/readyloop-dashboard/issue-raster-image-preview.svg",
   "issueScaleUnclearPreview": "assets/images/readyloop-dashboard/issue-scale-unclear-preview.svg",
