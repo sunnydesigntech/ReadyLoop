@@ -172,8 +172,6 @@ test("new generated dashboard images are inventoried and optimized under stable 
     "heroPreSubmitCheck",
     "issueOpenPathPreview",
     "issueRasterImagePreview",
-    "issueTextNotOutlinedPreview",
-    "issueLineColourPreview",
     "issueDuplicateLinesPreview",
     "issueScaleUnclearPreview",
     "analysisLevelsVisual",
@@ -234,8 +232,6 @@ test("display-fit SVG overrides replace unreadable small-card screenshots with t
     "lesson3dPrintBasics",
     "issueOpenPathPreview",
     "issueRasterImagePreview",
-    "issueTextNotOutlinedPreview",
-    "issueLineColourPreview",
     "issueDuplicateLinesPreview",
     "issueScaleUnclearPreview",
     "analysisDetectedPossibleManual",
@@ -260,6 +256,16 @@ test("display-fit SVG overrides replace unreadable small-card screenshots with t
   assert.equal(dimensionProof.optimized, "issue-missing-dimensions-preview.jpg");
   assert.equal(dimensionProof.status, "SUITABLE_GENERATED_CONTEXTUAL_3D_DIMENSION_PROOF");
   assert.ok(existsSync(path.join(dashboardManifest.optimizedDirectory, dimensionProof.optimized)));
+  [
+    ["issueTextNotOutlinedPreview", "issue-text-not-outlined-preview.jpg"],
+    ["issueLineColourPreview", "issue-line-colour-preview.jpg"],
+  ].forEach(([key, file]) => {
+    const entry = dashboardManifest.entries.find((item) => item.key === key);
+    assert.ok(entry, `manifest missing ${key}`);
+    assert.equal(entry.optimized, file);
+    assert.equal(entry.status, "SUITABLE_GENERATED_CONTEXTUAL_3D_CONCEPT");
+    assert.ok(existsSync(path.join(dashboardManifest.optimizedDirectory, file)));
+  });
 });
 
 test("Study Studio pathway thumbnails have generated text-free display-fit overrides", () => {
@@ -361,8 +367,6 @@ test("Pre-Submit Check issue visuals use clearer text-free diagrams and containe
     "analysis-detected-possible-manual.svg",
     "issue-open-path-preview.svg",
     "issue-raster-image-preview.svg",
-    "issue-text-not-outlined-preview.svg",
-    "issue-line-colour-preview.svg",
     "issue-duplicate-lines-preview.svg",
     "issue-scale-unclear-preview.svg",
   ].forEach((file) => {
@@ -376,8 +380,9 @@ test("Pre-Submit Check issue visuals use clearer text-free diagrams and containe
   assert.ok(existsSync(path.join(root, "assets", "images", "readyloop-dashboard", "issue-missing-dimensions-preview.jpg")));
   assert.match(displayFitGeneratorSrc, /function preSubmitAnalysisMap\(\)/);
   assert.match(displayFitGeneratorSrc, /"analysis-detected-possible-manual\.svg": preSubmitAnalysisMap\(\)/);
-  assert.match(displayFitGeneratorSrc, /function lineColourIssue\(\)/);
-  assert.match(displayFitGeneratorSrc, /"issue-line-colour-preview\.svg": lineColourIssue\(\)/);
+  ["issue-text-not-outlined-preview.jpg", "issue-line-colour-preview.jpg"].forEach((file) => {
+    assert.ok(existsSync(path.join(root, "assets", "images", "readyloop-dashboard", file)));
+  });
   assert.match(studioSrc, /const PreviewCanvas[\s\S]*imageClassName="rl-image--card-close"[\s\S]*objectFit: "contain"[\s\S]*boxSizing: "border-box"/);
 });
 
@@ -411,7 +416,6 @@ test("Revision Clinic and DT Concepts use issue- and concept-specific generated 
     "concept-exploded-net-views.svg",
     "concept-isometric-visualisation.svg",
     "concept-material-thickness-tolerance.svg",
-    "issue-support-orientation-preview.svg",
   ].forEach((file) => {
     assert.ok(displayFitGeneratorSrc.includes(file), `display-fit generator missing ${file}`);
     const svgPath = path.join(root, "assets", "images", "readyloop-dashboard", file);
@@ -420,6 +424,10 @@ test("Revision Clinic and DT Concepts use issue- and concept-specific generated 
     assert.match(svg, /<svg xmlns=/, `${file} should be SVG`);
     assert.doesNotMatch(svg, /<text\b|MakeReady|CardQuest|HKDSE|DSE|@|scriptId|spreadsheetId|folderId/i, `${file} should stay text-free and sanitized`);
   });
+  assert.ok(
+    existsSync(path.join(root, "assets", "images", "readyloop-dashboard", "issue-support-orientation-preview.jpg")),
+    "missing generated support/orientation concept visual",
+  );
   assert.match(studioSrc, /<IssuePreviewCard title=\{`\$\{issue\.title\} preview`\}[\s\S]*<IssueStudyVisual issue=\{issue\} height=\{260\} \/>/);
   assert.doesNotMatch(studioSrc, /<IssuePreviewCard title="Preview \(problem areas highlighted\)"[\s\S]*<PreviewCanvas mode="laser" pins=\{issuePins\}/);
 });

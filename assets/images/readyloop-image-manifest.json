@@ -107,19 +107,19 @@
     },
     {
       "source": "13.png",
-      "optimized": "issue-text-not-outlined-preview.svg",
+      "optimized": "issue-text-not-outlined-preview.jpg",
       "key": "issueTextNotOutlinedPreview",
       "pageRole": "Pre-Submit/File Analysis",
       "purpose": "text not outlined issue preview",
-      "status": "SUITABLE_TEXT_FREE_VARIANT"
+      "status": "SUITABLE_GENERATED_CONTEXTUAL_3D_CONCEPT"
     },
     {
       "source": "14.png",
-      "optimized": "issue-line-colour-preview.svg",
+      "optimized": "issue-line-colour-preview.jpg",
       "key": "issueLineColourPreview",
       "pageRole": "Pre-Submit/File Analysis",
       "purpose": "line colour issue preview",
-      "status": "SUITABLE_TEXT_FREE_VARIANT"
+      "status": "SUITABLE_GENERATED_CONTEXTUAL_3D_CONCEPT"
     },
     {
       "source": "15.png",
