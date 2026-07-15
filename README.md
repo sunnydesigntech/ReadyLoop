@@ -22,6 +22,27 @@ https://script.google.com/macros/s/AKfycbyknwp9iFZtzHm2m59HOsAKeHKqXs6Nu7hTeznpN
 
 ---
 
+## Latest Release — v0.3.0 (15 July 2026)
+
+ReadyLoop v0.3.0 is the presentation-ready public-demo release. It brings the complete Student, Teacher, Technician, Admin, Overview, and AI Coach experiences into one coherent visual system and publishes the tested build as **Google Apps Script version 229**.
+
+### Release highlights
+
+| Area | Latest improvement |
+| --- | --- |
+| Student experience | Refined the full Learn → Check → Submit → Revise → Reflect journey, interactive concept coaching, readiness checks, project previews, progress, and reflections. |
+| Teacher experience | Completed Class Pulse, Teaching Studio, Submission Signals, Reteach Library, Reflection Evidence, and Concepts with functional, demo-safe actions. |
+| Technician experience | Improved queue readability, project-specific submission previews, issue selection, audit history, and guarded human review actions. |
+| Admin experience | Clarified the authorized school IT/external administrator boundary, deployment health, governance, identity/access, audit, and responsible-AI safeguards. |
+| Overview | Rebuilt the visitor and judge-facing story around ReadyLoop's origin, role views, features, learning loop, evidence, and human decision boundaries. |
+| AI Coach | Expanded role-aware, context-aware deterministic guidance while retaining explicit refusal boundaries for grading, approval, rejection, hidden-file inspection, and production decisions. |
+| Visual system | Replaced generic and mismatched artwork with contextual fabrication illustrations for dimension proof, line-colour rules, text-to-curves, support/orientation, and project previews. |
+| Quality | **517 automated checks pass with 0 failures.** The generated Apps Script asset bundle and source repository are synchronized. |
+
+For complete technical and scope notes, see [CHANGELOG.md](CHANGELOG.md) and the [v0.3.0 release notes](docs/releases/v0.3.0.md).
+
+---
+
 ## Project In One Sentence
 
 **ReadyLoop is a GenAI-supported IB Design Technology learning layer inside DT Learning Studio that helps students understand fabrication concepts before they submit laser cutting or 3D printing work.**
@@ -372,8 +393,8 @@ The regression suite checks:
 Latest reported validation:
 
 ```txt
-497 passed, 0 failed after final public-demo/repo readiness hardening.
-Clean release-candidate scanner, verifier, and tests passed in the latest clean candidate workflow.
+517 passed, 0 failed for the v0.3.0 presentation-ready source and generated Apps Script bundle.
+Public demo deployed as Google Apps Script version 229.
 ```
 
 ---
@@ -390,8 +411,8 @@ ReadyLoop is competition-demo ready.
 | Admin safeguards | ready |
 | Overview visitor page | ready |
 | Ask Coach content | ready with bounded known answers |
-| Public demo | deployed with sample/demo data |
-| Tests | passing |
+| Public demo | deployed with sample/demo data as Apps Script version 229 |
+| Tests | 517 passing, 0 failing |
 
 ---
 
